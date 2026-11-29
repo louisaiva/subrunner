@@ -900,12 +900,11 @@ public class CapableEngine : BSOD_System<CapableEngine>
     /// the capables :D
     /// </summary>
     /// <param name="capables_ids">the IDs of the capables to load</param>
-    public void LoadCapables(List<string> capables_ids)
+    public List<CapableLoadTask> LoadCapables(List<string> capables_ids)
     {
         if (load_through_new_pipeline)
         {
-            loader.AskLoadCapables(capables_ids);
-            return;
+            return loader.AskLoadCapables(capables_ids);
         }
 
         // todo : to remove when migration is completed :::
@@ -922,6 +921,8 @@ public class CapableEngine : BSOD_System<CapableEngine>
             // else we add them to loading queue
             else { loading_queue.Add(id); }
         }
+
+        return loader.AskLoadCapables("not_yet_implemented_capable");
     }
     private readonly List<string> loaded_this_frame = new List<string>();
     private void load_in_queue(int count)
@@ -1186,7 +1187,7 @@ public class CapableEngine : BSOD_System<CapableEngine>
         if (!world_data_loaded) { return; }
 
 
-        if (load_through_new_pipeline)
+        if (load_through_new_pipeline || true)
         {
             frames_since_last_load++;
             if (frames_since_last_load >= frames_between_loads)

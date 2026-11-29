@@ -22,7 +22,7 @@ using UnityEngine;
 
 
     // CHUNK LOADING / UNLOADING
-    protected override bool Load(string id /*, ref List<LoadTask> sub_capacities_tasks*/) // for later
+    protected override bool Load(string id, ref List<LoadTask> sub_capacities_tasks) // for later
     {
         // we get the chunk data
         CapableData data = CapableEngine.Instance.GetCapableDataFromID(id);
@@ -189,10 +189,10 @@ using UnityEngine;
 [Serializable] public class CapableLoadTask : Loader.LoadTask
 {
     public CapableLoadTask() : base() { type = TaskType.Load; }
-    public override bool LoadedTheIDWithSuccess(string id, Loader loader)
+    public override bool LoadedTheIDWithSuccess(string id, Loader loader, ref List<Loader.LoadTask> sub_tasks)
     {
         if (loader is not CapableLoader cloader) { return false; }
-        if (!Load(id, cloader)) { return false; }
+        if (!Load(id, cloader, ref sub_tasks)) { return false; }
         return true;
     }
 }

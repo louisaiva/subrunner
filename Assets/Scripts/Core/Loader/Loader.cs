@@ -140,7 +140,7 @@ using UnityEngine;
     // MAIN RUN TASK METHOD
     public virtual void RunTask()
     {
-        if (log_run && (load_tasks.Count > 0 || unload_tasks.Count > 0)) { Debug.Log($"(ChunkLoader) Running tasks. Loading {load_task_per_run} & Unloading {unload_task_per_run} : " + GetTasksDetails()); }
+        if (log_run && (waiting_load_tasks > 0 || waiting_unload_tasks > 0)) { Debug.Log($"({GetType().Name}) Running tasks ({load_task_per_run} loading & {unload_task_per_run} unloading per run)  : " + GetTasksDetails()); }
 
         BeforeRunTask();
 
@@ -162,24 +162,26 @@ using UnityEngine;
         for (int i = load_tasks.Count - 1; i >= 0; i--)
         {
             load_tasks[i].UpdateState();
-            if (load_tasks[i].Done) { load_tasks.RemoveAt(i); }
+            if (load_tasks[i].IsDone) { load_tasks.RemoveAt(i); } // ? do we want to remove Failed tasks as well ?
         }
         for (int i = unload_tasks.Count - 1; i >= 0; i--)
         {
             unload_tasks[i].UpdateState();
-            if (unload_tasks[i].Done) { unload_tasks.RemoveAt(i); }
+            if (unload_tasks[i].IsDone) { unload_tasks.RemoveAt(i); }
         }
 
         // load_tasks.RemoveAll(t => t.IsDone);
         // unload_tasks.RemoveAll(t => t.IsDone);
         AfterRunTask();
     }
+    private int waiting_load_tasks => load_tasks.Count(t => t.IsWaiting);
+    private int waiting_unload_tasks => unload_tasks.Count(t => t.IsWaiting);
     private LoadTask get_first_not_ran_loading_task()
     {
         for (int i = 0; i < load_tasks.Count; i++)
         {
-            if (load_tasks[i].Ran) { continue; }
-            if (load_tasks[i].Canceled) { continue; }
+            if (load_tasks[i].IsRunCompleted) { continue; }
+            if (load_tasks[i].IsDone) { continue; }
             return load_tasks[i];
         }
         return null;
@@ -188,8 +190,8 @@ using UnityEngine;
     {
         for (int i = 0; i < unload_tasks.Count; i++)
         {
-            if (unload_tasks[i].Ran) { continue; }
-            if (unload_tasks[i].Canceled) { continue; }
+            if (unload_tasks[i].IsRunCompleted) { continue; }
+            if (unload_tasks[i].IsDone) { continue; }
             return unload_tasks[i];
         }
         return null;
@@ -198,7 +200,7 @@ using UnityEngine;
     protected virtual void AfterRunTask() { }
 
     // LOAD & UNLOAD MAIN METHODS
-    private bool load(string id/*, out List<LoadTask> sub_tasks*/)
+    private bool load(string id, ref List<LoadTask> sub_tasks)
     {
         if (loaded_ids.Contains(id))
         {
@@ -207,7 +209,7 @@ using UnityEngine;
             return true;
         }
 
-        if (Load(id))
+        if (Load(id, ref sub_tasks))
         {
             waiting_for_load.Remove(id);
             loaded_ids.Add(id);
@@ -235,7 +237,7 @@ using UnityEngine;
         }
         return false;
     }
-    protected abstract bool Load(string id);
+    protected abstract bool Load(string id, ref List<LoadTask> sub_tasks);
     protected abstract bool Unload(string id);
 
 
@@ -294,15 +296,19 @@ using UnityEngine;
         public TaskState State { get => state; }
 
         // done
-        protected bool ran = false;
-        public bool Ran => ran;
-        public bool Done { get => state == TaskState.Successful || state == TaskState.Canceled; }
-        public bool Canceled => state == TaskState.Canceled;
+        protected bool run_completed = false;
+        public bool IsWaiting => state == TaskState.Waiting;
+        public bool IsRunCompleted => run_completed;
+        public bool IsSuccessful => state == TaskState.Successful;
+        public bool IsCanceled => state == TaskState.Canceled;
+        public bool IsFailed => state == TaskState.Failed;
+        public bool IsDone => IsSuccessful || IsCanceled || IsFailed;
         public System.Action<LoadTask> OnSuccess;
         public System.Action<LoadTask> OnCanceled;
+        public System.Action<LoadTask> OnFailed;
 
         // ids
-        [SerializeField] protected string id = "";
+        [SerializeField] protected string id = "not_chosen_yet_thing";
         public string ID => id;
         public void SetID(string id) { this.id = id; }
 
@@ -335,62 +341,73 @@ using UnityEngine;
                 sub_tasks[i].Cancel();
             }
         }
+        public void Fail()
+        {
+            state = TaskState.Failed;
+            OnFailed?.Invoke(this);
+            Debug.LogWarning($"(Loader) Task Failed : {GetDetails()}");
+
+            // here we need to propagate fail to sub task
+            for (int i = sub_tasks.Count - 1; i >= 0; i--) { sub_tasks[i].Cancel(); }
+        }
         public void Clear()
         {
             id = "";
-            ran = false;
+            run_completed = false;
+            times_this_task_ran = 0;
             state = TaskState.Waiting;
         }
 
-        // we do this to prevent the Loader from exposing load(id) & unload(id)
-        protected bool Load(string id, Loader loader/*, ref List<LoadTask> sub_tasks*/) { return loader.load(id/*, ref List<LoadTask> sub_tasks*/); }
-        protected bool Unload(string id, Loader loader/*, ref List<LoadTask> sub_tasks*/) { return loader.unload(id/*, ref List<LoadTask> sub_tasks*/); }
-
         // run
+        private int max_run_fails = 3;
+        private int times_this_task_ran = 0;
         public void Run(Loader loader)
         {
             if (type == TaskType.Default) { Debug.LogError($"(Loader.LoadTask) Task of type {this.GetType().Name} can't run bc it is still TaskType.Default. Assign a task type in the constructor of {this.GetType().Name}"); return; }
-            if (Ran) { Debug.LogError($"(Loader.LoadTask) Task of type {this.GetType().Name} can't run bc it already ran successfully"); return; }
+            if (IsRunCompleted) { Debug.LogError($"(Loader.LoadTask) Task of type {this.GetType().Name} can't run bc it already ran successfully"); return; }
 
             state = TaskState.Running;
-            sub_tasks.Clear();
+            if (times_this_task_ran == 0) { sub_tasks.Clear(); }
+            times_this_task_ran++;
 
+            bool failed_running = true;
             if (Type == TaskType.Load)
             {
-                if (!LoadedTheIDWithSuccess(id, loader /*, ref sub_tasks*/)) { state = TaskState.Waiting; return; }
+                if (LoadedTheIDWithSuccess(id, loader, ref sub_tasks)) { failed_running = false; }
+                // if (!LoadedTheIDWithSuccess(id, loader /*, ref sub_tasks*/)) { state = TaskState.Waiting; return; }
             }
             else if (Type == TaskType.Unload)
             {
-                if (!UnloadedTheIDWithSuccess(id, loader /*, ref sub_tasks*/)) { state = TaskState.Waiting; return; }
+                if (UnloadedTheIDWithSuccess(id, loader /*, ref sub_tasks*/)) { failed_running = false; }
+                // if (!UnloadedTheIDWithSuccess(id, loader /*, ref sub_tasks*/)) { state = TaskState.Waiting; return; }
+            }
+            if (failed_running)
+            {
+                // ?? do we need to cancel the sub tasks here ? if we gathered some but finally we won't need them cause maybe we will recreate them ?
+                // -> maybe we don't need to because the Loader returns existing tasks instead of re creating one if one is found ? idk
+                state = TaskState.Waiting;
+                if (times_this_task_ran > max_run_fails) { Fail(); }
+                return;
             }
 
             // here we successfully loaded/unloaded our thing !
-            ran = true;
+            run_completed = true;
 
             // if we gathered new sub tasks, we add them
             // if (new_sub_tasks.Count > 0) { sub_tasks.AddRange(new_sub_tasks); }
-            // no need for this anymore, since if the loadign is not successful then we won't create any sub task
+            // no need for this anymore, since if the loading is not successful then we won't create any sub task
+            // ! THIS NEEDS TO BE THE RULE, but is it doable ???
         }
-        public virtual bool LoadedTheIDWithSuccess(string id, Loader loader/*, ref List<LoadTask> sub_tasks*/)
-        {
-            if (!Load(id, loader/*, ref sub_tasks */)) { return false; }
-            return true;
-        }
-        public virtual bool UnloadedTheIDWithSuccess(string id, Loader loader/*, ref List<LoadTask> sub_tasks*/)
-        {
-            if (!Unload(id, loader/*, ref sub_tasks */)) { return false; }
-            return true;
-        }
-
-        public virtual void UpdateState()
+        public void UpdateState()
         {
             if (state == TaskState.Waiting) { return; } // did not ran yet
-            if (state == TaskState.Canceled) { return; } // we are canceled so no need to update the state anymore
+            if (IsCanceled || IsFailed) { return; } // we are canceled / failed so no need to update the state anymore
 
             // we clear the done sub tasks
             for (int i = sub_tasks.Count - 1; i >= 0; i--)
             {
-                if (!sub_tasks[i].Done) { continue; }
+                if (sub_tasks[i].IsFailed) { Fail(); return; }
+                if (!sub_tasks[i].IsDone) { continue; }
                 sub_tasks.RemoveAt(i);
             }
             if (sub_tasks.Count > 0) { state = TaskState.WaitingSubTasks; return; }
@@ -399,9 +416,25 @@ using UnityEngine;
             Succeed();
         }
 
+        // LOAD / UNLOAD METHODS
+        public virtual bool LoadedTheIDWithSuccess(string id, Loader loader, ref List<LoadTask> sub_tasks)
+        {
+            if (!Load(id, loader, ref sub_tasks)) { return false; }
+            return true;
+        }
+        public virtual bool UnloadedTheIDWithSuccess(string id, Loader loader/*, ref List<LoadTask> sub_tasks*/)
+        {
+            if (!Unload(id, loader/*, ref sub_tasks */)) { return false; }
+            return true;
+        }
+        // we do this to prevent the Loader from exposing load(id) & unload(id)
+        protected bool Load(string id, Loader loader, ref List<LoadTask> sub_tasks) { return loader.load(id, ref sub_tasks); }
+        protected bool Unload(string id, Loader loader/*, ref List<LoadTask> sub_tasks*/) { return loader.unload(id/*, ref List<LoadTask> sub_tasks*/); }
+
+        // GETTERS
         public string GetDetails()
         {
-            string debug = $"{GetType().Name} for {type}-ing {id}. {state} (Ran : {ran})";
+            string debug = $"{GetType().Name} for {type}-ing {id}. {state} (Ran : {run_completed})";
             if (sub_tasks.Count > 0) { debug += $"Has {sub_tasks.Count} sub tasks :"; }
             foreach (LoadTask sub in sub_tasks)
             {
@@ -418,7 +451,8 @@ public enum TaskState
     Running,
     WaitingSubTasks,
     Canceled,
-    Successful
+    Successful,
+    Failed
 }
 public enum TaskType
 {

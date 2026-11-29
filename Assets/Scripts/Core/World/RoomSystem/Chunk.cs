@@ -37,14 +37,14 @@ public class Chunk : MonoBehaviour
         ChunkCollider.enabled = true;
 
         // here we need to load all the capables that we hold in data.capables_ids
-        if ((data.capables_ids != null && data.capables_ids.Count > 0) || (data.movables_ids != null && data.movables_ids.Count > 0))
+        /* if ((data.capables_ids != null && data.capables_ids.Count > 0) || (data.movables_ids != null && data.movables_ids.Count > 0))
         {
             if (CapableEngine.Instance != null)
             {
                 CapableEngine.Instance.LoadCapables(data.capables_ids);
                 CapableEngine.Instance.LoadCapables(data.movables_ids);
             }
-        }
+        } */
 
         // fire the event
         data.OnChunkLoaded?.Invoke(data);

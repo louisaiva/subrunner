@@ -13594,12 +13594,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RoomEngine
   loader:
+    load_task_per_run: 1
+    unload_task_per_run: 1
     load_tasks: []
     unload_tasks: []
-    log_ask: 0
+    log_ask: 1
     log_ask_extended: 0
-    log_run: 0
-    log_loading: 0
+    log_run: 1
+    log_loading: 1
   PlayerChunkData:
     <id>k__BackingField: 
     room_id: 
@@ -66806,6 +66808,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: eaaec518587269c41bd4dad06ad03a08, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CapableSystem
+  loader:
+    load_task_per_run: 1
+    unload_task_per_run: 1
+    load_tasks: []
+    unload_tasks: []
+    log_ask: 1
+    log_ask_extended: 1
+    log_run: 1
+    log_loading: 1
+    log_loading_extended: 0
+    log_visibility: 0
   loading_queue: []
   unloading_queue: []
   load_x_capables_per_frame: 6
@@ -66822,6 +66835,9 @@ MonoBehaviour:
   log_visibility: 0
   hide_log_no_data_found: 1
   log_saving: 0
+  references:
+    version: 2
+    RefIds: []
 --- !u!114 &313120230
 MonoBehaviour:
   m_ObjectHideFlags: 0

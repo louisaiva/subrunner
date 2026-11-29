@@ -26,20 +26,28 @@ public class ChunkBank : MonoBehaviour
     [SerializeField] protected Stack<Chunk> pooled_chunks;
 
     // LOAD UNLOAD CHUNKS
-    public Chunk Load(ChunkData data)
+    public Chunk Load(ChunkData data, ref List<Loader.LoadTask> sub_tasks)
     {
+        Chunk chunk = null;
+
         // if we have no pooled room we need to instantiate one
         if (pooled_chunks.Count == 0)
         {
-            Chunk new_chunk = Instantiate(chunk_prefab, chunk_parent);
-            new_chunk.LoadData(data);
-            loaded_chunks.Add(new_chunk);
-            return new_chunk;
+            chunk = Instantiate(chunk_prefab, chunk_parent);
+            // new_chunk.LoadData(data);
+            // loaded_chunks.Add(new_chunk);
+            // return new_chunk;
+        }
+        else { chunk = pooled_chunks.Pop(); } // extract a room from the pooled ones and load its data
+        chunk.LoadData(data);
+
+        // here we call CapableEngine.LoadCapables() to get the subtasks
+        if (CapableEngine.Instance != null)
+        {
+            if (data.capables_ids != null && data.capables_ids.Count > 0) { sub_tasks.AddRange(CapableEngine.Instance.LoadCapables(data.capables_ids)); }
+            if (data.movables_ids != null && data.movables_ids.Count > 0) { sub_tasks.AddRange(CapableEngine.Instance.LoadCapables(data.movables_ids)); }
         }
 
-        // extract a room from the pooled ones and load its data
-        Chunk chunk = pooled_chunks.Pop();
-        chunk.LoadData(data);
         chunk.enabled = true;
         loaded_chunks.Add(chunk);
         return chunk;

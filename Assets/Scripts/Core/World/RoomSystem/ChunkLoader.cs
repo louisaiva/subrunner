@@ -11,14 +11,14 @@ using System.Collections.Generic;
 
 
     // CHUNK LOADING / UNLOADING
-    protected override bool Load(string chunk_id /*, ref List<LoadTask> sub_capable_tasks*/) // for later
+    protected override bool Load(string chunk_id, ref List<LoadTask> sub_capable_tasks) // for later
     {
         // we get the chunk data
         ChunkData data = ChunkEngine.Instance.GetChunkDataFromID(chunk_id);
         if (data == null) { return false; }
 
         // load the chunk from bank
-        ChunkBank.Instance.Load(data);
+        ChunkBank.Instance.Load(data, ref sub_capable_tasks);
 
         // hide the room (and so the just loaded chunk's capables) if the room is not visible, otherwise show it
         if (!RoomEngine.DoorEngine.IsRoomVisible(data.room_id)) { RoomEngine.DoorEngine.HideRoom(data.room_id); }
@@ -42,10 +42,10 @@ using System.Collections.Generic;
 [Serializable] public class ChunkLoadTask : Loader.LoadTask
 {
     public ChunkLoadTask() : base() { type = TaskType.Load; }
-    public override bool LoadedTheIDWithSuccess(string id, Loader loader)
+    public override bool LoadedTheIDWithSuccess(string id, Loader loader, ref List<Loader.LoadTask> sub_tasks)
     {
         if (loader is not ChunkLoader cloader) { return false; }
-        if (!Load(id, cloader)) { return false; }
+        if (!Load(id, cloader, ref sub_tasks)) { return false; }
         return true;
     }
 }
