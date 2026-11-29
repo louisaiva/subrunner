@@ -1,18 +1,17 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using UnityEditor.Rendering;
 using UnityEngine;
 
 
 [Serializable] public abstract class Loader
 {
 
-    protected HashSet<string> waiting_for_load = new HashSet<string>(); // only real ones that need loading
-    protected HashSet<string> waiting_for_unload = new HashSet<string>(); // only those that need unloading
+    private HashSet<string> waiting_for_load = new HashSet<string>(); // only real ones that need loading
+    private HashSet<string> waiting_for_unload = new HashSet<string>(); // only those that need unloading
     [SerializeReference] protected List<LoadTask> load_tasks = new List<LoadTask>();
     [SerializeReference] protected List<LoadTask> unload_tasks = new List<LoadTask>();
-    protected HashSet<string> loaded_ids = new HashSet<string>();
+    private HashSet<string> loaded_ids = new HashSet<string>();
     public string[] LoadedIDs { get => loaded_ids.ToArray(); }
     public List<string> WillLoadedIDs
     {
@@ -134,30 +133,7 @@ using UnityEngine;
         return new_unloads;
     }
 
-    // LOAD & UNLOAD MAIN METHODS
-    protected virtual bool Load(string id/*, out List<LoadTask> sub_tasks*/)
-    {
-        if (loaded_ids.Contains(id))
-        {
-            waiting_for_load.Remove(id);
-            if (log_loading) { Debug.Log($"({GetType().Name}) Was already Loaded " + id); }
-            return true;
-        }
-        return false;
-    }
-    protected virtual bool Unload(string id/*, out List<LoadTask> sub_tasks*/)
-    {
-        if (!loaded_ids.Contains(id))
-        {
-            waiting_for_unload.Remove(id);
-            if (log_loading) { Debug.Log($"({GetType().Name}) Was already Unloaded " + id); }
-            return true;
-        }
-        return false;
-    }
-
-
-
+    // MAIN RUN TASK METHOD
     public virtual void RunTask()
     {
         if (log_run && (load_tasks.Count > 0 || unload_tasks.Count > 0)) { Debug.Log("(ChunkLoader) Running tasks : " + GetTasksDetails()); }
@@ -184,21 +160,6 @@ using UnityEngine;
         // load_tasks.RemoveAll(t => t.IsDone);
         // unload_tasks.RemoveAll(t => t.IsDone);
     }
-
-    private string GetTasksDetails()
-    {
-        string debug =  load_tasks.Count + " loading, " + unload_tasks.Count + " unloading ";
-        foreach (LoadTask task in load_tasks)
-        {
-            debug += "\n  - " + task.GetDetails();
-        }
-        foreach (LoadTask task in unload_tasks)
-        {
-            debug += "\n  - " + task.GetDetails();
-        }
-        return debug;
-    }
-
     private LoadTask get_first_not_ran_loading_task()
     {
         for (int i = 0; i < load_tasks.Count; i++)
@@ -219,6 +180,48 @@ using UnityEngine;
         }
         return null;
     }
+
+
+    // LOAD & UNLOAD MAIN METHODS
+    private bool load(string id/*, out List<LoadTask> sub_tasks*/)
+    {
+        if (loaded_ids.Contains(id))
+        {
+            waiting_for_load.Remove(id);
+            if (log_loading) { Debug.Log($"({GetType().Name}) Was already Loaded " + id); }
+            return true;
+        }
+
+        if (Load(id))
+        {
+            waiting_for_load.Remove(id);
+            loaded_ids.Add(id);
+            if (log_loading) { Debug.Log($"({GetType().Name}) Loaded " + id); }
+            return true;
+        }
+
+        return false;
+    }
+    private bool unload(string id/*, out List<LoadTask> sub_tasks*/)
+    {
+        if (!loaded_ids.Contains(id))
+        {
+            waiting_for_unload.Remove(id);
+            if (log_loading) { Debug.Log($"({GetType().Name}) Was already Unloaded " + id); }
+            return true;
+        }
+
+        if (Unload(id))
+        {
+            waiting_for_unload.Remove(id);
+            loaded_ids.Remove(id);
+            if (log_loading) { Debug.Log($"({GetType().Name}) Unloaded " + id); }
+            return true;
+        }
+        return false;
+    }
+    protected abstract bool Load(string id);
+    protected abstract bool Unload(string id);
 
 
     // GETTERS
@@ -249,11 +252,19 @@ using UnityEngine;
     public bool IsLoaded(string id) { return loaded_ids.Contains(id); }
     public bool WillBeLoaded(string id) { return waiting_for_load.Contains(id) || (loaded_ids.Contains(id) && !waiting_for_unload.Contains(id)); }
     public bool WillBeUnloaded(string id) { return waiting_for_unload.Contains(id) || (!loaded_ids.Contains(id) && !waiting_for_load.Contains(id)); }
-    // public bool is_waiting_for_load(string id) { return waiting_for_load.Contains(id); }
-    // public bool is_waiting_for_unload(string id) { return waiting_for_unload.Contains(id); }
-
-
-
+    private string GetTasksDetails()
+    {
+        string debug = load_tasks.Count + " loading, " + unload_tasks.Count + " unloading ";
+        foreach (LoadTask task in load_tasks)
+        {
+            debug += "\n  - " + task.GetDetails();
+        }
+        foreach (LoadTask task in unload_tasks)
+        {
+            debug += "\n  - " + task.GetDetails();
+        }
+        return debug;
+    }
 
 
     // TASK
@@ -316,12 +327,11 @@ using UnityEngine;
             state = TaskState.Waiting;
         }
 
-        // we do this to prevent the Loader from exposing Load(id) & Unload(id)
-        protected bool Load(string id, Loader loader/*, ref List<LoadTask> sub_tasks*/) { return loader.Load(id/*, ref List<LoadTask> sub_tasks*/); }
-        protected bool Unload(string id, Loader loader/*, ref List<LoadTask> sub_tasks*/) { return loader.Unload(id/*, ref List<LoadTask> sub_tasks*/); }
+        // we do this to prevent the Loader from exposing load(id) & unload(id)
+        protected bool Load(string id, Loader loader/*, ref List<LoadTask> sub_tasks*/) { return loader.load(id/*, ref List<LoadTask> sub_tasks*/); }
+        protected bool Unload(string id, Loader loader/*, ref List<LoadTask> sub_tasks*/) { return loader.unload(id/*, ref List<LoadTask> sub_tasks*/); }
 
         // run
-        // List<LoadTask> new_sub_tasks = new List<LoadTask>();
         public void Run(Loader loader)
         {
             if (type == TaskType.Default) { Debug.LogError($"(Loader.LoadTask) Task of type {this.GetType().Name} can't run bc it is still TaskType.Default. Assign a task type in the constructor of {this.GetType().Name}"); return; }
