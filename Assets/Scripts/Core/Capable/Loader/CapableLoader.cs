@@ -20,6 +20,61 @@ using UnityEngine;
     public List<CapableUnloadTask> AskUnloadCapables(List<string> ids) => AskUnload<CapableUnloadTask>(ids.ToArray());
     public List<CapableUnloadTask> AskUnloadCapables(string id) => AskUnload<CapableUnloadTask>(new string[1] { id });
 
+    // TEMPORAIRE
+    // todo : PLEASE NEVER CALL THESE 4 FOLLOWING METHODS AGAIN - Use the good other async task method AskLoadCapables() etc because
+    // todo : it is better for long-term
+    // todo : this is just as a temp fix for migrating from old capable engine LoadCapableInstantly() method
+    public Capable LoadCapableImmediately(string id)
+    {
+        if (TryGetActiveLoadTask(id, out LoadTask load_task)) { load_task.Cancel(); }
+        if (TryGetActiveUnloadTask(id, out LoadTask unload_task)) { unload_task.Cancel(); }
+        Capable capable = CapableBank.Instance.GetLoadedCapable(id);
+        if (capable != null)
+        {
+            if (log_loading) { Debug.Log("(CapableLoader - LoadImmediately) Already loaded " + id); }
+            return capable;
+        }
+        
+        capable = load_immediately(id);
+        if (capable == null) { Debug.LogError($"(CapableLoader) Could not load capable {id} immediately :///"); return null; }
+
+        // and we finally load it
+        WorldLogger.Log("(CapableData) Loaded immediately " + id);
+        if (log_loading) { Debug.Log("(CapableLoader) Loaded immediately " + id); }
+        return capable;
+    }
+    private Capable load_immediately(string id)
+    {
+        List<LoadTask> sct = new List<LoadTask>();
+        if (!load(id,ref sct)) { return null; }
+        return loaded_this_frame.LastOrDefault();
+    }
+    public Capable UnloadCapableImmediately(string id)
+    {
+        if (TryGetActiveLoadTask(id, out LoadTask load_task)) { load_task.Cancel(); }
+        if (TryGetActiveUnloadTask(id, out LoadTask unload_task)) { unload_task.Cancel(); }
+        Capable capable = CapableBank.Instance.GetLoadedCapable(id);
+        if (capable == null)
+        {
+            if (log_loading) { Debug.Log("(CapableLoader - UnloadImmediately) Already unloaded " + id); }
+            return null;
+        }
+
+        capable = unload_immediately(id);
+        if (capable == null) { Debug.LogError($"(CapableLoader) Could not unload capable {id} immediately :///"); return null; }
+
+        // and we finally load it
+        WorldLogger.Log("(CapableData) Unloaded immediately " + id);
+        if (log_loading) { Debug.Log("(CapableLoader) Unloaded immediately " + id); }
+        return capable;
+    }
+    private Capable unload_immediately(string id)
+    {
+        List<LoadTask> sct = new List<LoadTask>();
+        if (!unload(id, ref sct)) { return null; }
+        return unloaded_this_frame.LastOrDefault();
+    }
+
 
     // CHUNK LOADING / UNLOADING
     protected override bool Load(string id, ref List<LoadTask> sub_capacities_tasks) // for later
@@ -45,7 +100,7 @@ using UnityEngine;
         hide_show_capable_on_load(capable, data);
         return true;
     }
-    protected override bool Unload(string id /*, ref List<UnloadTask> sub_capacities_tasks*/) // for later
+    protected override bool Unload(string id, ref List<LoadTask> sub_capacities_tasks) // for later
     {
         if (!loaded_capables_data.ContainsKey(id))
         {
@@ -189,10 +244,10 @@ using UnityEngine;
 [Serializable] public class CapableLoadTask : Loader.LoadTask
 {
     public CapableLoadTask() : base() { type = TaskType.Load; }
-    public override bool LoadedTheIDWithSuccess(string id, Loader loader, ref List<Loader.LoadTask> sub_tasks)
+    public override bool LoadedTheIDWithSuccess(string id, Loader loader)
     {
         if (loader is not CapableLoader cloader) { return false; }
-        if (!Load(id, cloader, ref sub_tasks)) { return false; }
+        if (!Load(id, cloader)) { return false; }
         return true;
     }
 }

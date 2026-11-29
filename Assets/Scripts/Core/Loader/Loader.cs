@@ -48,7 +48,6 @@ using UnityEngine;
         {
             task.OnCanceled -= OnTaskCanceled;
             task.OnFailed -= OnTaskFailed;
-            task.Cancel();
             task.Clear();
         }
         load_tasks.Clear();
@@ -223,7 +222,7 @@ using UnityEngine;
     protected virtual void AfterRunTask() { }
 
     // LOAD & UNLOAD MAIN METHODS
-    private bool load(string id, ref List<LoadTask> sub_tasks)
+    protected bool load(string id, ref List<LoadTask> sub_tasks)
     {
         if (loaded_ids.Contains(id))
         {
@@ -242,7 +241,7 @@ using UnityEngine;
 
         return false;
     }
-    private bool unload(string id/*, out List<LoadTask> sub_tasks*/)
+    protected bool unload(string id, ref List<LoadTask> sub_tasks)
     {
         if (!loaded_ids.Contains(id))
         {
@@ -251,7 +250,7 @@ using UnityEngine;
             return true;
         }
 
-        if (Unload(id))
+        if (Unload(id, ref sub_tasks))
         {
             waiting_for_unload.Remove(id);
             loaded_ids.Remove(id);
@@ -261,7 +260,7 @@ using UnityEngine;
         return false;
     }
     protected abstract bool Load(string id, ref List<LoadTask> sub_tasks);
-    protected abstract bool Unload(string id);
+    protected abstract bool Unload(string id, ref List<LoadTask> sub_tasks);
 
 
     // GETTERS
@@ -405,6 +404,7 @@ using UnityEngine;
         }
         public void Clear()
         {
+            if (!IsDone) { Cancel(); }
             id = "";
             run_completed = false;
             times_this_task_ran = 0;
@@ -426,13 +426,11 @@ using UnityEngine;
             bool failed_running = true;
             if (Type == TaskType.Load)
             {
-                if (LoadedTheIDWithSuccess(id, loader, ref sub_tasks)) { failed_running = false; }
-                // if (!LoadedTheIDWithSuccess(id, loader /*, ref sub_tasks*/)) { state = TaskState.Waiting; return; }
+                if (LoadedTheIDWithSuccess(id, loader)) { failed_running = false; }
             }
             else if (Type == TaskType.Unload)
             {
-                if (UnloadedTheIDWithSuccess(id, loader /*, ref sub_tasks*/)) { failed_running = false; }
-                // if (!UnloadedTheIDWithSuccess(id, loader /*, ref sub_tasks*/)) { state = TaskState.Waiting; return; }
+                if (UnloadedTheIDWithSuccess(id, loader)) { failed_running = false; }
             }
             if (failed_running)
             {
@@ -470,19 +468,19 @@ using UnityEngine;
         }
 
         // LOAD / UNLOAD METHODS
-        public virtual bool LoadedTheIDWithSuccess(string id, Loader loader, ref List<LoadTask> sub_tasks)
+        public virtual bool LoadedTheIDWithSuccess(string id, Loader loader)
         {
-            if (!Load(id, loader, ref sub_tasks)) { return false; }
+            if (!Load(id, loader)) { return false; }
             return true;
         }
-        public virtual bool UnloadedTheIDWithSuccess(string id, Loader loader/*, ref List<LoadTask> sub_tasks*/)
+        public virtual bool UnloadedTheIDWithSuccess(string id, Loader loader)
         {
-            if (!Unload(id, loader/*, ref sub_tasks */)) { return false; }
+            if (!Unload(id, loader)) { return false; }
             return true;
         }
         // we do this to prevent the Loader from exposing load(id) & unload(id)
-        protected bool Load(string id, Loader loader, ref List<LoadTask> sub_tasks) { return loader.load(id, ref sub_tasks); }
-        protected bool Unload(string id, Loader loader/*, ref List<LoadTask> sub_tasks*/) { return loader.unload(id/*, ref List<LoadTask> sub_tasks*/); }
+        protected bool Load(string id, Loader loader) { return loader.load(id, ref sub_tasks); }
+        protected bool Unload(string id, Loader loader) { return loader.unload(id, ref sub_tasks); }
 
         // GETTERS
         public string GetDetails()

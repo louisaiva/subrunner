@@ -272,7 +272,7 @@ public class CapableBank : MonoBehaviour
             if (loaded_capables.ContainsKey(data.id))
             {
                 // todo : improve this, because why do we have null capables in the first place ?
-                if (log_loading) { Debug.LogWarning($"(CapableBank) unloading {data.id} returned null but we still have a loaded capable with this id..."); }
+                Debug.LogError($"(CapableBank) unloading {data.id} returned null but we still have a loaded capable with this id. : {(capable == null ? "null" : capable)}");
                 loaded_capables.Remove(data.id);
             }
             return null;
@@ -280,6 +280,7 @@ public class CapableBank : MonoBehaviour
 
         // fire the callback
         OnCapableUnloading?.Invoke(capable);
+        if (log_loading) { Debug.Log("(CapableBank) Unloading capable with id : " + data.id); }
 
         // unload the capable
         unload_capable(capable);

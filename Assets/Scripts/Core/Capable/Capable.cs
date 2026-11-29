@@ -333,6 +333,7 @@ public class Capable : MonoBehaviour, Debuggable
 
 
     // ITEMS MANAGEMENT
+    [Obsolete("Never use again, destroying Capables MUST be routed through the CapableBank")]
     public void DestroyAllItems()
     {
         if (Inventory == null || Inventory.Count == 0) { return; }

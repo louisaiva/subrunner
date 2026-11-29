@@ -73,7 +73,7 @@ public class CapableEngine : BSOD_System<CapableEngine>
 
     [Header("Loaded Capables data")]
     // public Dictionary<string,CapableData> loaded_capables_data = new Dictionary<string,CapableData>();
-    private bool load_through_new_pipeline = false;
+    private bool load_through_new_pipeline = true;
     public List<string> loading_queue = new List<string>();
     public List<string> unloading_queue = new List<string>();
 
@@ -693,7 +693,16 @@ public class CapableEngine : BSOD_System<CapableEngine>
         // if (log_spawning) { Debug.Log($"(CapableEngine) Spawning {data.id} entity"); }
 
         // 1. we load the new spawned capable & set position
-        Capable spawned_capable = load_capable(data);
+        Capable spawned_capable = null;
+        if (load_through_new_pipeline)
+        {
+            spawned_capable = LoadCapableInstantly(data.id);
+        }
+        else
+        {
+            // todo : to remove when migration is completed :::
+            spawned_capable = load_capable(data);
+        }
 
         // 2. we fire events
         OnCapableAppear?.Invoke(data);
@@ -870,8 +879,7 @@ public class CapableEngine : BSOD_System<CapableEngine>
     {
         if (load_through_new_pipeline)
         {
-            loader.AskLoadCapables(id_or_template);
-            return null; // !!!!! WARNING HOW DO WE DO THIS ????
+            return loader.LoadCapableImmediately(id_or_template);
         }
 
         // todo : to remove when migration is completed :::
@@ -922,7 +930,7 @@ public class CapableEngine : BSOD_System<CapableEngine>
             else { loading_queue.Add(id); }
         }
 
-        return loader.AskLoadCapables("not_yet_implemented_capable");
+        return new List<CapableLoadTask>();
     }
     private readonly List<string> loaded_this_frame = new List<string>();
     private void load_in_queue(int count)
@@ -1070,7 +1078,7 @@ public class CapableEngine : BSOD_System<CapableEngine>
     {
         if (load_through_new_pipeline)
         {
-            loader.AskUnloadCapables(id);
+            loader.UnloadCapableImmediately(id);
             return;
         }
 
@@ -1097,12 +1105,11 @@ public class CapableEngine : BSOD_System<CapableEngine>
     /// the capables :D
     /// </summary>
     /// <param name="capables_ids">the IDs of the capables to unload</param>
-    public void UnloadCapables(List<string> capables_ids)
+    public List<CapableUnloadTask> UnloadCapables(List<string> capables_ids)
     {
         if (load_through_new_pipeline)
         {
-            loader.AskUnloadCapables(capables_ids);
-            return;
+            return loader.AskUnloadCapables(capables_ids);
         }
 
         // todo : to remove when migration is completed :::
@@ -1116,6 +1123,8 @@ public class CapableEngine : BSOD_System<CapableEngine>
             // else we add them to unloading queue
             else if (!unloading_queue.Contains(id)) { unloading_queue.Add(id); }
         }
+
+        return new List<CapableUnloadTask>();
     }
     private readonly List<string> unloaded_this_frame = new List<string>();
     private int unload_in_queue(int count)
@@ -1187,7 +1196,7 @@ public class CapableEngine : BSOD_System<CapableEngine>
         if (!world_data_loaded) { return; }
 
 
-        if (load_through_new_pipeline || true)
+        if (load_through_new_pipeline)
         {
             frames_since_last_load++;
             if (frames_since_last_load >= frames_between_loads)

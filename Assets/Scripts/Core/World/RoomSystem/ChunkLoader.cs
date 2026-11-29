@@ -25,7 +25,7 @@ using System.Collections.Generic;
         else { RoomEngine.DoorEngine.ShowRoom(data.room_id); }
         return true;
     }
-    protected override bool Unload(string chunk_id /*, ref List<UnloadTask> sub_capable_tasks*/) // for later
+    protected override bool Unload(string chunk_id, ref List<LoadTask> sub_capable_tasks) // for later
     {
         // we get the chunk data
         ChunkData data = ChunkEngine.Instance.GetChunkDataFromID(chunk_id);
@@ -42,10 +42,10 @@ using System.Collections.Generic;
 [Serializable] public class ChunkLoadTask : Loader.LoadTask
 {
     public ChunkLoadTask() : base() { type = TaskType.Load; }
-    public override bool LoadedTheIDWithSuccess(string id, Loader loader, ref List<Loader.LoadTask> sub_tasks)
+    public override bool LoadedTheIDWithSuccess(string id, Loader loader)
     {
         if (loader is not ChunkLoader cloader) { return false; }
-        if (!Load(id, cloader, ref sub_tasks)) { return false; }
+        if (!Load(id, cloader)) { return false; }
         return true;
     }
 }
