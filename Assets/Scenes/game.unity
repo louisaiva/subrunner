@@ -13597,8 +13597,9 @@ MonoBehaviour:
     load_tasks: []
     unload_tasks: []
     log_ask: 0
-    log_loading: 0
+    log_ask_extended: 0
     log_run: 0
+    log_loading: 0
   PlayerChunkData:
     <id>k__BackingField: 
     room_id: 
@@ -13626,6 +13627,9 @@ MonoBehaviour:
   log_tilemaps_loading: 0
   log_colliders: 0
   log_enter_exit: 0
+  references:
+    version: 2
+    RefIds: []
 --- !u!114 &112018661
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -21670,7 +21674,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::World
   load_status: 0
-  world_to_load: be
+  world_to_load: eb
   save:
     world:
       game_version: 1.5.1c

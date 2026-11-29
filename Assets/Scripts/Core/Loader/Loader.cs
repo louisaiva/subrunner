@@ -1,16 +1,262 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using UnityEditor.Rendering;
 using UnityEngine;
 
 
 [Serializable] public abstract class Loader
 {
-    protected abstract bool Load(string id/*, out List<LoadTask> sub_tasks*/);
-    protected abstract bool Unload(string id/*, out List<LoadTask> sub_tasks*/);
+
+    protected HashSet<string> waiting_for_load = new HashSet<string>(); // only real ones that need loading
+    protected HashSet<string> waiting_for_unload = new HashSet<string>(); // only those that need unloading
+    [SerializeReference] protected List<LoadTask> load_tasks = new List<LoadTask>();
+    [SerializeReference] protected List<LoadTask> unload_tasks = new List<LoadTask>();
+    protected HashSet<string> loaded_ids = new HashSet<string>();
+    public string[] LoadedIDs { get => loaded_ids.ToArray(); }
+    public List<string> WillLoadedIDs
+    {
+        get
+        {
+            List<string> ids = new List<string>(loaded_ids);
+            foreach (string id in waiting_for_load)
+            {
+                if (ids.Contains(id)) { continue; }
+                ids.Add(id);
+            }
+            return ids;
+        }
+    }
+
+    // LOGS
+    [Header("Logs")]
+    [SerializeField] private bool log_ask = false;
+    [SerializeField] private bool log_ask_extended = false;
+    [SerializeField] protected bool log_run = false;
+    [SerializeField] protected bool log_loading = false;
+
+    // CLEAR
+    public virtual void Clear()
+    {
+        loaded_ids.Clear();
+        waiting_for_load.Clear();
+        waiting_for_unload.Clear();
+        foreach (LoadTask task in load_tasks) { task.Clear(); }
+        foreach (LoadTask task in unload_tasks) { task.Clear(); }
+        load_tasks.Clear();
+        unload_tasks.Clear();
+    }
+
+    // ASK LOAD & ASK UNLOAD
+    protected virtual List<T> AskLoad<T>(string[] ids) where T : LoadTask, new()
+    {
+        if (ids.Length == 0) { return null; }
+        List<T> new_loads = new List<T>();
+        if (log_ask) { Debug.Log($"({this.GetType().Name}) Asked to load : " + string.Join(", ", ids) + " | " + GetTasksDetails()); }
+
+        // remove the id that are waiting for unload and add the ones that are not already waiting for load
+        foreach (string id in ids)
+        {
+            if (waiting_for_unload.Remove(id))
+            {
+                if (!TryGetUnloadTask(id, out LoadTask unload_task)) { Debug.LogError($"({this.GetType().Name}) We successfully removed {id} from waiting_for_unload list when asking to load it, BUT could not found the corresponding UnloadTask to Cancel it : {GetTasksDetails()}"); }
+                else
+                {
+                    unload_task.Cancel();
+                    if (log_ask_extended) { Debug.Log($"({this.GetType().Name}) canceled existing unload_task for {id}"); }
+                }
+            }
+
+            if (!waiting_for_load.Add(id))
+            {
+                if (TryGetLoadTask(id, out LoadTask existing_load_task))
+                {
+                    // we already have a loading_task for this exact id. no need to recreate it, we simply pass it.
+                    if (existing_load_task is not T existing_T) { Debug.LogError($"({this.GetType().Name}) We found existing task for {id} but it is of type {existing_load_task.GetType().Name} instead of being of the requested type {typeof(T).Name} "); continue; }
+                    new_loads.Add(existing_T);
+                    if (log_ask_extended) { Debug.Log($"({this.GetType().Name}) returned existing load_task for {id}"); }
+                    continue;
+                }
+                Debug.LogError($"({this.GetType().Name}) We could not add {id} to waiting_for_load, which means {id} is already present inside. BUT could not found the corresponding LoadTask to return it");
+            }
+
+            // we have no existing task for this id. we need to create it
+            T load_task = new T();
+            load_task.SetID(id);
+            load_tasks.Add(load_task);
+            new_loads.Add(load_task);
+            if (log_ask_extended) { Debug.Log($"({this.GetType().Name}) created load_task for {id}"); }
+        }
+
+        return new_loads;
+    }
+    protected virtual List<T> AskUnload<T>(string[] ids) where T : LoadTask, new()
+    {
+        if (ids.Length == 0) { return null; }
+        List<T> new_unloads = new List<T>();
+        if (log_ask) { Debug.Log($"({this.GetType().Name}) Asked to unload : " + string.Join(", ", ids)); }
+
+        // remove the id that are waiting for unload and add the ones that are not already waiting for load
+        foreach (string id in ids)
+        {
+
+            if (waiting_for_load.Remove(id))
+            {
+                if (!TryGetLoadTask(id, out LoadTask load_task)) { Debug.LogError($"({this.GetType().Name}) We successfully removed {id} from waiting_for_load list when asking to unload it, BUT could not found the corresponding LoadTask to Cancel it : {GetTasksDetails()}"); }
+                else
+                {
+                    load_task.Cancel();
+                    if (log_ask_extended) { Debug.Log($"({this.GetType().Name}) canceled existing load_task for {id}"); }
+                }
+            }
+
+            if (!waiting_for_unload.Add(id))
+            {
+                if (TryGetUnloadTask(id, out LoadTask existing_unload_task))
+                {
+                    // we already have a unloading_task for this exact id. no need to recreate it, we simply pass it.
+                    if (existing_unload_task is not T existing_T) { Debug.LogError($"({this.GetType().Name}) We found existing task for unloading {id} but it is of type {existing_unload_task.GetType().Name} instead of being of the requested type {typeof(T).Name} "); continue; }
+                    new_unloads.Add(existing_T);
+                    if (log_ask_extended) { Debug.Log($"({this.GetType().Name}) returned existing unload_task for {id}"); }
+                    continue;
+                }
+                Debug.LogError($"({this.GetType().Name}) We could not add {id} to waiting_for_unload, which means {id} is already present inside. BUT could not found the corresponding UnloadTask to return it");
+            }
+
+            // we have no existing task for this id. we need to create it
+            T unload_task = new T();
+            unload_task.SetID(id);
+            unload_tasks.Add(unload_task);
+            new_unloads.Add(unload_task);
+            if (log_ask_extended) { Debug.Log($"({this.GetType().Name}) created unload_task for {id}"); }
+        }
+
+        return new_unloads;
+    }
+
+    // LOAD & UNLOAD MAIN METHODS
+    protected virtual bool Load(string id/*, out List<LoadTask> sub_tasks*/)
+    {
+        if (loaded_ids.Contains(id))
+        {
+            waiting_for_load.Remove(id);
+            if (log_loading) { Debug.Log($"({GetType().Name}) Was already Loaded " + id); }
+            return true;
+        }
+        return false;
+    }
+    protected virtual bool Unload(string id/*, out List<LoadTask> sub_tasks*/)
+    {
+        if (!loaded_ids.Contains(id))
+        {
+            waiting_for_unload.Remove(id);
+            if (log_loading) { Debug.Log($"({GetType().Name}) Was already Unloaded " + id); }
+            return true;
+        }
+        return false;
+    }
 
 
-    // TASKS TYPES
+
+    public virtual void RunTask()
+    {
+        if (log_run && (load_tasks.Count > 0 || unload_tasks.Count > 0)) { Debug.Log("(ChunkLoader) Running tasks : " + GetTasksDetails()); }
+
+        // we do ONE loading task & ONE unloading task
+        LoadTask load_task = get_first_not_ran_loading_task();
+        if (load_task != null) { load_task.Run(this); }
+
+        LoadTask unload_task = get_first_not_ran_unloading_task();
+        if (unload_task != null) { unload_task.Run(this); }
+
+        // we remove the done tasks
+        for (int i = load_tasks.Count - 1; i >= 0; i--)
+        {
+            load_tasks[i].UpdateState();
+            if (load_tasks[i].Done) { load_tasks.RemoveAt(i); }
+        }
+        for (int i = unload_tasks.Count - 1; i >= 0; i--)
+        {
+            unload_tasks[i].UpdateState();
+            if (unload_tasks[i].Done) { unload_tasks.RemoveAt(i); }
+        }
+
+        // load_tasks.RemoveAll(t => t.IsDone);
+        // unload_tasks.RemoveAll(t => t.IsDone);
+    }
+
+    private string GetTasksDetails()
+    {
+        string debug =  load_tasks.Count + " loading, " + unload_tasks.Count + " unloading ";
+        foreach (LoadTask task in load_tasks)
+        {
+            debug += "\n  - " + task.GetDetails();
+        }
+        foreach (LoadTask task in unload_tasks)
+        {
+            debug += "\n  - " + task.GetDetails();
+        }
+        return debug;
+    }
+
+    private LoadTask get_first_not_ran_loading_task()
+    {
+        for (int i = 0; i < load_tasks.Count; i++)
+        {
+            if (load_tasks[i].Ran) { continue; }
+            if (load_tasks[i].Canceled) { continue; }
+            return load_tasks[i];
+        }
+        return null;
+    }
+    private LoadTask get_first_not_ran_unloading_task()
+    {
+        for (int i = 0; i < unload_tasks.Count; i++)
+        {
+            if (unload_tasks[i].Ran) { continue; }
+            if (unload_tasks[i].Canceled) { continue; }
+            return unload_tasks[i];
+        }
+        return null;
+    }
+
+
+    // GETTERS
+    public virtual bool TryGetLoadTask(string id, out LoadTask task)
+    {
+        task = null;
+        if (string.IsNullOrEmpty(id)) { return false; }
+        for (int i = 0; i < load_tasks.Count; i++)
+        {
+            if (load_tasks[i].ID != id) { continue; }
+            task = load_tasks[i];
+            return true;
+        }
+        return false;
+    }
+    public virtual bool TryGetUnloadTask(string id, out LoadTask task)
+    {
+        task = null;
+        if (string.IsNullOrEmpty(id)) { return false; }
+        for (int i = 0; i < unload_tasks.Count; i++)
+        {
+            if (unload_tasks[i].ID != id) { continue; }
+            task = unload_tasks[i];
+            return true;
+        }
+        return false;
+    }
+    public bool IsLoaded(string id) { return loaded_ids.Contains(id); }
+    public bool WillBeLoaded(string id) { return waiting_for_load.Contains(id) || (loaded_ids.Contains(id) && !waiting_for_unload.Contains(id)); }
+    public bool WillBeUnloaded(string id) { return waiting_for_unload.Contains(id) || (!loaded_ids.Contains(id) && !waiting_for_load.Contains(id)); }
+    // public bool is_waiting_for_load(string id) { return waiting_for_load.Contains(id); }
+    // public bool is_waiting_for_unload(string id) { return waiting_for_unload.Contains(id); }
+
+
+
+
+
+    // TASK
     [Serializable] public abstract class LoadTask
     {
         // type
@@ -22,14 +268,20 @@ using UnityEngine;
         public TaskState State { get => state; }
 
         // done
-        public bool IsDone { get => state == TaskState.Done; }
-        public System.Action<LoadTask> OnDone;
+        protected bool ran = false;
+        public bool Ran => ran;
+        public bool Done { get => state == TaskState.Successful || state == TaskState.Canceled; }
+        public bool Canceled => state == TaskState.Canceled;
+        public System.Action<LoadTask> OnSuccess;
+        public System.Action<LoadTask> OnCanceled;
 
         // ids
-        [SerializeField] protected List<string> ids = new List<string>();
+        [SerializeField] protected string id = "";
+        public string ID => id;
+        public void SetID(string id) { this.id = id; }
 
         // sub tasks
-        [SerializeField] protected List<LoadTask> sub_tasks = new List<LoadTask>();
+        [SerializeReference] protected List<LoadTask> sub_tasks = new List<LoadTask>();
 
 
         ///
@@ -38,80 +290,99 @@ using UnityEngine;
         //
         ///
 
-        public LoadTask(string[] ids)
-        {
-            this.ids.Clear();
-            this.ids.AddRange(ids);
-        }
+        public LoadTask() {}
 
-        // done & clear
-        public void Done()
+        // succeed & cancel & clear
+        public void Succeed()
         {
-            state = TaskState.Done;
-            OnDone?.Invoke(this);
+            state = TaskState.Successful;
+            OnSuccess?.Invoke(this);
+        }
+        public void Cancel()
+        {
+            state = TaskState.Canceled;
+            OnCanceled?.Invoke(this);
+
+            // here we need to propagate cancel to sub task
+            for (int i = sub_tasks.Count - 1; i >= 0; i--)
+            {
+                sub_tasks[i].Cancel();
+            }
         }
         public void Clear()
         {
-            ids.Clear();
+            id = "";
+            ran = false;
             state = TaskState.Waiting;
         }
 
         // we do this to prevent the Loader from exposing Load(id) & Unload(id)
-        protected bool Load(string id, Loader loader/*, out List<LoadTask> sub_tasks*/) { return loader.Load(id/*, out List<LoadTask> sub_tasks*/); }
-        protected bool Unload(string id, Loader loader/*, out List<LoadTask> sub_tasks*/) { return loader.Unload(id/*, out List<LoadTask> sub_tasks*/); }
+        protected bool Load(string id, Loader loader/*, ref List<LoadTask> sub_tasks*/) { return loader.Load(id/*, ref List<LoadTask> sub_tasks*/); }
+        protected bool Unload(string id, Loader loader/*, ref List<LoadTask> sub_tasks*/) { return loader.Unload(id/*, ref List<LoadTask> sub_tasks*/); }
 
         // run
-        List<LoadTask> new_sub_tasks = new List<LoadTask>();
+        // List<LoadTask> new_sub_tasks = new List<LoadTask>();
         public void Run(Loader loader)
         {
             if (type == TaskType.Default) { Debug.LogError($"(Loader.LoadTask) Task of type {this.GetType().Name} can't run bc it is still TaskType.Default. Assign a task type in the constructor of {this.GetType().Name}"); return; }
+            if (Ran) { Debug.LogError($"(Loader.LoadTask) Task of type {this.GetType().Name} can't run bc it already ran successfully"); return; }
 
             state = TaskState.Running;
-            new_sub_tasks.Clear();
+            sub_tasks.Clear();
 
-            // we get the intersection of the chunks to load with the ones that are still waiting for load
-            for (int i = ids.Count - 1; i >= 0; i--)
+            if (Type == TaskType.Load)
             {
-                string id = ids[i];
-
-                if (Type == TaskType.Load)
-                {
-                    if (!LoadedTheIDWithSuccess(id, loader /*, out new_sub_tasks*/)) { continue; }
-                }
-                else if (Type == TaskType.Unload)
-                {
-                    if (!UnloadedTheIDWithSuccess(id, loader /*, out new_sub_tasks*/)) { continue; }
-                }
-                
-                // we successfully loaded the chunk, we remove it from our list
-                ids.RemoveAt(i);
-
-                // if we gathered new sub tasks, we add them
-                if (new_sub_tasks.Count <= 0) { continue; }
-                sub_tasks.AddRange(new_sub_tasks);
+                if (!LoadedTheIDWithSuccess(id, loader /*, ref sub_tasks*/)) { state = TaskState.Waiting; return; }
             }
-            if (ids.Count > 0) { state = TaskState.Waiting; return; } // if we still have some chunks to load, we rewait
+            else if (Type == TaskType.Unload)
+            {
+                if (!UnloadedTheIDWithSuccess(id, loader /*, ref sub_tasks*/)) { state = TaskState.Waiting; return; }
+            }
+
+            // here we successfully loaded/unloaded our thing !
+            ran = true;
+
+            // if we gathered new sub tasks, we add them
+            // if (new_sub_tasks.Count > 0) { sub_tasks.AddRange(new_sub_tasks); }
+            // no need for this anymore, since if the loadign is not successful then we won't create any sub task
+        }
+        public virtual bool LoadedTheIDWithSuccess(string id, Loader loader/*, ref List<LoadTask> sub_tasks*/)
+        {
+            if (!Load(id, loader/*, ref sub_tasks */)) { return false; }
+            return true;
+        }
+        public virtual bool UnloadedTheIDWithSuccess(string id, Loader loader/*, ref List<LoadTask> sub_tasks*/)
+        {
+            if (!Unload(id, loader/*, ref sub_tasks */)) { return false; }
+            return true;
+        }
+
+        public virtual void UpdateState()
+        {
+            if (state == TaskState.Waiting) { return; } // did not ran yet
+            if (state == TaskState.Canceled) { return; } // we are canceled so no need to update the state anymore
 
             // we clear the done sub tasks
-            for (int i = sub_tasks.Count-1; i >= 0; i--)
+            for (int i = sub_tasks.Count - 1; i >= 0; i--)
             {
-                if (!sub_tasks[i].IsDone) { continue; }
+                if (!sub_tasks[i].Done) { continue; }
                 sub_tasks.RemoveAt(i);
             }
             if (sub_tasks.Count > 0) { state = TaskState.WaitingSubTasks; return; }
 
             // else we are done !!
-            Done();
+            Succeed();
         }
-        public virtual bool LoadedTheIDWithSuccess(string id, Loader loader/*, out List<LoadTask> sub_tasks*/)
+
+        public string GetDetails()
         {
-            if (!Load(id, loader)) { return false; }
-            return true;
-        }
-        public virtual bool UnloadedTheIDWithSuccess(string id, Loader loader/*, out List<LoadTask> sub_tasks*/)
-        {
-            if (!Unload(id, loader)) { return false; }
-            return true;
+            string debug = $"{GetType().Name} for {type}-ing {id}. {state} (Ran : {ran})";
+            if (sub_tasks.Count > 0) { debug += $"Has {sub_tasks.Count} sub tasks :"; }
+            foreach (LoadTask sub in sub_tasks)
+            {
+                debug += "\n    - " + sub.GetDetails();
+            }
+            return debug;
         }
     }
 
@@ -121,7 +392,8 @@ public enum TaskState
     Waiting,
     Running,
     WaitingSubTasks,
-    Done
+    Canceled,
+    Successful
 }
 public enum TaskType
 {

@@ -558,7 +558,7 @@ public class ChunkEngine : BSOD_System<ChunkEngine>
             if (log_ticks) { log_tick += $"    - TRANSFERED TO NEW CHUNK !!! : {best_chunk.id}\n"; }
 
             // check if the new chunk is unloading (or unloaded and not loading) and if yes we need to unload the entity as well
-            if (loader.WillChunkBeUnloaded(best_chunk.id))
+            if (loader.WillBeUnloaded(best_chunk.id))
             {
                 if (log_ticks) { log_tick += $"    - new chunk is not loaded, adding entity to unload list... \n"; }
                 if (log_loaded_area_transfers) { Debug.Log($"(ChunkEngine) [{out_chunk_id}] >> {capable_id} >> [{in_chunk_id}]      (quit loaded area)"); }
@@ -686,7 +686,7 @@ public class ChunkEngine : BSOD_System<ChunkEngine>
         List<string> new_neighbours_ids = GetNeighboursIDs(to_chunk, depth: chunk_distance);
 
         // check which of the currently loaded rooms we need to unload
-        foreach (string loaded_chunk_id in loader.LoadedChunkIDs)
+        foreach (string loaded_chunk_id in loader.WillLoadedIDs)
         {
             if (loaded_chunk_id == to_chunk.id) { continue; }
             if (!new_neighbours_ids.Contains(loaded_chunk_id)) { chunks_to_unload.Push(loaded_chunk_id); }
@@ -697,7 +697,7 @@ public class ChunkEngine : BSOD_System<ChunkEngine>
         {
             string neighbour_id = new_neighbours_ids[i];
             // here we keep the to_chunk.id bcz if we tp the to_chunk may not be loaded but we want it always loaded
-            if (!loader.WillChunkBeLoaded(neighbour_id)) { chunks_to_load.Push(neighbour_id); }
+            if (!loader.WillBeLoaded(neighbour_id)) { chunks_to_load.Push(neighbour_id); }
         }
 
         PlayerChunkData = to_chunk;
@@ -733,16 +733,18 @@ public class ChunkEngine : BSOD_System<ChunkEngine>
     // LOAD CHUNKS
     public async Task LoadChunks(string[] rooms_ids)
     {
-        ChunkLoadTask task = loader.AskLoadChunks(rooms_ids);
-        while (!task.IsDone) { await Task.Yield(); }
+        // ChunkLoadTask task = loader.AskLoadChunks(rooms_ids);
+        // while (!task.IsDone) { await Task.Yield(); }
+        loader.AskLoadChunks(rooms_ids);
     }
 
     // UNLOAD CHUNKS
-    public async Task UnloadAllChunks() => await UnloadChunks(loader.LoadedChunkIDs);
+    public async Task UnloadAllChunks() => await UnloadChunks(loader.LoadedIDs);
     public async Task UnloadChunks(string[] rooms_ids)
     {
-        ChunkUnloadTask task = loader.AskUnloadChunks(rooms_ids);
-        while (!task.IsDone) { await Task.Yield(); }
+        // ChunkUnloadTask task = loader.AskUnloadChunks(rooms_ids);
+        // while (!task.IsDone) { await Task.Yield(); }
+        loader.AskUnloadChunks(rooms_ids);
     }
     /* private async Task unloadChunks(ICollection<string> rooms_ids)
     {
@@ -914,7 +916,7 @@ public class ChunkEngine : BSOD_System<ChunkEngine>
     {
         foreach (string chunk_id in chunks_ids)
         {
-            if (loader.IsChunkLoaded(chunk_id)) { return true; }
+            if (loader.IsLoaded(chunk_id)) { return true; }
         }
         return false;
     }
