@@ -7,6 +7,10 @@ using UnityEngine;
 [Serializable] public abstract class Loader
 {
 
+    [Header("Load Parameters")]
+    [Range(1,50), SerializeField] private int load_task_per_run = 1;
+    [Range(1,50), SerializeField] private int unload_task_per_run = 1;
+
     private HashSet<string> waiting_for_load = new HashSet<string>(); // only real ones that need loading
     private HashSet<string> waiting_for_unload = new HashSet<string>(); // only those that need unloading
     [SerializeReference] protected List<LoadTask> load_tasks = new List<LoadTask>();
@@ -136,16 +140,25 @@ using UnityEngine;
     // MAIN RUN TASK METHOD
     public virtual void RunTask()
     {
-        if (log_run && (load_tasks.Count > 0 || unload_tasks.Count > 0)) { Debug.Log("(ChunkLoader) Running tasks : " + GetTasksDetails()); }
+        if (log_run && (load_tasks.Count > 0 || unload_tasks.Count > 0)) { Debug.Log($"(ChunkLoader) Running tasks. Loading {load_task_per_run} & Unloading {unload_task_per_run} : " + GetTasksDetails()); }
 
-        // we do ONE loading task & ONE unloading task
-        LoadTask load_task = get_first_not_ran_loading_task();
-        if (load_task != null) { load_task.Run(this); }
+        BeforeRunTask();
 
-        LoadTask unload_task = get_first_not_ran_unloading_task();
-        if (unload_task != null) { unload_task.Run(this); }
+        // we run the load & unload tasks
+        for (int i=0;i<load_task_per_run;i++)
+        {
+            LoadTask load_task = get_first_not_ran_loading_task();
+            if (load_task != null) { load_task.Run(this); continue; }
+            break; // the first not ran task is null, no need to continue in loop
+        }
+        for (int i = 0; i < unload_task_per_run; i++)
+        {
+            LoadTask unload_task = get_first_not_ran_unloading_task();
+            if (unload_task != null) { unload_task.Run(this); continue; }
+            break; // the first not ran task is null, no need to continue in loop
+        }
 
-        // we remove the done tasks
+        // we update the states & remove the done tasks
         for (int i = load_tasks.Count - 1; i >= 0; i--)
         {
             load_tasks[i].UpdateState();
@@ -159,6 +172,7 @@ using UnityEngine;
 
         // load_tasks.RemoveAll(t => t.IsDone);
         // unload_tasks.RemoveAll(t => t.IsDone);
+        AfterRunTask();
     }
     private LoadTask get_first_not_ran_loading_task()
     {
@@ -180,7 +194,8 @@ using UnityEngine;
         }
         return null;
     }
-
+    protected virtual void BeforeRunTask() { }
+    protected virtual void AfterRunTask() { }
 
     // LOAD & UNLOAD MAIN METHODS
     private bool load(string id/*, out List<LoadTask> sub_tasks*/)

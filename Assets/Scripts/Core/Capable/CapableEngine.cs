@@ -34,6 +34,8 @@ public class CapableEngine : BSOD_System<CapableEngine>
     }
 
 
+    [SerializeField] private CapableLoader loader = new CapableLoader();
+    public CapableLoader Loader { get => loader; }
 
 
     [Header("Templates Capables data")]
@@ -70,7 +72,8 @@ public class CapableEngine : BSOD_System<CapableEngine>
     private int next_capable_hash = 1; // we start at 1 because 0 is the default value for non hashables (null, empty id, etc)
 
     [Header("Loaded Capables data")]
-    public Dictionary<string,CapableData> loaded_capables_data = new Dictionary<string,CapableData>();
+    // public Dictionary<string,CapableData> loaded_capables_data = new Dictionary<string,CapableData>();
+    private bool load_through_new_pipeline = false;
     public List<string> loading_queue = new List<string>();
     public List<string> unloading_queue = new List<string>();
 
@@ -170,7 +173,8 @@ public class CapableEngine : BSOD_System<CapableEngine>
 
         // we unload all loaded capables
         if (log) { Debug.Log($"(CapableEngine) clearing loaded capables data"); }
-        loaded_capables_data.Clear();
+        // loaded_capables_data.Clear();
+        Loader.Clear();
 
         if (log) { Debug.Log($"(CapableEngine) destroying all loaded capables"); }
         CapableBank.Instance.DestroyAllCapablesInstantly(log);
@@ -734,7 +738,17 @@ public class CapableEngine : BSOD_System<CapableEngine>
         }
 
         // then we unload the capable
-        unload_capable(cdata.id);
+
+        if (load_through_new_pipeline)
+        {
+            loader.AskUnloadCapables(cdata.id);
+        }
+        else
+        {
+            // todo : to remove when migration is completed :::
+            unload_capable(cdata.id);
+        }
+        
         WorldLogger.Log("(CapableEngine) Despawned & Unloaded" + cdata.id);
 
         if (!destroy_data) { return; }
@@ -854,6 +868,13 @@ public class CapableEngine : BSOD_System<CapableEngine>
     /// </summary>
     public Capable LoadCapableInstantly(string id_or_template)
     {
+        if (load_through_new_pipeline)
+        {
+            loader.AskLoadCapables(id_or_template);
+            return null; // !!!!! WARNING HOW DO WE DO THIS ????
+        }
+
+        // todo : to remove when migration is completed :::
         // if the capable is in the unloading queue, it means it is already loaded,
         // so we remove it from unloading queue and simply return it
         if (unloading_queue.Contains(id_or_template))
@@ -881,7 +902,13 @@ public class CapableEngine : BSOD_System<CapableEngine>
     /// <param name="capables_ids">the IDs of the capables to load</param>
     public void LoadCapables(List<string> capables_ids)
     {
+        if (load_through_new_pipeline)
+        {
+            loader.AskLoadCapables(capables_ids);
+            return;
+        }
 
+        // todo : to remove when migration is completed :::
         for (int i = 0; i < capables_ids.Count; i++)
         {
             string id = capables_ids[i];
@@ -922,6 +949,7 @@ public class CapableEngine : BSOD_System<CapableEngine>
     {
         if (!world_capables_data.ContainsKey(id))
         {
+            // todo : how do we migrate duplication ???
             if (duplicate_if_template) { return SpawnCapable(id); }
 
             if (!hide_log_no_data_found) { Debug.LogWarning("(CapableSystem - Load) Capable data not found for id: " + id); }
@@ -951,7 +979,7 @@ public class CapableEngine : BSOD_System<CapableEngine>
             Debug.LogWarning("(CapableEngine) Bank could not load " + data.id + " :/ probably another capable with same ID exists already");
             return null;
         }
-        loaded_capables_data.Add(data.id, data);
+        loader.loaded_capables_data.Add(data.id, data);
         if (log_loading) { Debug.Log("(CapableEngine) Loaded " + data.id); }
 
         hide_show_capable_on_load(capable, data);
@@ -1033,12 +1061,19 @@ public class CapableEngine : BSOD_System<CapableEngine>
         capable.AnimPlayer.Show();
         if (log_visibility) { Debug.Log($"(CapableSystem - Load) Capable {data.id} is in room {room_on_load} which {"IS".AddColor(Color.greenYellow)} visible --> " + "SHOWING CAPABLE".AddColor(Color.cyan)); }
     }
-
+   
 
 
     // UNLOAD CAPABLES
     public void UnloadCapableInstantly(string id)
     {
+        if (load_through_new_pipeline)
+        {
+            loader.AskUnloadCapables(id);
+            return;
+        }
+
+        // todo : to remove when migration is completed :::
         // if the capable is in the loading queue, it means it is already unloaded,
         // so we remove it from loading queue
         if (loading_queue.Contains(id))
@@ -1053,7 +1088,6 @@ public class CapableEngine : BSOD_System<CapableEngine>
         // and we finally unload it
         unload_capable(id);
         WorldLogger.Log("(CapableEngine) Unloaded instantly " + id);
-        return;
     }
 
     /// <summary>
@@ -1064,16 +1098,16 @@ public class CapableEngine : BSOD_System<CapableEngine>
     /// <param name="capables_ids">the IDs of the capables to unload</param>
     public void UnloadCapables(List<string> capables_ids)
     {
+        if (load_through_new_pipeline)
+        {
+            loader.AskUnloadCapables(capables_ids);
+            return;
+        }
+
+        // todo : to remove when migration is completed :::
         for (int i = 0; i < capables_ids.Count; i++)
         {
             string id = capables_ids[i];
-
-            // verify that the capable is not controlled, if yes we skip it
-            /* if (Controller.Capable != null && Controller.Capable.ID == id)
-            {
-                if (log_loading) { Debug.Log($"(CapableSystem - UnloadCapables) Skipping unloading of {id} since it is currently controlled by the player"); }
-                continue;
-            } */
             
             // we remove them from the loading_queue if they are inside it (so no need for unloading them)
             if (loading_queue.Contains(id)) { loading_queue.Remove(id); }
@@ -1121,14 +1155,14 @@ public class CapableEngine : BSOD_System<CapableEngine>
     }
     private Capable unload_capable(string id)
     {
-        if (!loaded_capables_data.ContainsKey(id))
+        if (!loader.loaded_capables_data.ContainsKey(id))
         {
             if (!hide_log_no_data_found) { Debug.LogWarning($"(CapableSystem - Unload) Capable {id} is not loaded (or inexistant)"); }
             return null;
         }
-        CapableData data = loaded_capables_data[id];
+        CapableData data = loader.loaded_capables_data[id];
         Capable capable = CapableBank.Instance.Unload(data);
-        loaded_capables_data.Remove(id);
+        loader.loaded_capables_data.Remove(id);
         if (log_loading) { Debug.Log("(CapableEngine) Unloaded " + id); }
         return capable;
     }
@@ -1145,13 +1179,30 @@ public class CapableEngine : BSOD_System<CapableEngine>
     // UPDATE
     private float _update_positions_timer = 0f;
     private float update_positions_interval = 1f;
+    private int frames_since_last_load = 0;
+    private int frames_between_loads = 1;
     private void Update()
     {
         if (!world_data_loaded) { return; }
-        
-        // we load / unload in queue
-        int unloaded = unload_in_queue(load_x_capables_per_frame);
-        load_in_queue(load_x_capables_per_frame - unloaded);
+
+
+        if (load_through_new_pipeline)
+        {
+            frames_since_last_load++;
+            if (frames_since_last_load >= frames_between_loads)
+            {
+                frames_since_last_load = 0;
+                loader.RunTask();
+            }
+        }
+        else
+        {
+            // todo : to remove when migration is completed :::
+            // we load / unload in queue
+            int unloaded = unload_in_queue(load_x_capables_per_frame);
+            load_in_queue(load_x_capables_per_frame - unloaded);
+        }
+
 
         // we update the positions of the loaded capables
         _update_positions_timer += Time.deltaTime;
@@ -1161,7 +1212,8 @@ public class CapableEngine : BSOD_System<CapableEngine>
     }
     private void update_loaded_capables_positions()
     {
-        foreach (KeyValuePair<string, CapableData> pair in loaded_capables_data)
+
+        foreach (KeyValuePair<string, CapableData> pair in loader.loaded_capables_data)
         {
             string id = pair.Key;
             CapableData data = pair.Value;
@@ -1216,7 +1268,7 @@ public class CapableEngine : BSOD_System<CapableEngine>
 
 
     // GETTERS
-    public bool HasLoadedCapableData(string id) { return loaded_capables_data.ContainsKey(id); }
+    public bool HasLoadedCapableData(string id) { return loader.loaded_capables_data.ContainsKey(id); }
     public int GetCapableHashFromID(string id)
     {
         return capables_hashs_by_ids.TryGetValue(id, out int hash) ? hash : 0;
@@ -1337,7 +1389,7 @@ public class CapableEngine : BSOD_System<CapableEngine>
     // debug details
     public string GetWorldCapablesInfo()
     {
-        string details = $"CAPABLES (loaded / total) : {loaded_capables_data.Count} / {world_capables_data.Count}";
+        string details = $"CAPABLES (loaded / total) : {loader.loaded_capables_data.Count} / {world_capables_data.Count}";
         string capdetails = "";
         foreach (KeyValuePair<string,CapableData> kvp in world_capables_data)
         {
@@ -1345,7 +1397,7 @@ public class CapableEngine : BSOD_System<CapableEngine>
             capdetails += kvp.Value.room + " - ";
             capdetails += kvp.Value.Position;
 
-            if (loaded_capables_data.ContainsKey(kvp.Key)) { capdetails += " : LOADED"; }
+            if (loader.loaded_capables_data.ContainsKey(kvp.Key)) { capdetails += " : LOADED"; }
             details += "\n  " + capdetails;
         }
 
