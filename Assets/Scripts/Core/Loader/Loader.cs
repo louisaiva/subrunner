@@ -44,8 +44,13 @@ using UnityEngine;
         loaded_ids.Clear();
         waiting_for_load.Clear();
         waiting_for_unload.Clear();
-        foreach (LoadTask task in load_tasks) { task.Clear(); }
-        foreach (LoadTask task in unload_tasks) { task.Clear(); }
+        foreach (LoadTask task in load_tasks.Concat(unload_tasks))
+        {
+            task.OnCanceled -= OnTaskCanceled;
+            task.OnFailed -= OnTaskFailed;
+            task.Cancel();
+            task.Clear();
+        }
         load_tasks.Clear();
         unload_tasks.Clear();
     }
@@ -60,19 +65,15 @@ using UnityEngine;
         // remove the id that are waiting for unload and add the ones that are not already waiting for load
         foreach (string id in ids)
         {
-            if (waiting_for_unload.Remove(id))
+            if (TryGetActiveUnloadTask(id, out LoadTask unload_task)) /* { Debug.LogError($"({this.GetType().Name}) We successfully removed {id} from waiting_for_unload list when asking to load it, BUT could not found the corresponding UnloadTask to Cancel it : {GetTasksDetails()}"); } */
             {
-                if (!TryGetUnloadTask(id, out LoadTask unload_task)) { Debug.LogError($"({this.GetType().Name}) We successfully removed {id} from waiting_for_unload list when asking to load it, BUT could not found the corresponding UnloadTask to Cancel it : {GetTasksDetails()}"); }
-                else
-                {
-                    unload_task.Cancel();
-                    if (log_ask_extended) { Debug.Log($"({this.GetType().Name}) canceled existing unload_task for {id}"); }
-                }
+                unload_task.Cancel();
+                if (log_ask_extended) { Debug.Log($"({this.GetType().Name}) canceled existing unload_task for {id}"); }
             }
 
             if (!waiting_for_load.Add(id))
             {
-                if (TryGetLoadTask(id, out LoadTask existing_load_task))
+                if (TryGetActiveLoadTask(id, out LoadTask existing_load_task))
                 {
                     // we already have a loading_task for this exact id. no need to recreate it, we simply pass it.
                     if (existing_load_task is not T existing_T) { Debug.LogError($"({this.GetType().Name}) We found existing task for {id} but it is of type {existing_load_task.GetType().Name} instead of being of the requested type {typeof(T).Name} "); continue; }
@@ -80,7 +81,7 @@ using UnityEngine;
                     if (log_ask_extended) { Debug.Log($"({this.GetType().Name}) returned existing load_task for {id}"); }
                     continue;
                 }
-                Debug.LogError($"({this.GetType().Name}) We could not add {id} to waiting_for_load, which means {id} is already present inside. BUT could not found the corresponding LoadTask to return it");
+                Debug.LogError($"({this.GetType().Name}) We could not add {id} to waiting_for_load, which means {id} is already present inside. BUT could not found any corresponding waiting LoadTask to return it : {GetTasksDetails()}");
             }
 
             // we have no existing task for this id. we need to create it
@@ -88,6 +89,8 @@ using UnityEngine;
             load_task.SetID(id);
             load_tasks.Add(load_task);
             new_loads.Add(load_task);
+            load_task.OnCanceled += OnTaskCanceled;
+            load_task.OnFailed += OnTaskFailed;
             if (log_ask_extended) { Debug.Log($"({this.GetType().Name}) created load_task for {id}"); }
         }
 
@@ -102,20 +105,15 @@ using UnityEngine;
         // remove the id that are waiting for unload and add the ones that are not already waiting for load
         foreach (string id in ids)
         {
-
-            if (waiting_for_load.Remove(id))
+            if (TryGetActiveLoadTask(id, out LoadTask load_task)) /* { Debug.LogError($"({this.GetType().Name}) We successfully removed {id} from waiting_for_load list when asking to unload it, BUT could not found the corresponding LoadTask to Cancel it : {GetTasksDetails()}"); } */
             {
-                if (!TryGetLoadTask(id, out LoadTask load_task)) { Debug.LogError($"({this.GetType().Name}) We successfully removed {id} from waiting_for_load list when asking to unload it, BUT could not found the corresponding LoadTask to Cancel it : {GetTasksDetails()}"); }
-                else
-                {
-                    load_task.Cancel();
-                    if (log_ask_extended) { Debug.Log($"({this.GetType().Name}) canceled existing load_task for {id}"); }
-                }
+                load_task.Cancel();
+                if (log_ask_extended) { Debug.Log($"({this.GetType().Name}) canceled existing load_task for {id}"); }
             }
 
             if (!waiting_for_unload.Add(id))
             {
-                if (TryGetUnloadTask(id, out LoadTask existing_unload_task))
+                if (TryGetActiveUnloadTask(id, out LoadTask existing_unload_task))
                 {
                     // we already have a unloading_task for this exact id. no need to recreate it, we simply pass it.
                     if (existing_unload_task is not T existing_T) { Debug.LogError($"({this.GetType().Name}) We found existing task for unloading {id} but it is of type {existing_unload_task.GetType().Name} instead of being of the requested type {typeof(T).Name} "); continue; }
@@ -123,7 +121,7 @@ using UnityEngine;
                     if (log_ask_extended) { Debug.Log($"({this.GetType().Name}) returned existing unload_task for {id}"); }
                     continue;
                 }
-                Debug.LogError($"({this.GetType().Name}) We could not add {id} to waiting_for_unload, which means {id} is already present inside. BUT could not found the corresponding UnloadTask to return it");
+                Debug.LogError($"({this.GetType().Name}) We could not add {id} to waiting_for_unload, which means {id} is already present inside. BUT could not found any corresponding waiting UnloadTask to return it : {GetTasksDetails()}");
             }
 
             // we have no existing task for this id. we need to create it
@@ -131,13 +129,28 @@ using UnityEngine;
             unload_task.SetID(id);
             unload_tasks.Add(unload_task);
             new_unloads.Add(unload_task);
+            unload_task.OnCanceled += OnTaskCanceled;
+            unload_task.OnFailed += OnTaskFailed;
             if (log_ask_extended) { Debug.Log($"({this.GetType().Name}) created unload_task for {id}"); }
         }
 
         return new_unloads;
     }
 
+    // ON CANCEL / ON FAILED CALLBACKS
+    protected void OnTaskCanceled(LoadTask task)
+    {
+        if (task.Type == TaskType.Load) { waiting_for_load.Remove(task.ID); }
+        else if (task.Type == TaskType.Unload) { waiting_for_unload.Remove(task.ID); }
+    }
+    protected void OnTaskFailed(LoadTask task)
+    {
+        if (task.Type == TaskType.Load) { waiting_for_load.Remove(task.ID); }
+        else if (task.Type == TaskType.Unload) { waiting_for_unload.Remove(task.ID); }
+    }
+
     // MAIN RUN TASK METHOD
+
     public virtual void RunTask()
     {
         if (log_run && (waiting_load_tasks > 0 || waiting_unload_tasks > 0)) { Debug.Log($"({GetType().Name}) Running tasks ({load_task_per_run} loading & {unload_task_per_run} unloading per run)  : " + GetTasksDetails()); }
@@ -162,12 +175,22 @@ using UnityEngine;
         for (int i = load_tasks.Count - 1; i >= 0; i--)
         {
             load_tasks[i].UpdateState();
-            if (load_tasks[i].IsDone) { load_tasks.RemoveAt(i); } // ? do we want to remove Failed tasks as well ?
+            if (load_tasks[i].IsDone)
+            {
+                load_tasks[i].OnCanceled -= OnTaskCanceled;
+                load_tasks[i].OnFailed -= OnTaskFailed;
+                load_tasks.RemoveAt(i);
+            }
         }
         for (int i = unload_tasks.Count - 1; i >= 0; i--)
         {
             unload_tasks[i].UpdateState();
-            if (unload_tasks[i].IsDone) { unload_tasks.RemoveAt(i); }
+            if (unload_tasks[i].IsDone)
+            {
+                unload_tasks[i].OnCanceled -= OnTaskCanceled;
+                unload_tasks[i].OnFailed -= OnTaskFailed;
+                unload_tasks.RemoveAt(i);
+            }
         }
 
         // load_tasks.RemoveAll(t => t.IsDone);
@@ -254,12 +277,38 @@ using UnityEngine;
         }
         return false;
     }
+    public virtual bool TryGetActiveLoadTask(string id, out LoadTask task)
+    {
+        task = null;
+        if (string.IsNullOrEmpty(id)) { return false; }
+        for (int i = 0; i < load_tasks.Count; i++)
+        {
+            if (load_tasks[i].IsDone) { continue; }
+            if (load_tasks[i].ID != id) { continue; }
+            task = load_tasks[i];
+            return true;
+        }
+        return false;
+    }
     public virtual bool TryGetUnloadTask(string id, out LoadTask task)
     {
         task = null;
         if (string.IsNullOrEmpty(id)) { return false; }
         for (int i = 0; i < unload_tasks.Count; i++)
         {
+            if (unload_tasks[i].ID != id) { continue; }
+            task = unload_tasks[i];
+            return true;
+        }
+        return false;
+    }
+    public virtual bool TryGetActiveUnloadTask(string id, out LoadTask task)
+    {
+        task = null;
+        if (string.IsNullOrEmpty(id)) { return false; }
+        for (int i = 0; i < unload_tasks.Count; i++)
+        {
+            if (unload_tasks[i].IsDone) { continue; }
             if (unload_tasks[i].ID != id) { continue; }
             task = unload_tasks[i];
             return true;
@@ -332,6 +381,8 @@ using UnityEngine;
         }
         public void Cancel()
         {
+            if (IsDone) { return; }
+
             state = TaskState.Canceled;
             OnCanceled?.Invoke(this);
 
@@ -343,6 +394,8 @@ using UnityEngine;
         }
         public void Fail()
         {
+            if (IsDone) { return; }
+
             state = TaskState.Failed;
             OnFailed?.Invoke(this);
             Debug.LogWarning($"(Loader) Task Failed : {GetDetails()}");
@@ -359,7 +412,7 @@ using UnityEngine;
         }
 
         // run
-        private int max_run_fails = 3;
+        private int max_run_fails = 2;
         private int times_this_task_ran = 0;
         public void Run(Loader loader)
         {
@@ -386,7 +439,7 @@ using UnityEngine;
                 // ?? do we need to cancel the sub tasks here ? if we gathered some but finally we won't need them cause maybe we will recreate them ?
                 // -> maybe we don't need to because the Loader returns existing tasks instead of re creating one if one is found ? idk
                 state = TaskState.Waiting;
-                if (times_this_task_ran > max_run_fails) { Fail(); }
+                if (times_this_task_ran >= max_run_fails) { Fail(); }
                 return;
             }
 
