@@ -15,10 +15,10 @@ using UnityEngine;
 
 
     // MAIN ENTRY POINTS
+    public CapableLoadTask AskLoadCapable(string id, bool asap=false) => AskLoad<CapableLoadTask>(new string[1] {id}, asap:asap).FirstOrDefault();
+    public CapableUnloadTask AskUnloadCapable(string id, bool asap = false) => AskUnload<CapableUnloadTask>(new string[1] {id}, asap:asap).FirstOrDefault();
     public List<CapableLoadTask> AskLoadCapables(List<string> ids) => AskLoad<CapableLoadTask>(ids.ToArray());
-    public List<CapableLoadTask> AskLoadCapables(string id) => AskLoad<CapableLoadTask>(new string[1] {id});
     public List<CapableUnloadTask> AskUnloadCapables(List<string> ids) => AskUnload<CapableUnloadTask>(ids.ToArray());
-    public List<CapableUnloadTask> AskUnloadCapables(string id) => AskUnload<CapableUnloadTask>(new string[1] { id });
 
     // TEMPORAIRE
     // todo : PLEASE NEVER CALL THESE 4 FOLLOWING METHODS AGAIN - Use the good other async task method AskLoadCapables() etc because
@@ -72,7 +72,9 @@ using UnityEngine;
     {
         List<LoadTask> sct = new List<LoadTask>();
         if (!unload(id, ref sct)) { return null; }
-        return unloaded_this_frame.LastOrDefault();
+        Capable capable = unloaded_this_frame.LastOrDefault();
+        if (capable != null && capable is Movable movable) { MovableEngine.Instance.Unregister(movable); }
+        return capable;
     }
 
 

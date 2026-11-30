@@ -398,12 +398,16 @@ public class Version
         {
             // here we have something like "15f" or "1ab" so we need to separate the number from the prototype
             string patch_part = parts[2];
+            if (parts.Length >= 4) { for (int i=3;i<parts.Length;i++) { patch_part += "." + parts[i]; } }
+
             string number_part = "";
+            bool consecutive_number = true;
             string prototype_part = "";
             foreach (char c in patch_part)
             {
-                if (char.IsDigit(c)) { number_part += c; }
-                else { prototype_part += c; }
+                if (consecutive_number && char.IsDigit(c)) { number_part += c; continue; }
+                prototype_part += c;
+                consecutive_number = false; // we are not anymore in a consecutive number
             }
             int.TryParse(number_part, out patch);
             prototype = prototype_part;

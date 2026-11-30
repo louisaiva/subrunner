@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa08582f446603545809b453eef0b8c8, type: 3}
+  m_Name: load_tasks_per_frame
+  m_EditorClassIdentifier: Assembly-CSharp::StepSetting
+  _value: 6
+  min_value: 1
+  max_value: 50
+  show_settings:
+    is_toggle: 0
+    show_percentage: 0
+    show_as_integer: 1
+    decimal_places: 1
+  label: max entity loading per frame
+  description: each frame we load the entities that appear on screen. This is the
+    maximum count of these entities loading per frame.\n\n Reduce this if you are
+    experimenting spike lags\n\nWarning > 6 can burn pc
+  steps: 49

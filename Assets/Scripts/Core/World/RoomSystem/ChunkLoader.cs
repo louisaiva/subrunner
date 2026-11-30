@@ -32,7 +32,7 @@ using System.Collections.Generic;
         if (data == null) { return false; }
 
         // unload the chunk from bank
-        ChunkBank.Instance.Unload(data);
+        ChunkBank.Instance.Unload(data, ref sub_capable_tasks);
 
         // no need to check door engine
         return true;

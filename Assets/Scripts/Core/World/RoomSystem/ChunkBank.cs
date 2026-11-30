@@ -52,15 +52,19 @@ public class ChunkBank : MonoBehaviour
         loaded_chunks.Add(chunk);
         return chunk;
     }
-    public void Unload(ChunkData data)
+    public void Unload(ChunkData data, ref List<Loader.LoadTask> sub_tasks)
     {
         // get room
         Chunk chunk = GetLoadedChunk(data);
         if (chunk == null) { return; }
-        Unload(chunk);
-    }
-    public void Unload(Chunk chunk)
-    {
+
+        // unload capacities and get the subtasks
+        if (CapableEngine.Instance != null)
+        {
+            if (data.capables_ids != null && data.capables_ids.Count > 0) { sub_tasks.AddRange(CapableEngine.Instance.UnloadCapables(data.capables_ids)); }
+            if (data.movables_ids != null && data.movables_ids.Count > 0) { sub_tasks.AddRange(CapableEngine.Instance.UnloadCapables(data.movables_ids)); }
+        }
+
         // unload the room's data and put it back in the pool
         chunk.UnloadData();
         pooled_chunks.Push(chunk);

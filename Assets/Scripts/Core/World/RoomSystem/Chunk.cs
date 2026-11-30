@@ -58,11 +58,11 @@ public class Chunk : MonoBehaviour
 
         // here we need to unload all the capables that we hold
         // -> interacts with CapableSystem
-        if (CapableEngine.Instance != null)
+        /* if (CapableEngine.Instance != null)
         {
             CapableEngine.Instance.UnloadCapables(data.capables_ids);
             CapableEngine.Instance.UnloadCapables(data.movables_ids);
-        }
+        } */
 
         // fire the event
         data.OnChunkUnloaded?.Invoke(data);

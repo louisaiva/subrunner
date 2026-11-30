@@ -79,6 +79,7 @@ public class CapableEngine : BSOD_System<CapableEngine>
 
     [Header("System parameters")]
     public int load_x_capables_per_frame = 1;
+    private void SetTasksPerFrame(Setting setting) { loader.SetTaskPerRun((int)setting.Value); }
 
     [Header("State")]
     private bool world_data_loaded = false;
@@ -119,6 +120,15 @@ public class CapableEngine : BSOD_System<CapableEngine>
     /// 1. AWAKE & DATA LOADING
     //
     ///
+    protected void Start()
+    {
+        SettingsManager.Instance.RegisterCallback("load_tasks_per_frame", SetTasksPerFrame);
+    }
+    public override void OnDestroy()
+    {
+        SettingsManager.Instance.UnregisterCallback("load_tasks_per_frame", SetTasksPerFrame);
+        base.OnDestroy();
+    }
 
 
     // LOAD / UNLOAD WORLD DATA
@@ -714,6 +724,23 @@ public class CapableEngine : BSOD_System<CapableEngine>
         // 3. we return the spawned capable
         return spawned_capable;
     }
+    public CapableLoadTask SpawnCapableAsync(string template, bool asap=false)
+    {
+        if (!templates_capables_data.ContainsKey(template))
+        {
+            Debug.LogError($"(CapableSystem - SpawnCapableAsync) '{template}' is not a valid template for entity spawning.");
+            return null;
+        }
+        CapableData data = DuplicateTemplate(template);
+        if (data == null)
+        {
+            Debug.LogError($"(CapableSystem - SpawnCapableAsync) Failed to spawn capable '{template}'. Data is null.");
+            return null;
+        }
+
+        if (log_spawning) { Debug.Log($"(CapableEngine) Spawning {data.id} entity"); }
+        return loader.AskLoadCapable(data.id, asap);
+    }
     public void DespawnCapable(string id, bool destroy_data = true)
     {
         CapableData cdata = GetCapableDataFromID(id);
@@ -747,11 +774,7 @@ public class CapableEngine : BSOD_System<CapableEngine>
         }
 
         // then we unload the capable
-
-        if (load_through_new_pipeline)
-        {
-            loader.AskUnloadCapables(cdata.id);
-        }
+        if (load_through_new_pipeline) { loader.AskUnloadCapable(cdata.id); }
         else
         {
             // todo : to remove when migration is completed :::
@@ -1235,7 +1258,7 @@ public class CapableEngine : BSOD_System<CapableEngine>
             }
             catch (Exception e)
             {
-                if (!hide_log_no_data_found) { Debug.LogWarning($"(CapableSystem - update_loaded_capables_positions) Failed to update position for capable {id}. Exception: {e}"); }
+                Debug.LogWarning($"(CapableSystem - update_loaded_capables_positions) Failed to update position for capable {id}. capable is {capable}, data is {data}, capable transform is {(capable?.transform == null ? "null" : capable.transform.position)} \n Exception: {e}");
             }
         }
     }

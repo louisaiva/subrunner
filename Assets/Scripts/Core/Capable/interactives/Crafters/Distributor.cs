@@ -52,7 +52,13 @@ public class Distributor : Crafter
     private IEnumerator distribute_pasta()
     {
         AnimPlayer.Play("craft");
-        Pasta pastas = CapableEngine.Instance.LoadCapableInstantly("dry_pastas") as Pasta;
+        // Pasta pastas = CapableEngine.Instance.LoadCapableInstantly("dry_pastas") as Pasta;
+        CapableLoadTask task = CapableEngine.Instance.SpawnCapableAsync("dry_pastas", asap:true);
+        while (!task.IsDone) { yield return null; }
+        if (!task.IsSuccessful) { Debug.LogError($"(Distributor) Could not spawn dry pastas :/// {task.GetDetails()}"); yield break; }
+        Pasta pastas = (Pasta) CapableBank.Instance.GetLoadedCapable(task.ID);
+        if (pastas == null) { Debug.LogError($"(Distributor) Spawned dry pastas but the capable is null wtf ?? {task.GetDetails()}\n\n Loaded capable : {CapableBank.Instance.GetLoadedCapable(task.ID)}"); yield break; }
+
         Inventory.Grab(pastas);
         while (AnimPlayer.IsPlaying("craft")) { yield return null; }
 

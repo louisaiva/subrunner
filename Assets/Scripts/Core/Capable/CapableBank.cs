@@ -31,7 +31,7 @@ public class CapableBank : MonoBehaviour
 
     // CAPABLE LOADING
     [Header("Loaded capables")]
-    [SerializeField] protected Dictionary<string,Capable> loaded_capables = new Dictionary<string, Capable>();
+    protected Dictionary<string,Capable> loaded_capables = new Dictionary<string, Capable>();
     
     [Header("Prefabs")]
     [SerializeField] protected GameObject capable_prefab; // with no kind at all : when instantiating we need to add component to it
@@ -39,7 +39,9 @@ public class CapableBank : MonoBehaviour
     [SerializeField] protected GameObject item_pool_prefab;
 
     [Header("Sleeping capables")]
-    [SerializeField] protected Dictionary<string,Stack<Capable>> pooled_capables;
+    [SerializeField] private bool reparent_transform = false;
+    [SerializeField] protected Transform sleeping_capable_parent;
+    protected Dictionary<string,Stack<Capable>> pooled_capables;
     protected HashSet<Capable> capables_in_bank = new HashSet<Capable>(); // stores all capables from instantiation (loaded & pooled ones)
 
 
@@ -252,6 +254,9 @@ public class CapableBank : MonoBehaviour
     }
     private void insertInPool(Capable capable, string kind)
     {
+        // reparent if needed
+        if (reparent_transform) { capable.transform.SetParent(sleeping_capable_parent); }
+        
         if (!pooled_capables.ContainsKey(kind))
         {
             pooled_capables[kind] = new Stack<Capable>();
@@ -271,8 +276,10 @@ public class CapableBank : MonoBehaviour
         {
             if (loaded_capables.ContainsKey(data.id))
             {
-                // todo : improve this, because why do we have null capables in the first place ?
-                Debug.LogError($"(CapableBank) unloading {data.id} returned null but we still have a loaded capable with this id. : {(capable == null ? "null" : capable)}");
+                // ! THIS LOG IS VERY IMPORTANT ! This is the way we can detect if some capables are destroyed not properly, aka if we have a leaking bank.
+                // ! all capable destroyings should only happen in the bank since this is our pooler.
+                // ! if a capable gets destroyed without the bank knowing, the loaded_capables dict will still carry its id as key but with a null ref as value.
+                Debug.LogError($"(CapableBank) unloading {data.id} returned null but we still have a loaded capable. " + "CapableBank is LEAKING".Red() + $". Please analyze where a capable could be destroyed from outside the bank ?\n\n {(loaded_capables[data.id] == null ? "null" : loaded_capables[data.id])}");
                 loaded_capables.Remove(data.id);
             }
             return null;
@@ -390,6 +397,7 @@ public class CapableBank : MonoBehaviour
     public Capable GetLoadedCapable(string id)
     {
         if (!loaded_capables.TryGetValue(id, out Capable capable)) { return null; }
+        // if (capable == null) { loaded_capables.Remove(id); }
         return capable;
     }
     public Capable GetLoadedCapable(CapableData data)

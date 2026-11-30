@@ -8,8 +8,8 @@ using UnityEngine;
 {
 
     [Header("Load Parameters")]
-    [Range(1,50), SerializeField] private int load_task_per_run = 1;
-    [Range(1,50), SerializeField] private int unload_task_per_run = 1;
+    [Range(1,50), SerializeField] private int tasks_per_run = 2;
+    public void SetTaskPerRun(int tpr) { tasks_per_run = tpr; }
 
     private HashSet<string> waiting_for_load = new HashSet<string>(); // only real ones that need loading
     private HashSet<string> waiting_for_unload = new HashSet<string>(); // only those that need unloading
@@ -55,7 +55,7 @@ using UnityEngine;
     }
 
     // ASK LOAD & ASK UNLOAD
-    protected virtual List<T> AskLoad<T>(string[] ids) where T : LoadTask, new()
+    protected virtual List<T> AskLoad<T>(string[] ids, bool asap=false) where T : LoadTask, new()
     {
         if (ids.Length == 0) { return null; }
         List<T> new_loads = new List<T>();
@@ -86,16 +86,20 @@ using UnityEngine;
             // we have no existing task for this id. we need to create it
             T load_task = new T();
             load_task.SetID(id);
-            load_tasks.Add(load_task);
             new_loads.Add(load_task);
             load_task.OnCanceled += OnTaskCanceled;
             load_task.OnFailed += OnTaskFailed;
-            if (log_ask_extended) { Debug.Log($"({this.GetType().Name}) created load_task for {id}"); }
+            
+            // finally we can add it to our load_tasks list
+            if (asap) { load_tasks.Insert(0, load_task); }
+            else      { load_tasks.Add(load_task); }
+            
+            if (log_ask_extended) { Debug.Log($"({this.GetType().Name}) created load_task for {id}" + (asap ? " [asap]" : "")); }
         }
 
         return new_loads;
     }
-    protected virtual List<T> AskUnload<T>(string[] ids) where T : LoadTask, new()
+    protected virtual List<T> AskUnload<T>(string[] ids, bool asap = false) where T : LoadTask, new()
     {
         if (ids.Length == 0) { return null; }
         List<T> new_unloads = new List<T>();
@@ -126,11 +130,15 @@ using UnityEngine;
             // we have no existing task for this id. we need to create it
             T unload_task = new T();
             unload_task.SetID(id);
-            unload_tasks.Add(unload_task);
             new_unloads.Add(unload_task);
             unload_task.OnCanceled += OnTaskCanceled;
             unload_task.OnFailed += OnTaskFailed;
-            if (log_ask_extended) { Debug.Log($"({this.GetType().Name}) created unload_task for {id}"); }
+
+            // finally we can add it to our load_tasks list
+            if (asap) { unload_tasks.Insert(0, unload_task); }
+            else { unload_tasks.Add(unload_task); }
+
+            if (log_ask_extended) { Debug.Log($"({this.GetType().Name}) created unload_task for {id}" + (asap ? " [asap]" : "")); }
         }
 
         return new_unloads;
@@ -149,25 +157,26 @@ using UnityEngine;
     }
 
     // MAIN RUN TASK METHOD
-
     public virtual void RunTask()
     {
-        if (log_run && (waiting_load_tasks > 0 || waiting_unload_tasks > 0)) { Debug.Log($"({GetType().Name}) Running tasks ({load_task_per_run} loading & {unload_task_per_run} unloading per run)  : " + GetTasksDetails()); }
+        if (log_run && (waiting_load_tasks > 0 || waiting_unload_tasks > 0)) { Debug.Log($"({GetType().Name}) Running tasks ({tasks_per_run} tasks per run)  : " + GetTasksDetails()); }
 
         BeforeRunTask();
+        for (int i = 0; i < tasks_per_run; i++)
+        {
+            // we try to gather a load task or unload task
+            LoadTask task;
+            if (i%2 == 0) { task = get_first_not_ran_loading_task(); }
+            else { task = get_first_not_ran_unloading_task(); }
+            if (task != null) { task.Run(this); continue; }
 
-        // we run the load & unload tasks
-        for (int i=0;i<load_task_per_run;i++)
-        {
-            LoadTask load_task = get_first_not_ran_loading_task();
-            if (load_task != null) { load_task.Run(this); continue; }
-            break; // the first not ran task is null, no need to continue in loop
-        }
-        for (int i = 0; i < unload_task_per_run; i++)
-        {
-            LoadTask unload_task = get_first_not_ran_unloading_task();
-            if (unload_task != null) { unload_task.Run(this); continue; }
-            break; // the first not ran task is null, no need to continue in loop
+            // else we could not find a task, we check the opposite
+            if (i % 2 == 0) { task = get_first_not_ran_unloading_task(); }
+            else { task = get_first_not_ran_loading_task(); }
+            if (task != null) { task.Run(this); continue; }
+
+            // else we have no left loading or unloading task, we can break out
+            break;
         }
 
         // we update the states & remove the done tasks
@@ -335,6 +344,11 @@ using UnityEngine;
     // TASK
     [Serializable] public abstract class LoadTask
     {
+        // ids
+        [SerializeField] protected string id = "not_chosen_yet_thing";
+        public string ID => id;
+        public void SetID(string id) { this.id = id; }
+
         // type
         [SerializeField] protected TaskType type = TaskType.Default;
         public TaskType Type { get => type; }
@@ -355,10 +369,6 @@ using UnityEngine;
         public System.Action<LoadTask> OnCanceled;
         public System.Action<LoadTask> OnFailed;
 
-        // ids
-        [SerializeField] protected string id = "not_chosen_yet_thing";
-        public string ID => id;
-        public void SetID(string id) { this.id = id; }
 
         // sub tasks
         [SerializeReference] protected List<LoadTask> sub_tasks = new List<LoadTask>();
