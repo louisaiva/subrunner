@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using UnityEngine;
 
 public class Printer3D : Container, Interactable
@@ -40,11 +41,17 @@ public class Printer3D : Container, Interactable
         while (AnimPlayer.IsPlaying("craft")) { yield return null; }
 
         // Pasta pastas = CapableEngine.Instance.LoadCapableInstantly("plate_full") as Pasta;
-        CapableLoadTask task = CapableEngine.Instance.SpawnCapableAsync("plate_full", asap: true);
-        while (!task.IsDone) { yield return null; }
-        if (!task.IsSuccessful) { Debug.LogError($"(Printer3D) Could not spawn plate full :/// {task.GetDetails()}"); yield break; }
-        Pasta pastas = (Pasta)CapableBank.Instance.GetLoadedCapable(task.ID);
-        if (pastas == null) { Debug.LogError($"(Printer3D) Spawned plate full but the capable is null wtf ?? {task.GetDetails()}\n\n Loaded capable : {CapableBank.Instance.GetLoadedCapable(task.ID)}"); yield break; }
+        // CapableLoadTask task = 
+        // while (!task.IsDone) { yield return null; }
+        // if (!task.IsSuccessful) { Debug.LogError($"(Printer3D) Could not spawn plate full :/// {task.GetDetails()}"); yield break; }
+        // Pasta pastas = (Pasta)CapableBank.Instance.GetLoadedCapable(task.ID);
+
+        Task<Capable> task = CapableEngine.Instance.SpawnCapableAsync("plate_full", asap: true);
+        yield return new WaitUntil(() => task.IsCompleted);
+        Pasta pastas = (Pasta)task.Result;
+        if (pastas == null) { Debug.LogError($"(Printer3D) Spawned plate full but the capable is null wtf ??"); yield break; }
+
+
 
         if (TryGetCapacity(out SortingCapacity sc)) { sc.ReceiveMovable(pastas, transform.position + (Vector3)plate_position); }
         pastas.LoadHover();

@@ -96,6 +96,10 @@ public static class StringExtensions
         string[] parts = id.Split('-');
         return parts[0];
     }
+    public static bool IsPrefix(this string id_or_template)
+    {
+        return id_or_template == id_or_template.GetPrefix();
+    }
 }
 
 /*

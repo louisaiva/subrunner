@@ -127,7 +127,7 @@ public class ItemPool : MonoBehaviour, ItemStorer
             for (int j = 0; j < stack_data.items_ids.Count; j++)
             {
                 string item_id = stack_data.items_ids[j];
-                Item item = CapableEngine.Instance.LoadCapableInstantly(item_id) as Item;
+                Item item = CapableEngine.Instance.LoadCapable(item_id) as Item;
                 if (item == null)
                 {
                     Debug.LogError($"(ItemPool) Failed to load item with id {item_id} for pool {name}");
@@ -155,7 +155,7 @@ public class ItemPool : MonoBehaviour, ItemStorer
     {
         // we unload items
         List<string> item_ids = get_items_ids(); 
-        CapableEngine.Instance.UnloadCapables(item_ids);
+        CapableEngine.Instance.UnloadCapablesAsync(item_ids);
 
         // clears stacks
         stacks.Clear();

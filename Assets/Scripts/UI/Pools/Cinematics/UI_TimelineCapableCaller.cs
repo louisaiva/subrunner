@@ -61,7 +61,7 @@ public class UI_TimelineCapableCaller : MonoBehaviour
                 }
 
                 // else we try to make it spawn !
-                found_capable = CapableEngine.LazyInstance.LoadCapableInstantly(prefix);
+                found_capable = CapableEngine.LazyInstance.LoadCapable(prefix);
                 if (found_capable == null)
                 {
                     Debug.LogError($"(UI_TimelineCapableCaller) Could not spawn capable of prefix '{prefix}' and did not find existing one, so we won't connect capable...");

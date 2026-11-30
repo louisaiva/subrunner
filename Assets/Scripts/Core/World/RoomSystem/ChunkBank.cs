@@ -44,8 +44,8 @@ public class ChunkBank : MonoBehaviour
         // here we call CapableEngine.LoadCapables() to get the subtasks
         if (CapableEngine.Instance != null)
         {
-            if (data.capables_ids != null && data.capables_ids.Count > 0) { sub_tasks.AddRange(CapableEngine.Instance.LoadCapables(data.capables_ids)); }
-            if (data.movables_ids != null && data.movables_ids.Count > 0) { sub_tasks.AddRange(CapableEngine.Instance.LoadCapables(data.movables_ids)); }
+            if (data.capables_ids != null && data.capables_ids.Count > 0) { sub_tasks.AddRange(CapableEngine.Instance.LoadCapablesAsync(data.capables_ids)); }
+            if (data.movables_ids != null && data.movables_ids.Count > 0) { sub_tasks.AddRange(CapableEngine.Instance.LoadCapablesAsync(data.movables_ids)); }
         }
 
         chunk.enabled = true;
@@ -61,8 +61,8 @@ public class ChunkBank : MonoBehaviour
         // unload capacities and get the subtasks
         if (CapableEngine.Instance != null)
         {
-            if (data.capables_ids != null && data.capables_ids.Count > 0) { sub_tasks.AddRange(CapableEngine.Instance.UnloadCapables(data.capables_ids)); }
-            if (data.movables_ids != null && data.movables_ids.Count > 0) { sub_tasks.AddRange(CapableEngine.Instance.UnloadCapables(data.movables_ids)); }
+            if (data.capables_ids != null && data.capables_ids.Count > 0) { sub_tasks.AddRange(CapableEngine.Instance.UnloadCapablesAsync(data.capables_ids)); }
+            if (data.movables_ids != null && data.movables_ids.Count > 0) { sub_tasks.AddRange(CapableEngine.Instance.UnloadCapablesAsync(data.movables_ids)); }
         }
 
         // unload the room's data and put it back in the pool

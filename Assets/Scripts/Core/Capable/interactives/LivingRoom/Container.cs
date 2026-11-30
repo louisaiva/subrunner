@@ -47,7 +47,7 @@ public class Container : Capable
             if (string.IsNullOrEmpty(capable_id)) { continue; }
             
             // we want to load the capable bcz it has no chunk, so it won't ever be loaded
-            Capable capable = CapableEngine.Instance.LoadCapableInstantly(capable_id);
+            Capable capable = CapableEngine.Instance.LoadCapable(capable_id);
             
             // then we update manually the show/hide of the capable bcz it was not get 
             /* bool is_showing = capable.AnimPlayer.IsVisible();
@@ -66,7 +66,7 @@ public class Container : Capable
         {
             if (string.IsNullOrEmpty(capable_id)) { continue; }
 
-            CapableEngine.Instance.UnloadCapableInstantly(capable_id);
+            CapableEngine.Instance.UnloadCapable(capable_id);
         }
         base.UnloadData();
     }

@@ -77,10 +77,12 @@ public class SpawnCapacity : Capacity
 
 
         // we spawn & load the entity
-        // ! IMPORTANT ! We call LoadCapableInstantly instead of SpawnCapable bcz this way
-        // ! we can have a real world id as parameter, which means we can spawn entities that
-        // ! were in the spawner (you need to figure the spawner as a burrow)
-        Capable entity = CapableEngine.Instance.LoadCapableInstantly(id_or_template);
+        // // ! IMPORTANT ! We call LoadCapableInstantly instead of SpawnCapable bcz this way
+        // // e can have a real world id as parameter, which means we can spawn entities that
+        // // ! were in the spawner (you need to figure the spawner as a burrow)
+        Capable entity = null;
+        if (CapableEngine.Instance.HasTemplate(id_or_template)) { entity = CapableEngine.Instance.SpawnCapable(id_or_template); }
+        else { entity = CapableEngine.Instance.LoadCapable(id_or_template); }
         if (entity == null)
         {
             if (log) { Debug.LogWarning("(SpawnCapacity) Could not spawn entity with id or template " + id_or_template); }

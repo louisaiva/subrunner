@@ -443,7 +443,7 @@ public class LevelTranslator : MonoBehaviour
         {
             // we create the door
             string template = door_visu.is_vertical ? vertical_door_template : horizontal_door_template;
-            door = (Door) CapableEngine.Instance.LoadCapableInstantly(template);
+            door = (Door) CapableEngine.Instance.LoadCapableOrTemplate(template);
             door.AnimPlayer.Show();
             door.transform.SetParent(capables_parent);
             door.name = $"{template}-{doors_placed.Count}";

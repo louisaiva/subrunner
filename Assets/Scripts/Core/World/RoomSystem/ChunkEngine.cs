@@ -567,7 +567,7 @@ public class ChunkEngine : BSOD_System<ChunkEngine>
         }
 
         // we unload the entities that need to be unloaded
-        CapableEngine.Instance.UnloadCapables(capables_to_unload);
+        CapableEngine.Instance.UnloadCapablesAsync(capables_to_unload);
 
         // . we remove the handled capables from the dirty list
         foreach (string capable_id in dirty_capables_ids)

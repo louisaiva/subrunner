@@ -237,7 +237,7 @@ public class AIO_Loader : MonoBehaviour
                 }
             }
 
-            Capable capable = CapableEngine.Instance.LoadCapableInstantly(id);
+            Capable capable = CapableEngine.Instance.LoadCapable(id);
             if (capable == null)
             {
                 log_loading.Warning($"Capable with id '{id}' not found, skipping it");
@@ -294,7 +294,7 @@ public class AIO_Loader : MonoBehaviour
         for (int i = 0; i < loaded_capables.Count; i++)
         {
             string capable_id = loaded_capables.ElementAt(i);
-            CapableEngine.Instance.UnloadCapableInstantly(capable_id);
+            CapableEngine.Instance.UnloadCapable(capable_id);
         }
 
         // we clear the loaded levels

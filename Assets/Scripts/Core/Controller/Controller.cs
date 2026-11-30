@@ -220,7 +220,7 @@ public class Controller : MonoBehaviour
         // ensure the capable is loaded
         if (!CapableBank.LazyInstance.TryGetLoadedCapable(capable_id, out Capable capable))
         {
-            capable = CapableEngine.LazyInstance.LoadCapableInstantly(capable_id);
+            capable = CapableEngine.LazyInstance.LoadCapable(capable_id);
             if (capable == null)
             {
                 Debug.LogError($"(Controller) Could not load instantly capable '{capable_id}' so we won't control it oopsie");
@@ -669,7 +669,7 @@ public class Controller : MonoBehaviour
             if (CapableBank.LazyInstance.TryGetLoadedCapable(container.id, out Capable container_capable))
             {
                 // if the container IS loaded, it means we need to first, load the capable, then make it sit on the container
-                Capable capable = CapableEngine.LazyInstance.LoadCapableInstantly(capable_id);
+                Capable capable = CapableEngine.LazyInstance.LoadCapable(capable_id);
                 capable_id = capable.ID;
 
                 if (log) { Debug.Log($"(Controller) Making the capable {capable_id} sit on the container : {container_capable.ID}"); }
@@ -694,7 +694,7 @@ public class Controller : MonoBehaviour
 
                 // then we load the container (since it is not loaded)
                 if (log) { Debug.Log($"(Controller) Loading {capable_id}'s container which is '{container.id}' because it is not loaded. should load instantly the controlled capable as well"); }
-                Capable sofa = CapableEngine.LazyInstance.LoadCapableInstantly(container.id);
+                Capable sofa = CapableEngine.LazyInstance.LoadCapable(container.id);
                 if (sofa == null)
                 {
                     Debug.LogError($"(Controller) Failed to load instantly the container capable : '{container.id}' :\n{container.GetDetails()}");
