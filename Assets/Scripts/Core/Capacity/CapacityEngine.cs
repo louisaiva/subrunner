@@ -39,7 +39,7 @@ public class CapacityEngine : BSOD_System<CapacityEngine>
     public Dictionary<string, CapacityData> world_capacities_data = new Dictionary<string, CapacityData>();
 
     [Header("Loaded Capacities data")]
-    public Dictionary<string,CapacityData> loaded_capacities_data = new Dictionary<string,CapacityData>();
+    // public Dictionary<string,CapacityData> loaded_capacities_data = new Dictionary<string,CapacityData>();
 
     [Header("State")]
     public bool worlddata_loaded_done = false;
@@ -74,6 +74,19 @@ public class CapacityEngine : BSOD_System<CapacityEngine>
     public Action<CapacityData> OnCapacityDespawned;
 
 
+
+    protected void Start()
+    {
+        SettingsManager.Instance.RegisterCallback("load_capacities_per_frame", SetTasksPerFrame);
+    }
+    public override void OnDestroy()
+    {
+        SettingsManager.Instance.UnregisterCallback("load_capacities_per_frame", SetTasksPerFrame);
+        base.OnDestroy();
+    }
+
+    // SETTINGS CALLBACK
+    private void SetTasksPerFrame(Setting setting) { loader.SetTaskPerRun((int)setting.Value); }
 
 
 
@@ -112,7 +125,7 @@ public class CapacityEngine : BSOD_System<CapacityEngine>
     public override async Task UnloadWorldData(bool log)
     {
         CapacityBank.Instance.DestroyAllCapacitiesInstantly();
-        loaded_capacities_data.Clear();
+        // loaded_capacities_data.Clear();
         loader.Clear();
         world_capacities_data.Clear();
 
@@ -280,7 +293,7 @@ public class CapacityEngine : BSOD_System<CapacityEngine>
     {
         // we ensure we have the data and that it is unloaded
         if (!world_capacities_data.ContainsKey(capacity_id)) { return; }
-        if (loaded_capacities_data.ContainsKey(capacity_id))
+        if (loader.loaded_capacities_data.ContainsKey(capacity_id))
         {
             Capacity capacity = CapacityBank.Instance.GetLoadedCapacity(capacity_id);
             Capable capable = CapableBank.Instance.GetLoadedCapable(capable_id);
@@ -323,7 +336,7 @@ public class CapacityEngine : BSOD_System<CapacityEngine>
         if (!world_capacities_data.ContainsKey(capacity_id)) { return; }
 
         // unload the capacity if loaded
-        if (loaded_capacities_data.ContainsKey(capacity_id))
+        if (loader.loaded_capacities_data.ContainsKey(capacity_id))
         {
             Capacity capacity = CapacityBank.Instance.GetLoadedCapacity(capacity_id);
             string owner_id = world_capacities_data[capacity_id].owner_id;
@@ -377,9 +390,8 @@ public class CapacityEngine : BSOD_System<CapacityEngine>
         }
         CapacityData data = world_capacities_data[id];
         
-
         // we check if we already have this data in our loaded data
-        if (loaded_capacities_data.ContainsKey(data.id))
+        if (loader.loaded_capacities_data.ContainsKey(data.id))
         {
             if (log_loading) { Debug.LogWarning($"(CapacityEngine - Load) Skipped capacity '{data.id}' for '{capable_data.id}' because already loaded"); }
             return null;
@@ -388,8 +400,8 @@ public class CapacityEngine : BSOD_System<CapacityEngine>
         if (log_loading_extended) { Debug.Log($"(CapacityEngine - Load) Loading capacity '{data.id}' \n{data.GetDetails()}"); }
 
         Capacity capacity = CapacityBank.Instance.Load(data, capable_data);
-        loaded_capacities_data.Add(data.id, data);
-        if (log_loading) { Debug.Log("(CapacityEngine) Loaded " + data.id); }
+        loader.loaded_capacities_data.Add(data.id, data);
+        if (log_loading) { Debug.Log("(CapacityEngine) Loaded " + data.id + " immediately"); }
         return capacity;
     }
     public List<CapacityLoadTask> LoadCapacitiesAsync(List<string> ids) => loader.AskLoadCapacities(ids);
@@ -409,22 +421,29 @@ public class CapacityEngine : BSOD_System<CapacityEngine>
     }
     private Capacity unload_capacity(string id)
     {
-        if (!loaded_capacities_data.ContainsKey(id))
+        if (!loader.loaded_capacities_data.ContainsKey(id))
         {
             if (!hide_log_no_data_found) { Debug.LogWarning("(CapacityEngine - Unload) Loaded capacity data not found for id: " + id); }
             return null;
         }
 
-        CapacityData data = loaded_capacities_data[id];
+        CapacityData data = loader.loaded_capacities_data[id];
 
         // we found the data, we unload it
         Capacity capacity = CapacityBank.Instance.Unload(data);
-        loaded_capacities_data.Remove(id);
-        if (log_loading) { Debug.Log("(CapacityEngine) Unloaded " + id); }
+        loader.loaded_capacities_data.Remove(id);
+        if (log_loading) { Debug.Log("(CapacityEngine) Unloaded " + id + " immediately"); }
         return capacity;
     }
     public List<CapacityUnloadTask> UnloadCapacitiesAsync(List<string> ids) => loader.AskUnloadCapacities(ids);
-
+    public void UnregisterCapacities(List<string> capacities_ids, Capable capable)
+    {
+        List<Capacity> capas = CapacityBank.Instance.GetLoadedCapacities(capacities_ids);
+        for (int i = 0; i < capas.Count; i++)
+        {
+            capable.UnregisterCapacity(capas[i]);
+        }
+    }
 
     // SAVE LOADED CAPACITIES DYNAMIC DATA
     public void SaveLoadedCapacitiesDynamicData()

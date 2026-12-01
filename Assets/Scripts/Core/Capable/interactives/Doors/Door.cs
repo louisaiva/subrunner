@@ -216,7 +216,6 @@ public class Door : Capable, Interactable, Openable
     protected override void FinalizeLoad()
     {
         if (data is not DoorData ddata) { return; }
-        Debug.Log($"(Door) {data.id} is {(ddata.is_open ? "open" : "closed")}. Finalizing load so we should have it this way I guess ?? Opener is {Opener}, Closer is {Closer}");
         // on ouvre / ferme la porte en fonction des données
         if (ddata.is_open) { OpenInstantly(); }
         else { CloseInstantly(); }

@@ -108,13 +108,16 @@ public class CapableEngine : BSOD_System<CapableEngine>
     ///
     protected void Start()
     {
-        SettingsManager.Instance.RegisterCallback("load_tasks_per_frame", SetTasksPerFrame);
+        SettingsManager.Instance.RegisterCallback("load_capables_per_frame", SetTasksPerFrame);
     }
     public override void OnDestroy()
     {
-        SettingsManager.Instance.UnregisterCallback("load_tasks_per_frame", SetTasksPerFrame);
+        SettingsManager.Instance.UnregisterCallback("load_capables_per_frame", SetTasksPerFrame);
         base.OnDestroy();
     }
+
+    // SETTINGS CALLBACK
+    private void SetTasksPerFrame(Setting setting) { loader.SetTaskPerRun((int)setting.Value); }
 
 
     // LOAD / UNLOAD WORLD DATA
@@ -948,9 +951,6 @@ public class CapableEngine : BSOD_System<CapableEngine>
     // ITEMS EVENTS
     public void OnItemDropped(Item item) { OnCapableAppear?.Invoke(item.data); }
     public void OnItemGrabbed(Item item) { OnCapableDisappear?.Invoke(item.data); }
-
-    // SETTINGS CALLBACK
-    private void SetTasksPerFrame(Setting setting) { loader.SetTaskPerRun((int)setting.Value); }
 
 
 

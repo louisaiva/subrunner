@@ -155,7 +155,7 @@ public class ItemPool : MonoBehaviour, ItemStorer
     {
         // we unload items
         List<string> item_ids = get_items_ids(); 
-        CapableEngine.Instance.UnloadCapablesAsync(item_ids);
+        foreach (string id in item_ids) { CapableEngine.Instance.UnloadCapable(id); }
 
         // clears stacks
         stacks.Clear();

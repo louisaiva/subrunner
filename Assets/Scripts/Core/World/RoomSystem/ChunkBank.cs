@@ -25,6 +25,9 @@ public class ChunkBank : MonoBehaviour
     [Header("Sleeping chunks")]
     [SerializeField] protected Stack<Chunk> pooled_chunks;
 
+    [Header("Logs")]
+    public bool log_asking_capables = false;
+
     // LOAD UNLOAD CHUNKS
     public Chunk Load(ChunkData data, ref List<Loader.LoadTask> sub_tasks)
     {
@@ -38,8 +41,16 @@ public class ChunkBank : MonoBehaviour
         // here we call CapableEngine.LoadCapables() to get the subtasks
         if (CapableEngine.Instance != null)
         {
-            if (data.capables_ids != null && data.capables_ids.Count > 0) { sub_tasks.AddRange(CapableEngine.Instance.LoadCapablesAsync(data.capables_ids)); }
-            if (data.movables_ids != null && data.movables_ids.Count > 0) { sub_tasks.AddRange(CapableEngine.Instance.LoadCapablesAsync(data.movables_ids)); }
+            if (data.capables_ids != null && data.capables_ids.Count > 0)
+            {
+                if (log_asking_capables) { Debug.Log($"(ChunkBank) Loading {data.id} - Calling CapableEngine loading for capables : {string.Join(" ", data.capables_ids)}"); }
+                sub_tasks.AddRange(CapableEngine.Instance.LoadCapablesAsync(data.capables_ids));
+            }
+            if (data.movables_ids != null && data.movables_ids.Count > 0)
+            {
+                if (log_asking_capables) { Debug.Log($"(ChunkBank) Loading {data.id} - Calling CapableEngine loading for movables : {string.Join(" ", data.movables_ids)}"); }
+                sub_tasks.AddRange(CapableEngine.Instance.LoadCapablesAsync(data.movables_ids));
+            }
         }
 
         chunk.enabled = true;
@@ -55,8 +66,16 @@ public class ChunkBank : MonoBehaviour
         // unload capacities and get the subtasks
         if (CapableEngine.Instance != null)
         {
-            if (data.capables_ids != null && data.capables_ids.Count > 0) { sub_tasks.AddRange(CapableEngine.Instance.UnloadCapablesAsync(data.capables_ids)); }
-            if (data.movables_ids != null && data.movables_ids.Count > 0) { sub_tasks.AddRange(CapableEngine.Instance.UnloadCapablesAsync(data.movables_ids)); }
+            if (data.capables_ids != null && data.capables_ids.Count > 0)
+            {
+                if (log_asking_capables) { Debug.Log($"(ChunkBank) Unloading {data.id} - Calling CapableEngine unloading for capables : {string.Join(" ", data.capables_ids)}"); }
+                sub_tasks.AddRange(CapableEngine.Instance.UnloadCapablesAsync(data.capables_ids));
+            }
+            if (data.movables_ids != null && data.movables_ids.Count > 0)
+            {
+                if (log_asking_capables) { Debug.Log($"(ChunkBank) Unloading {data.id} - Calling CapableEngine unloading for movables : {string.Join(" ", data.movables_ids)}"); }
+                sub_tasks.AddRange(CapableEngine.Instance.UnloadCapablesAsync(data.movables_ids));
+            }
         }
 
         // unload the room's data and put it back in the pool

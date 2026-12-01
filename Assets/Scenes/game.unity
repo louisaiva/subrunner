@@ -13612,6 +13612,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RoomBank
   loaded_chunks: []
   chunk_prefab: {fileID: 8185754384103082142, guid: 35f5f3809d0babd4b92eaecef2dc147c, type: 3}
+  log_asking_capables: 1
 --- !u!114 &112018656
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -13632,6 +13633,8 @@ MonoBehaviour:
     log_ask_extended: 0
     log_run: 0
     log_loading: 1
+    log_cancels: 0
+    log_fails: 0
   PlayerChunkData:
     <id>k__BackingField: 
     room_id: 
@@ -66846,11 +66849,12 @@ MonoBehaviour:
     unload_tasks: []
     log_ask: 1
     log_ask_extended: 0
-    log_run: 0
-    log_loading: 0
+    log_run: 1
+    log_loading: 1
+    log_cancels: 1
+    log_fails: 1
     log_loading_extended: 0
     log_visibility: 0
-    log_finalizing: 1
   log_templates_data_loading: 1
   log_world_data_loading: 1
   log_awake_data_extended: 0
@@ -66882,9 +66886,10 @@ MonoBehaviour:
   reparent_transform: 1
   sleeping_capable_parent: {fileID: 7088796}
   log_loading: 0
-  log_types: 0
+  log_asking_capacities: 1
   log_inventory_build: 0
   log_feet: 0
+  log_finalizing: 1
 --- !u!114 &313120231
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -86705,10 +86710,12 @@ MonoBehaviour:
     tasks_per_run: 20
     load_tasks: []
     unload_tasks: []
-    log_ask: 0
+    log_ask: 1
     log_ask_extended: 0
-    log_run: 0
-    log_loading: 0
+    log_run: 1
+    log_loading: 1
+    log_cancels: 1
+    log_fails: 1
     log_loading_extended: 1
   worlddata_loaded_done: 0
   auto_repair_owner_links_on_load: 0

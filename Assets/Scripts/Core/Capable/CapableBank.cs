@@ -74,9 +74,10 @@ public class CapableBank : MonoBehaviour
 
     [Header("Logs")]
     public bool log_loading = false;
-    public bool log_types = false;
+    public bool log_asking_capacities = false;
     public bool log_inventory_build = false;
     public bool log_feet = false;
+    public bool log_finalizing = false;
 
     // ACTIONS
     public Action<CapableData> OnCapableLoading = delegate { }; // fired BEFORE the data is loaded
@@ -122,13 +123,44 @@ public class CapableBank : MonoBehaviour
         // here we call CapacityEngine.LoadCapacities() to get the subtasks
         if (CapacityEngine.Instance != null && data.capacities_ids.Count > 0)
         {
-            if (CapableEngine.LOG_LOADING_EXTENDED) { Debug.Log($"(CapableBank) Calling CapacitySystem loading for capacities : {string.Join(" ", data.capacities_ids)}"); }
+            if (log_asking_capacities) { Debug.Log($"(CapableBank) Loading {data.id} - Calling CapacitySystem loading for capacities : {string.Join(" ", data.capacities_ids)}"); }
             sub_tasks.AddRange(CapacityEngine.Instance.LoadCapacitiesAsync(data.capacities_ids));
         }
 
         return capable;
     }
-    public Capable Unload(CapableData data)
+    public bool FinalizeCapableLoad(string id)
+    {
+        if (!TryGetLoadedCapable(id, out Capable capable))
+        {
+            Debug.LogError("(CapableBank) Could not finalize loading for '" + id + "' because bank has no corresponding loaded capable !");
+            return false;
+        }
+        if (!capable.Loaded)
+        {
+            Debug.LogError("(CapableBank) Could not finalize loading for '" + id + "' because capable has null data ://" + capable);
+            return false;
+        }
+
+        // we register the capacities
+        capable.ClearCapacities();
+        List<Capacity> capacities = CapacityBank.Instance.GetLoadedCapacities(capable.data.capacities_ids);
+        foreach (Capacity capa in capacities)
+        {
+            capable.RegisterCapacity(capa);
+
+            // we set the parent & local pos
+            capa.transform.SetParent(capable.transform);
+            capa.transform.localPosition = capa.data.local_position;
+
+            // and finalize capacities as well
+            capa.BeReady();
+        }
+        capable.BeReady();
+        if (log_finalizing) { Debug.Log($"(CapableBank) Finalized loading of {capable.ID} !! Now ur free to live your life little capable"); }
+        return true;
+    }
+    public Capable Unload(CapableData data, ref List<Loader.LoadTask> sub_tasks)
     {
         // get capable
         Capable capable = GetLoadedCapable(data);
@@ -149,7 +181,34 @@ public class CapableBank : MonoBehaviour
         OnCapableUnloading?.Invoke(capable);
         if (log_loading) { Debug.Log("(CapableBank) Unloading capable with id : " + data.id); }
 
-        string id = capable.ID;
+        // here we call CapacityEngine.LoadCapacities() to get the subtasks
+        if (CapacityEngine.Instance != null && data.capacities_ids.Count > 0)
+        {
+            if (log_asking_capacities) { Debug.Log($"(CapableBank) Unloading {data.id} - Calling CapacitySystem to unregister capacities from capable : {string.Join(" ", data.capacities_ids)}"); }
+            CapacityEngine.Instance.UnregisterCapacities(data.capacities_ids, capable);
+
+            if (log_asking_capacities) { Debug.Log($"(CapableBank) Unloading {data.id} - Calling CapacitySystem unloading for capacities : {string.Join(" ", data.capacities_ids)}"); }
+            sub_tasks.AddRange(CapacityEngine.Instance.UnloadCapacitiesAsync(data.capacities_ids));
+        }
+
+
+        return capable;
+    }
+    public Capable FinalizeCapableUnload(string id)
+    {
+        if (!TryGetLoadedCapable(id, out Capable capable))
+        {
+            Debug.LogError("(CapableBank) Could not finalize unloading for '" + id + "' because bank has no corresponding loaded capable !");
+            return null;
+        }
+        if (!capable.Loaded)
+        {
+            Debug.LogError("(CapableBank) Could not finalize unloading for '" + id + "' because capable has null data ://" + capable);
+            return null;
+        }
+        CapableData data = capable.data;
+
+        // unload anim data
         LayerBank.UnloadAnimData(capable.AnimPlayer);
 
         // unload feet colliders
@@ -174,11 +233,8 @@ public class CapableBank : MonoBehaviour
 
         // fire the callback
         OnCapableUnloaded?.Invoke(data);
-
         return capable;
     }
-
-
 
 
 

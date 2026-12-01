@@ -513,8 +513,8 @@ public class Capable : MonoBehaviour, Debuggable
         SaveInstanceData();
 
         // here we need to unload all the capacities that we hold
-        if (CapableEngine.LOG_LOADING_EXTENDED) { Debug.Log($"(Capable - UnloadData) Calling CapacitySystem unloading for capacities : {string.Join(" ", data.capacities_ids)}"); }
-        CapacityEngine.Instance.UnloadCapacities(data.capacities_ids, this);
+        // if (CapableEngine.LOG_LOADING_EXTENDED) { Debug.Log($"(Capable - UnloadData) Calling CapacitySystem unloading for capacities : {string.Join(" ", data.capacities_ids)}"); }
+        // CapacityEngine.Instance.UnloadCapacities(data.capacities_ids, this);
 
         // we unload the inventory (and so the items)
         Inventory?.UnloadInventoryData();

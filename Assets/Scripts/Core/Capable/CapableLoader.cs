@@ -9,7 +9,6 @@ using UnityEngine;
 
     public bool log_loading_extended = false;
     public bool log_visibility = false;
-    public bool log_finalizing = false;
 
     [Header("Loaded Capables data")]
     public Dictionary<string, CapableData> loaded_capables_data = new Dictionary<string, CapableData>();
@@ -70,7 +69,7 @@ using UnityEngine;
 
         // or we can do as the capacity load task above, we cancel them all and load the items immediately
 
-        FinalizeCapacitiesLoad(id);
+        CapableBank.Instance.FinalizeCapableLoad(id);
         return capable;
     }
     public Capable UnloadCapableImmediately(string id)
@@ -94,9 +93,27 @@ using UnityEngine;
     }
     private Capable unload_immediately(string id)
     {
+        if (!CapableBank.Instance.TryGetLoadedCapable(id, out Capable capable))
+        {
+            Debug.LogError($"(CapableLoader) Could not unload capable {id} because bank has no corresponding loaded capable");
+            return null;
+        }
+
         List<LoadTask> sct = new List<LoadTask>();
         if (!unload(id, ref sct)) { return null; }
-        Capable capable = unloaded_this_frame.LastOrDefault(); // !! problem : same shit as above !
+
+        List<string> capacities = new List<string>();
+        foreach (LoadTask task in sct)
+        {
+            if (task is not CapacityUnloadTask ctask) { continue; }
+            ctask.Cancel();
+            capacities.Add(ctask.ID);
+        }
+
+        CapacityEngine.Instance.UnloadCapacities(capacities, capable);
+        CapableBank.Instance.FinalizeCapableUnload(id);
+        loaded_capables_data.Remove(id);
+        unloaded_this_frame.Add(capable);
         if (capable != null && capable is Movable movable) { MovableEngine.Instance.Unregister(movable); }
         return capable;
     }
@@ -135,10 +152,12 @@ using UnityEngine;
         }
 
         CapableData data = loaded_capables_data[id];
-        Capable capable = CapableBank.Instance.Unload(data);
-        if (capable == null) { Debug.LogError($"(CapableLoader - Unload) Capable {id} was supposed to get unloaded this frame but it is null ?"); }
-        loaded_capables_data.Remove(id);
-        unloaded_this_frame.Add(capable);
+        Capable capable = CapableBank.Instance.Unload(data, ref sub_capacities_tasks);
+        if (capable == null)
+        {
+            Debug.LogError($"(CapableLoader - Unload) Capable {id} was supposed to get unloaded this frame but it is null ?");
+            return false;
+        }
 
         // no need to check door engine
         return true;
@@ -149,42 +168,20 @@ using UnityEngine;
     protected override void OnTaskSuccess(LoadTask gen_task)
     {
         base.OnTaskSuccess(gen_task);
-        if (gen_task is not CapableLoadTask task) { return; }
-        FinalizeCapacitiesLoad(task.ID);
+        if (gen_task is CapableLoadTask task) { CapableBank.Instance.FinalizeCapableLoad(task.ID); }
+        else if (gen_task is CapableUnloadTask untask)
+        {
+
+            Capable capable = CapableBank.Instance.FinalizeCapableUnload(untask.ID);
+            if (capable == null)
+            {
+                Debug.LogError($"(CapableLoader - OnTaskSuccess[Unload]) Capable {untask.ID} was supposed to finalize unloading this frame but it is null ?");
+                return;
+            }
+            loaded_capables_data.Remove(untask.ID);
+            unloaded_this_frame.Add(capable);
+        }
     }
-    // FINALIZING LOAD
-    public bool FinalizeCapacitiesLoad(string id)
-    {
-        if (!CapableBank.Instance.TryGetLoadedCapable(id, out Capable capable))
-        {
-            Debug.LogError("(CapableLoader) Could not finalize loading for '" + id + "' because bank has no corresponding loaded capable !");
-            return false;
-        }
-        if (!capable.Loaded)
-        {
-            Debug.LogError("(CapableLoader) Could not finalize loading for '" + id + "' because capable has null data ://" + capable);
-            return false;
-        }
-
-        // we register the capacities
-        capable.ClearCapacities();
-        List<Capacity> capacities = CapacityBank.Instance.GetLoadedCapacities(capable.data.capacities_ids);
-        foreach (Capacity capa in capacities)
-        {
-            capable.RegisterCapacity(capa);
-
-            // we set the parent & local pos
-            capa.transform.SetParent(capable.transform);
-            capa.transform.localPosition = capa.data.local_position;
-
-            // and finalize capacities as well
-            capa.BeReady();
-        }
-        capable.BeReady();
-        if (log_finalizing) { Debug.Log($"(CapableLoader) Finalized loading of {capable.ID} !! Now ur free to live your life little capable"); }
-        return true;
-    }
-
 
 
 
@@ -312,6 +309,7 @@ using UnityEngine;
 
 [Serializable] public class CapableLoadTask : Loader.LoadTask
 {
+    protected override bool cancel_when_sub_tasks_are_canceled => true;
     public CapableLoadTask() : base() { type = TaskType.Load; }
     public override bool LoadedTheIDWithSuccess(string id, Loader loader)
     {
@@ -322,6 +320,7 @@ using UnityEngine;
 }
 [Serializable] public class CapableUnloadTask : Loader.LoadTask
 {
+    protected override bool cancel_when_sub_tasks_are_canceled => true;
     public CapableUnloadTask() : base() { type = TaskType.Unload; }
     public override bool UnloadedTheIDWithSuccess(string id, Loader loader)
     {

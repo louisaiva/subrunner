@@ -31,7 +31,7 @@ using UnityEngine;
         }
 
         // loading capa from data
-        if (log_loading_extended) { Debug.Log($"(CapacityEngine - Load) Loading capacity '{data.id}' \n{data.GetDetails()}"); }
+        if (log_loading_extended) { Debug.Log($"(CapacityLoader - Load) Loading capacity '{data.id}' \n{data.GetDetails()}"); }
         Capacity capacity = CapacityBank.Instance.Load(data, null);
         if (capacity == null)
         {
@@ -41,22 +41,29 @@ using UnityEngine;
 
         // success ! :D
         loaded_capacities_data.Add(data.id, data);
-        if (log_loading) { Debug.Log("(CapacityEngine) Loaded " + data.id); }
+        if (log_loading) { Debug.Log("(CapacityLoader) Loaded " + data.id); }
         return true;
     }
     protected override bool Unload(string id, ref List<LoadTask> _)
     {
-        /* if (!loaded_capables_data.ContainsKey(id))
+        if (!loaded_capacities_data.ContainsKey(id))
         {
-            Debug.LogWarning($"(CapacityLoader - Unload) Capable {id} is not loaded (or inexistant)");
-            return true;
+            Debug.LogError("(CapacityLoader) Can't unload capacity, Capacity data not found for id: " + id);
+            return false;
+        }
+        CapacityData data = loaded_capacities_data[id];
+
+        // we found the data, we unload it
+        if (log_loading_extended) { Debug.Log($"(CapacityLoader - Unload) Unloading capacity '{data.id}' \n{data.GetDetails()}"); }
+        Capacity capacity = CapacityBank.Instance.Unload(data);
+        if (capacity == null)
+        {
+            Debug.LogError("(CapacityLoader) Bank could not unload " + data.id + ". it was supposed to get unloaded this frame but it is null ?");
+            return false;
         }
 
-        CapableData data = loaded_capables_data[id];
-        Capable capable = CapableBank.Instance.Unload(data); */
-        // if (capable == null) { Debug.LogError($"(CapacityLoader - Unload) Capable {id} was supposed to get unloaded this frame but it is null ?"); }
-
-        // no need to check door engine
+        loaded_capacities_data.Remove(id);
+        if (log_loading) { Debug.Log("(CapacityLoader) Unloaded " + id); }
         return true;
     }
 

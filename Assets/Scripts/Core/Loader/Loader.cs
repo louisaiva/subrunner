@@ -37,6 +37,8 @@ using UnityEngine;
     [SerializeField] private bool log_ask_extended = false;
     [SerializeField] protected bool log_run = false;
     [SerializeField] protected bool log_loading = false;
+    [SerializeField] protected bool log_cancels = false;
+    [SerializeField] protected bool log_fails = false;
 
     // CLEAR
     public virtual void Clear()
@@ -144,11 +146,13 @@ using UnityEngine;
     // ON CANCEL / ON FAILED CALLBACKS
     protected void OnTaskCanceled(LoadTask task)
     {
+        if (log_cancels) { Debug.LogWarning($"(Loader) Task Canceled : {task.GetDetails()}"); }
         if (task.Type == TaskType.Load) { waiting_for_load.Remove(task.ID); }
         else if (task.Type == TaskType.Unload) { waiting_for_unload.Remove(task.ID); }
     }
     protected void OnTaskFailed(LoadTask task)
     {
+        if (log_fails) { Debug.LogWarning($"(Loader) Task Failed : {task.GetDetails()}"); }
         if (task.Type == TaskType.Load) { waiting_for_load.Remove(task.ID); }
         else if (task.Type == TaskType.Unload) { waiting_for_unload.Remove(task.ID); }
     }
@@ -371,6 +375,7 @@ using UnityEngine;
         public bool IsRunCompleted => run_completed;
         public bool IsSuccessful => state == TaskState.Successful;
         public bool IsCanceled => state == TaskState.Canceled;
+        protected virtual bool cancel_when_sub_tasks_are_canceled => false;
         public bool IsFailed => state == TaskState.Failed;
         public bool IsDone => IsSuccessful || IsCanceled || IsFailed;
         public System.Action<LoadTask> OnSuccess;
@@ -418,7 +423,6 @@ using UnityEngine;
 
             state = TaskState.Failed;
             OnFailed?.Invoke(this);
-            Debug.LogWarning($"(Loader) Task Failed : {GetDetails()}");
 
             // here we need to propagate fail to sub task
             for (int i = sub_tasks.Count - 1; i >= 0; i--) { sub_tasks[i].Cancel(); }
@@ -479,6 +483,7 @@ using UnityEngine;
             for (int i = sub_tasks.Count - 1; i >= 0; i--)
             {
                 if (sub_tasks[i].IsFailed) { Fail(); return; }
+                if (cancel_when_sub_tasks_are_canceled && sub_tasks[i].IsCanceled) { Cancel(); return; }
                 if (!sub_tasks[i].IsDone) { continue; }
                 sub_tasks.RemoveAt(i);
             }
