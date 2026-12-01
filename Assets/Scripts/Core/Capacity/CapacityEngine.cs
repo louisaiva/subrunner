@@ -26,7 +26,7 @@ public class CapacityEngine : BSOD_System<CapacityEngine>
         }
     }
     public InputIndicationEngine II_Engine { get { return InteractionIndicationEngine; } }
-
+    [SerializeField] private CapacityLoader loader = new CapacityLoader();
 
 
     ///
@@ -113,6 +113,7 @@ public class CapacityEngine : BSOD_System<CapacityEngine>
     {
         CapacityBank.Instance.DestroyAllCapacitiesInstantly();
         loaded_capacities_data.Clear();
+        loader.Clear();
         world_capacities_data.Clear();
 
         worlddata_loaded_done = false;
@@ -363,6 +364,7 @@ public class CapacityEngine : BSOD_System<CapacityEngine>
             // we set the parent & local pos
             capa.transform.SetParent(capable.transform);
             capa.transform.localPosition = capa.data.local_position;
+            capa.BeReady();
         }
         return capacities;
     }
@@ -374,25 +376,14 @@ public class CapacityEngine : BSOD_System<CapacityEngine>
             return null;
         }
         CapacityData data = world_capacities_data[id];
-        return load_capacity(data, capable_data);
-    }
-    private Capacity load_capacity(CapacityData data, CapableData capable_data)
-    {
+        
+
         // we check if we already have this data in our loaded data
         if (loaded_capacities_data.ContainsKey(data.id))
         {
             if (log_loading) { Debug.LogWarning($"(CapacityEngine - Load) Skipped capacity '{data.id}' for '{capable_data.id}' because already loaded"); }
-            return null;            
+            return null;
         }
-
-        // we check that the capacity owner id is the same as the capable id
-        // !! this takes a LOT OF time, is it really mandatory all the time ???
-        /* bool link_ok = CapableEngine.Instance.ValidateOwnershipLinks(capable_data, data, repair : auto_repair_owner_links_on_load, repair_removes_duplicates : false);
-        if (!link_ok)
-        {
-            if (log_loading_extended) { Debug.LogWarning($"(CapacityEngine - Load) Capacity '{data.id}' owner id '{data.owner_id}' does not match capable id '{capable_data.id}' for '{capable_data.id}' (if they matches, it means there are some Duplicates)"); }
-            // return null;
-        } */
 
         if (log_loading_extended) { Debug.Log($"(CapacityEngine - Load) Loading capacity '{data.id}' \n{data.GetDetails()}"); }
 
@@ -401,6 +392,8 @@ public class CapacityEngine : BSOD_System<CapacityEngine>
         if (log_loading) { Debug.Log("(CapacityEngine) Loaded " + data.id); }
         return capacity;
     }
+    public List<CapacityLoadTask> LoadCapacitiesAsync(List<string> ids) => loader.AskLoadCapacities(ids);
+
 
     // UNLOAD CAPACITIES
     public void UnloadCapacities(List<string> capacities_ids, Capable capable)
@@ -430,6 +423,7 @@ public class CapacityEngine : BSOD_System<CapacityEngine>
         if (log_loading) { Debug.Log("(CapacityEngine) Unloaded " + id); }
         return capacity;
     }
+    public List<CapacityUnloadTask> UnloadCapacitiesAsync(List<string> ids) => loader.AskUnloadCapacities(ids);
 
 
     // SAVE LOADED CAPACITIES DYNAMIC DATA
@@ -443,6 +437,24 @@ public class CapacityEngine : BSOD_System<CapacityEngine>
         }
         if (log_saving) { Debug.Log($"(CapacitySystem) Saved dynamic data for {capacities.Count} loaded capacities"); }
     }
+
+
+    ///
+    //
+    /// UPDATE & LOADER RUN TASK
+    //
+    ///
+    private int frames_since_last_load = 0;
+    private int frames_between_loads = 1;
+    private void Update()
+    {
+        // run loader tasks
+        frames_since_last_load++;
+        if (frames_since_last_load < frames_between_loads) { return; }
+        frames_since_last_load = 0;
+        loader.RunTask();
+    }
+
 
 
 
@@ -515,7 +527,7 @@ public class CapacityEngine : BSOD_System<CapacityEngine>
 
         return dynamically_pooled_ids;
     }
-    public CapacityData GetCapacityData(string id)
+    public CapacityData GetCapacityDataFromID(string id)
     {
         world_capacities_data.TryGetValue(id, out CapacityData data);
         if (data != null) { return data; }
@@ -529,7 +541,7 @@ public class CapacityEngine : BSOD_System<CapacityEngine>
         for (int i = 0; i < ids.Count; i++)
         {
             string id = ids[i];
-            CapacityData data = GetCapacityData(id);
+            CapacityData data = GetCapacityDataFromID(id);
             if (data != null) { datas.Add(data); }
         }
         return datas;
@@ -558,7 +570,7 @@ public class CapacityEngine : BSOD_System<CapacityEngine>
 
         foreach (string cid in owner.capacities_ids)
         {
-            CapacityData data = GetCapacityData(cid);
+            CapacityData data = GetCapacityDataFromID(cid);
             if (data == null) { continue; }
             if (data is not T dataT) { continue; }
             return dataT;

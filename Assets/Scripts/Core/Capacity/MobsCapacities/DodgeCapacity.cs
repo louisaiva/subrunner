@@ -75,7 +75,10 @@ public class DodgeCapacity : CooldownCapacity
         // ? is there a reason we load the data at the end ????
         base.LoadData(data, capable_data);
     }
+    protected override void FinalizeLoad()
+    {
 
+    }
     // GET STATIC DATA
     public override CapacityData GetStaticData()
     {

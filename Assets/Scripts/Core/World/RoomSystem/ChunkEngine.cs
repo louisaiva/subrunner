@@ -550,7 +550,7 @@ public class ChunkEngine : BSOD_System<ChunkEngine>
             // we assign the capable to the best room
             string out_chunk_id = current_chunk != null ? current_chunk.id : "none";
             string in_chunk_id = best_chunk != null ? best_chunk.id : "none";
-            if (log_chunk_transfers) { Debug.Log($"(ChunkEngine) [{out_chunk_id}] >> {capable_id} >> [{in_chunk_id}]"); }
+            if (log_chunk_transfers || (out_chunk_id == "none" && log_loaded_area_transfers)) { Debug.Log($"(ChunkEngine) [{out_chunk_id}] >> {capable_id} >> [{in_chunk_id}]"); }
             WorldLogger.Log($"(ChunkEngine) [{out_chunk_id}] >> {capable_id} >> [{in_chunk_id}]");
             if (current_chunk != null) { removeCapableFromChunk(capable_id, current_chunk); }
             addCapableToChunk(capable_id, best_chunk, CapableEngine.Instance.IsMovable(capable_id));

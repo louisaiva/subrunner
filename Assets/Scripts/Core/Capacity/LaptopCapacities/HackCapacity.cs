@@ -54,7 +54,7 @@ public class HackCapacity : Capacity
     }
     
     // UPDATE
-    protected void Update()
+    protected override void UpdateCapacity()
     {
         // we cycle through all the running exploits and we check few things
         for (int i = running_hacks.Count - 1; i >= 0; --i)
@@ -287,6 +287,11 @@ public class HackCapacity : Capacity
             Hack hack = running_hacks[i];
             hack.Fail();
         }
+    }
+
+    protected override void FinalizeLoad()
+    {
+
     }
 }
 

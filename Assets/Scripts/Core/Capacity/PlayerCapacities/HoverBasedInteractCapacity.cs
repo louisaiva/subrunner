@@ -106,7 +106,7 @@ public class HoverBasedInteractCapacity : InteractCapacity
     }
 
     // UPDATE
-    protected void Update()
+    protected override void UpdateCapacity()
     {
         // we remove nulls and items that are grabbed
         for (int i = waiting_hovers.Count - 1; i >= 0; i--)
@@ -184,6 +184,7 @@ public class HoverBasedInteractCapacity : InteractCapacity
         // we check if the other has a HoverCapacity
         HoverCapacity hover = other.transform.parent.GetComponent<HoverCapacity>();
         if (hover == null) { if (log_triggers) { Debug.Log("(HBInteractCapacity) " + name + " exits hovered " + other.name + " but it has no HoverCapacity"); } return; }
+        if (!hover.Ready) { if (log_triggers) { Debug.Log("(HBInteractCapacity) " + name + " exits hovered " + other.name + " but its hover " + hover.ID + " is not ready yet !"); } return; }
 
         // we get the capable of the hover capacity
         Capable interactive = hover.Capable;
@@ -201,6 +202,7 @@ public class HoverBasedInteractCapacity : InteractCapacity
         // we check if the other has a HoverCapacity
         hover = other.transform.parent.GetComponent<HoverCapacity>();
         if (hover == null) { if (log_triggers) { Debug.Log("(HBInteractCapacity) " + ID + " hovered " + other.name + " but it has no HoverCapacity"); } return false; }
+        if (!hover.Ready) { if (log_triggers) { Debug.Log("(HBInteractCapacity) " + name + " hovered " + other.name + " but its hover " + hover.ID + " is not ready yet !"); } return false; }
 
         // we get the capable of the hover capacity
         Capable interacted_capable = hover.Capable;
@@ -299,8 +301,14 @@ public class HoverBasedInteractCapacity : InteractCapacity
     public override void LoadData(CapacityData data, CapableData capable_data)
     {
         base.LoadData(data, capable_data);
+        InteractCollider.enabled = false;
+    }
+    protected override void FinalizeLoad()
+    {
+        base.FinalizeLoad();
         room_changed_callback = (cd) => handle_capable_changed_room();
-        capable_data.OnRoomChanged += room_changed_callback;
+        Capable.data.OnRoomChanged += room_changed_callback;
+        InteractCollider.enabled = true;
     }
     public override void UnloadData()
     {

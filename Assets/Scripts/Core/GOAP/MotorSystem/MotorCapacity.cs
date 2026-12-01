@@ -78,9 +78,9 @@ public class MotorCapacity : Capacity
         Provider.AgentType = MotorEngine.Goap.GetAgentType("none");
         if (log_agent_type) { Debug.Log($"(MotorCapacity) Assigned GoapActionProvider to agent type 'none'"); }
         // provider & agent are always the same on a MotorCapacity bc it is instantiated together etc so we can register/unregister callbacks during the awake / on destroy
-        register_callbacks();
+        // register_callbacks();
     }
-    private void OnDestroy() { unregister_callbacks(); } 
+    // private void OnDestroy() { unregister_callbacks(); } 
 
     // ON ENABLE / DISABLE
     private void register_callbacks()
@@ -250,8 +250,14 @@ public class MotorCapacity : Capacity
         
         RequestSuitedGoal();
     }
+    protected override void FinalizeLoad()
+    {
+        register_callbacks();
+    }
     public override void UnloadData()
     {
+        unregister_callbacks();
+
         string owner_id = data != null ? data.owner_id : "unknown";
 
         // we inform the MotorEngine that we are unloading this motor data

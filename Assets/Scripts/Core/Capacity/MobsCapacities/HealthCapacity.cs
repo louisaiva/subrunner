@@ -51,7 +51,7 @@ public class HealthCapacity : Capacity
     public event Action<CapableData> OnDie;
 
     // UPDATE
-    protected void Update()
+    protected override void UpdateCapacity()
     {
         // on vérifie si le perso est mort
         if (!Alive) { return; }
@@ -250,8 +250,11 @@ public class HealthCapacity : Capacity
         // ? is there a reason we load the data at the end ????
         base.LoadData(data, capable_data);
 
+    }
+    protected override void FinalizeLoad()
+    {
         // we check the effects to revive automatically if we have revive 5 seconds or cant die
-        if (!Alive && (capable_data.effects.Contains(Effect.ReviveAfter5Seconds) || capable_data.effects.Contains(Effect.CantDie))) { health = max_health; }
+        if (!Alive && (Capable.HasEffect(Effect.ReviveAfter5Seconds) || Capable.HasEffect(Effect.CantDie))) { health = max_health; }
     }
     public override void UnloadData()
     {

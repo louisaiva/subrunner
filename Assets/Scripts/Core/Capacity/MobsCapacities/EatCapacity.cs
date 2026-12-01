@@ -33,7 +33,7 @@ public class EatCapacity : Capacity
     public bool IsEating => current_coroutine != null;
 
     // UPDATE
-    protected void Update()
+    protected override void UpdateCapacity()
     {
         if (hunger > 500f) { return; }
         hunger += Time.deltaTime * 1f;
@@ -149,7 +149,10 @@ public class EatCapacity : Capacity
         // ? is there a reason we load the data at the end ????
         base.LoadData(data, capable_data);
     }
+    protected override void FinalizeLoad()
+    {
 
+    }
     // SAVE DYNAMIC DATA
     public override void SaveInstanceData()
     {

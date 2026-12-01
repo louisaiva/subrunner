@@ -128,7 +128,7 @@ public class SpawnCapacity : Capacity
     public bool IsSpawning { get { return is_spawning; } }
 
     // UPDATE
-    protected void Update()
+    protected override void UpdateCapacity()
     {
         if (spawn_rate == 0f) { return; }
 
@@ -159,22 +159,6 @@ public class SpawnCapacity : Capacity
         if (data is not SpawnData spawn_data) { return; }
 
         entity_layer_connected = false;
-        if (entity_layer != null)
-        {
-            entity_layer.DisableRenderer();
-            Capable leader = capable_data.Capable;
-
-            if (leader == null || leader.AnimPlayer == null)
-            {
-                Debug.LogError($"(SpawnCapacity) could not connect entity_layer to animplayer leader cause {(leader == null ? "leader" : "leader's AnimPlayer")} is null");
-            }
-            else
-            {
-                entity_layer.AssignLeader(leader.AnimPlayer);
-                entity_layer_connected = true;
-                // Debug.Log($"(SpawnCapacity) successfully connected entity_layer of '{ID}' to the leader animplayer of '{leader.ID}'");
-            }
-        }
 
         // we set all the spawn parameters
         this.base_entity_id = spawn_data.base_entity_id;
@@ -186,7 +170,23 @@ public class SpawnCapacity : Capacity
         this.spawn_after_animation = spawn_data.spawn_after_animation;
 
     }
+    protected override void FinalizeLoad()
+    {
 
+        if (entity_layer == null) { return; }
+        entity_layer.DisableRenderer();
+        Capable leader = Capable;
+        if (leader == null || leader.AnimPlayer == null)
+        {
+            Debug.LogError($"(SpawnCapacity) could not connect entity_layer to animplayer leader cause {(leader == null ? "leader" : "leader's AnimPlayer")} is null");
+        }
+        else
+        {
+            entity_layer.AssignLeader(leader.AnimPlayer);
+            entity_layer_connected = true;
+            // Debug.Log($"(SpawnCapacity) successfully connected entity_layer of '{ID}' to the leader animplayer of '{leader.ID}'");
+        }
+    }
     // GET STATIC DATA
     public override CapacityData GetStaticData()
     {

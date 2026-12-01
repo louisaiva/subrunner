@@ -15,6 +15,8 @@ public class Capable : MonoBehaviour, Debuggable
     [Header("Capable data")]
     public CapableData data;
     public bool Loaded { get { return data is not null; } }
+    private bool _ready = false;
+    public bool Ready => _ready;
     public string ID => GetStaticID();
 
 
@@ -185,6 +187,13 @@ public class Capable : MonoBehaviour, Debuggable
 
 
     // CAPACITIES REGISTERING
+    public void ClearCapacities()
+    {
+        this.capacities.Clear();
+        this.capacityByName.Clear();
+        this.capacityByExactType.Clear();
+        this.capacityByAssignableTypeCache.Clear();
+    }
     public void RegisterCapacity(Capacity capa)
     {
         if (capacities.Contains(capa)) { return; }
@@ -445,7 +454,7 @@ public class Capable : MonoBehaviour, Debuggable
     // LOAD / UNLOAD
     public virtual void LoadData(CapableData data)
     {
-        if (CapableEngine.Instance.log_loading_extended) { Debug.Log($"(Capable - LoadData) Loading capable '{data.id}' of type {data.GetType().Name}: \n\n{data.GetDetails()}"); }
+        if (CapableEngine.LOG_LOADING_EXTENDED) { Debug.Log($"(Capable - LoadData) Loading capable '{data.id}' of type {data.GetType().Name}: \n\n{data.GetDetails()}"); }
         this.data = data;
         this.name = data.id;
         this.transform.position = data.position;
@@ -479,25 +488,32 @@ public class Capable : MonoBehaviour, Debuggable
         data.OnLoaded(this);
 
         // we load the capacities (they can't access sibling capacities for now)
-        if (CapableEngine.Instance.log_loading_extended) { Debug.Log($"(Capable - LoadData) Calling CapacitySystem loading for capacities : {string.Join(" ", data.capacities_ids)}"); }
+        /* if (CapableEngine.LOG_LOADING_EXTENDED) { Debug.Log($"(Capable - LoadData) Calling CapacitySystem loading for capacities : {string.Join(" ", data.capacities_ids)}"); }
         this.capacities.Clear();
         this.capacityByName.Clear();
         this.capacityByExactType.Clear();
         this.capacityByAssignableTypeCache.Clear();
-        CapacityEngine.Instance.LoadCapacities(data.capacities_ids, this);
+        CapacityEngine.Instance.LoadCapacities(data.capacities_ids, this); */
 
-        // todo : here we could potentially do a second pass on all capacities, because now they all are loaded
-        // ? so if a capacity needs to access/modify another one, we could NOT do it in Capacity.LoadData() since
-        // ? we could not access Capable.TryGetCapacity<>() from Capacity.LoadData()
-        // ? potentially we could do it here :D
+        // // todo : here we could potentially do a second pass on all capacities, because now they all are loaded
+        // // ? so if a capacity needs to access/modify another one, we could NOT do it in Capacity.LoadData() since
+        // // ? we could not access Capable.TryGetCapacity<>() from Capacity.LoadData()
+        // // ? potentially we could do it here :D
+        // TOO LATE MUAHAHAH we do it in FinalizeLoad() after all :)
     }
+    public virtual void BeReady()
+    {
+        _ready = true;
+        FinalizeLoad();
+    }
+    protected virtual void FinalizeLoad() { }
     public virtual void UnloadData()
     {
         // we save the dynamic data
         SaveInstanceData();
 
         // here we need to unload all the capacities that we hold
-        if (CapableEngine.Instance.log_loading_extended) { Debug.Log($"(Capable - UnloadData) Calling CapacitySystem unloading for capacities : {string.Join(" ", data.capacities_ids)}"); }
+        if (CapableEngine.LOG_LOADING_EXTENDED) { Debug.Log($"(Capable - UnloadData) Calling CapacitySystem unloading for capacities : {string.Join(" ", data.capacities_ids)}"); }
         CapacityEngine.Instance.UnloadCapacities(data.capacities_ids, this);
 
         // we unload the inventory (and so the items)
@@ -505,6 +521,7 @@ public class Capable : MonoBehaviour, Debuggable
 
         // we fire the data loaded event
         data.OnUnloaded(this);
+        _ready = false;
         this.data = null;
 
         // ? I think we should move the 2 next lines above this.data = null ?   +1

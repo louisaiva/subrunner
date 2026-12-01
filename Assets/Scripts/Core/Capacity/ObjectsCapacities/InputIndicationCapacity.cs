@@ -52,7 +52,10 @@ public class InputIndicationCapacity : Capacity
 
         // no need to set offset directly bcz it is already set inside the base.LoadData :D
     }
+    protected override void FinalizeLoad()
+    {
 
+    }
     // GET STATIC DATA
     public override CapacityData GetStaticData()
     {

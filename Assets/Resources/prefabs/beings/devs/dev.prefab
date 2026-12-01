@@ -203,18 +203,20 @@ MonoBehaviour:
   skin: dev_face
   leader: {fileID: 8641047358284209256}
   current_anim:
-    name: 
+    skin: 
+    capacity: 
+    orientation: 
     sprites_paths: []
     sprites: []
     sprites_durations: []
-    loop: 1
     speed: 1
-    flipX: 0
-  update_each_frame: 1
+  follow_duration: 0
+  never_flip: 0
   log: 0
   log_frames: 0
   log_assign: 0
   already_assigned: 0
+  visible_on: 0
 --- !u!1 &2754873167605042966
 GameObject:
   m_ObjectHideFlags: 0
@@ -294,11 +296,11 @@ MonoBehaviour:
     ttc_treshold: 2
     neighbour_radius: 2
   current_waypoint_destination: {x: 0, y: 0}
-  current_waypoint: 0
   update_path_interval: 0.5
   waypoint_threshold_distance: 0.25
   log: 0
   log_path_calculation: 0
+  log_avoidance_force_set: 0
   gizmo_target: 1
   gizmo_path: 1
   gizmo_ttcbas: 1
@@ -409,18 +411,20 @@ MonoBehaviour:
   skin: dev_kb
   leader: {fileID: 8641047358284209256}
   current_anim:
-    name: 
+    skin: 
+    capacity: 
+    orientation: 
     sprites_paths: []
     sprites: []
     sprites_durations: []
-    loop: 1
     speed: 1
-    flipX: 0
-  update_each_frame: 1
+  follow_duration: 0
+  never_flip: 0
   log: 0
   log_frames: 0
   log_assign: 0
   already_assigned: 0
+  visible_on: 0
 --- !u!1 &3119456570896208216
 GameObject:
   m_ObjectHideFlags: 0
@@ -528,18 +532,20 @@ MonoBehaviour:
   skin: dev_hat
   leader: {fileID: 8641047358284209256}
   current_anim:
-    name: 
+    skin: 
+    capacity: 
+    orientation: 
     sprites_paths: []
     sprites: []
     sprites_durations: []
-    loop: 1
     speed: 1
-    flipX: 0
-  update_each_frame: 1
+  follow_duration: 0
+  never_flip: 0
   log: 0
   log_frames: 0
   log_assign: 0
   already_assigned: 0
+  visible_on: 0
 --- !u!1 &5950161500704767914
 GameObject:
   m_ObjectHideFlags: 0
@@ -649,15 +655,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   skin: dev
+  <orientation>k__BackingField: D
   current_capacity: 
-  current_anim:
-    name: 
-    sprites_paths: []
-    sprites: []
-    sprites_durations: []
-    loop: 1
-    speed: 1
-    flipX: 0
   update_each_frame: 1
   anim_capacity_priorities:
   - priority: 0
@@ -692,11 +691,14 @@ MonoBehaviour:
     - die
     lock_orientation: 1
     one_shot: 0
+  never_flip: 0
   log: 0
   log_orientation: 0
   log_advanced: 0
   log_frames: 0
   log_pile: 0
+  log_material: 0
+  visible_on: 1
 --- !u!1 &6094739574941988477
 GameObject:
   m_ObjectHideFlags: 0
@@ -969,18 +971,20 @@ MonoBehaviour:
   skin: dev_hair
   leader: {fileID: 8641047358284209256}
   current_anim:
-    name: 
+    skin: 
+    capacity: 
+    orientation: 
     sprites_paths: []
     sprites: []
     sprites_durations: []
-    loop: 1
     speed: 1
-    flipX: 0
-  update_each_frame: 1
+  follow_duration: 0
+  never_flip: 0
   log: 0
   log_frames: 0
   log_assign: 0
   already_assigned: 0
+  visible_on: 0
 --- !u!1 &8595018692463036030
 GameObject:
   m_ObjectHideFlags: 0
@@ -1019,7 +1023,6 @@ Transform:
   - {fileID: 8884672451934109289}
   - {fileID: 7288199678909313807}
   - {fileID: 7650731112933661807}
-  - {fileID: 5762771565077239880}
   - {fileID: 6273157296446669408}
   - {fileID: 5036457234809199266}
   - {fileID: 2855746702652472508}
@@ -1073,21 +1076,24 @@ MonoBehaviour:
     orientation: {x: 0, y: -1}
     layer: 0
     tag: 
+    capacities_ids: []
     anim_data:
       skin_kind: 
       skin: 
       anim_capacity_priorities: []
       current_capacity: 
-      material_path: 
+      material_name: 
       sorting_layer_id: 0
       order_in_layer: 0
+      never_flip: 0
       layers: []
+      local_position: {x: 0, y: 0}
     inventory:
       item_pools_data: []
+      item_type: 0
     feet_data:
       box_colliders: []
       circle_colliders: []
-    capacities_ids: []
     effects: 
     effects_ttl: []
   inputs: {x: 0, y: 0}
@@ -1106,9 +1112,9 @@ MonoBehaviour:
   forces: []
   input_speed: 0
   Velocity: {x: 0, y: 0}
-  exploration_radius: 5
   base_tag: Dev
   SocialData:
+    exploration_radius: 3
     range_detection: 15
     friendly_skins: []
     dangerous_skins: []
@@ -1348,84 +1354,6 @@ PrefabInstance:
 Transform:
   m_CorrespondingSourceObject: {fileID: 6234543502669162689, guid: 63b397ce39831c044abd2fefeb920870, type: 3}
   m_PrefabInstance: {fileID: 4371120716597179566}
-  m_PrefabAsset: {fileID: 0}
---- !u!1001 &4874808237167080038
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 1982530335173329727}
-    m_Modifications:
-    - target: {fileID: 891631874371971630, guid: 218dd56d6e10353498bdf3b630cbd19b, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 891631874371971630, guid: 218dd56d6e10353498bdf3b630cbd19b, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 891631874371971630, guid: 218dd56d6e10353498bdf3b630cbd19b, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 891631874371971630, guid: 218dd56d6e10353498bdf3b630cbd19b, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 891631874371971630, guid: 218dd56d6e10353498bdf3b630cbd19b, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 891631874371971630, guid: 218dd56d6e10353498bdf3b630cbd19b, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 891631874371971630, guid: 218dd56d6e10353498bdf3b630cbd19b, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 891631874371971630, guid: 218dd56d6e10353498bdf3b630cbd19b, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 891631874371971630, guid: 218dd56d6e10353498bdf3b630cbd19b, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 891631874371971630, guid: 218dd56d6e10353498bdf3b630cbd19b, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2923260706266234128, guid: 218dd56d6e10353498bdf3b630cbd19b, type: 3}
-      propertyPath: destroy_object
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2923260706266234128, guid: 218dd56d6e10353498bdf3b630cbd19b, type: 3}
-      propertyPath: data.<id>k__BackingField
-      value: die-1
-      objectReference: {fileID: 0}
-    - target: {fileID: 2923260706266234128, guid: 218dd56d6e10353498bdf3b630cbd19b, type: 3}
-      propertyPath: time_before_disappearing
-      value: 10
-      objectReference: {fileID: 0}
-    - target: {fileID: 3147306694727553979, guid: 218dd56d6e10353498bdf3b630cbd19b, type: 3}
-      propertyPath: 'smileys.Array.data[3]'
-      value: :(
-      objectReference: {fileID: 0}
-    - target: {fileID: 6582822749040364892, guid: 218dd56d6e10353498bdf3b630cbd19b, type: 3}
-      propertyPath: m_Name
-      value: die
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: 218dd56d6e10353498bdf3b630cbd19b, type: 3}
---- !u!4 &5762771565077239880 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 891631874371971630, guid: 218dd56d6e10353498bdf3b630cbd19b, type: 3}
-  m_PrefabInstance: {fileID: 4874808237167080038}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &5002454470936929726
 PrefabInstance:

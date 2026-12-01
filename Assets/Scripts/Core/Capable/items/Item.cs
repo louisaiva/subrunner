@@ -220,7 +220,7 @@ public class Item : Movable, EndlessInteractable
         on_grabbed();
 
         // we load the capacities we have not load yet & remove the room
-        if (CapableEngine.Instance.log_loading_extended) { Debug.Log($"(Item - OnGrabbed) {data.id} unloading capacities : {string.Join(" ", dynamic_capacity_ids)}"); }
+        if (CapableEngine.LOG_LOADING_EXTENDED) { Debug.Log($"(Item - OnGrabbed) {data.id} unloading capacities : {string.Join(" ", dynamic_capacity_ids)}"); }
         CapacityEngine.Instance?.UnloadCapacities(dynamic_capacity_ids, this);
 
         // finally we reset the holder (so next time we check for it it will recalculate it)
@@ -235,7 +235,7 @@ public class Item : Movable, EndlessInteractable
         on_dropped();
 
         // we load the capacities and get a room
-        if (CapableEngine.Instance.log_loading_extended) { Debug.Log($"(Item - OnDropped) {data.id} loading capacities : {string.Join(" ", dynamic_capacity_ids)}"); }
+        if (CapableEngine.LOG_LOADING_EXTENDED) { Debug.Log($"(Item - OnDropped) {data.id} loading capacities : {string.Join(" ", dynamic_capacity_ids)}"); }
         CapacityEngine.Instance?.LoadCapacities(dynamic_capacity_ids, this);
         CapableEngine.Instance?.OnItemDropped(this);
 

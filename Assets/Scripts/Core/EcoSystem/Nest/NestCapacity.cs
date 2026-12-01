@@ -29,7 +29,7 @@ public class NestCapacity : Capacity
     // for now we do the stuff in the update of the NestCapacity
     // but this is only available when the capacity is loaded, which is a problem
     // later we will want to have the spawning logic directly inside NestData / have a NestEngine
-    private void Update()
+    protected override void UpdateCapacity()
     {
         if (!Loaded) { return; }
         if (ndata.spawn_mode == NestSpawnMode.Trigger) { update_potential_triggers(); }
@@ -117,6 +117,10 @@ public class NestCapacity : Capacity
         if (ndata.trigger == null) { return; }
         if (ndata.trigger.radius == 0f) { return; }
         this.trigger = ColliderBank.Instance.LoadCollider(ndata.trigger, this.transform);
+    }
+    protected override void FinalizeLoad()
+    {
+
     }
     public override void UnloadData()
     {

@@ -79,4 +79,8 @@ public class RunCapacity : Capacity
         if (log) { Debug.Log("(RunCapacity) " + Capable.name + " is now walking at " + max_walk_speed + " speed!"); }
     }
 
+    protected override void FinalizeLoad()
+    {
+
+    }
 }

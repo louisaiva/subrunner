@@ -85,45 +85,107 @@ public class CapableBank : MonoBehaviour
     public Action<CapableData> OnCapableUnloaded = delegate { }; // fired AFTER the data is unloaded
 
 
-    // LOAD CAPABLES
-    public Capable Load(CapableData data)
+    // LOAD / UNLOAD
+    public Capable Load(CapableData data, ref List<Loader.LoadTask> sub_tasks)
     {
         // first we ensure we don't have a capable like this one already
         if (loaded_capables.ContainsKey(data.id))
         {
-            if (log_loading) { Debug.LogError("(CapableBank) We already have a loaded capable with id : " + data.id); }
+            Debug.LogError("(CapableBank) We already have a loaded capable with id : " + data.id);
             return null;
         }
 
         // we first try to extract a capable of the right kind from the pool
         Capable capable = extractFromPool(data.kind);
+        if (capable == null) { capable = instantiate_capable(data); }
 
-        if (capable != null) // we successfully extracted a capable from the pooled ones !
+        // set the good parent for the capable based on its kind
+        capable.transform.SetParent(get_parent_based_on_kind(data.kind));
+
+        // load anim data
+        LayerBank.LoadAnimData(capable.AnimPlayer, data.anim_data);
+
+        // and its feet
+        bool force_is_trigger = data is ItemData idata && idata.is_grabbed;
+        load_feet_data(capable, data.feet_data, force_is_trigger);
+
+        // fire the callback
+        OnCapableLoading?.Invoke(data);
+
+        // then we can load the data
+        capable.LoadData(data);
+        capable.gameObject.SetActive(true);
+        loaded_capables.Add(data.id,capable);
+        if (log_loading) { Debug.Log("(CapableBank) Added capable to loaded : " + data.id); }
+        OnCapableLoaded?.Invoke(capable);
+
+        // here we call CapacityEngine.LoadCapacities() to get the subtasks
+        if (CapacityEngine.Instance != null && data.capacities_ids.Count > 0)
         {
-            // then we load the anim data inside the capable
-            LayerBank.LoadAnimData(capable.AnimPlayer, data.anim_data);
-
-            // and its feet
-            bool force_is_trigger2 = data is ItemData idata2 && idata2.is_grabbed;
-            load_feet_data(capable, data.feet_data, force_is_trigger2);
-
-            // set the good parent for the capable based on its kind
-            capable.transform.SetParent(get_parent_based_on_kind(data.kind));
-
-            // fire the loading callback
-            OnCapableLoading?.Invoke(data);
-
-            // we load its data
-            capable.LoadData(data);
-            capable.gameObject.SetActive(true);
-            loaded_capables.Add(data.id,capable);
-            if (log_loading) { Debug.Log("(CapableBank) Added capable to loaded : " + data.id); }
-
-            // fire the loaded callback
-            OnCapableLoaded?.Invoke(capable);
-            return capable;
+            if (CapableEngine.LOG_LOADING_EXTENDED) { Debug.Log($"(CapableBank) Calling CapacitySystem loading for capacities : {string.Join(" ", data.capacities_ids)}"); }
+            sub_tasks.AddRange(CapacityEngine.Instance.LoadCapacitiesAsync(data.capacities_ids));
         }
 
+        return capable;
+    }
+    public Capable Unload(CapableData data)
+    {
+        // get capable
+        Capable capable = GetLoadedCapable(data);
+        if (capable == null)
+        {
+            if (loaded_capables.ContainsKey(data.id))
+            {
+                // ! THIS LOG IS VERY IMPORTANT ! This is the way we can detect if some capables are destroyed not properly, aka if we have a leaking bank.
+                // ! all capable destroyings should only happen in the bank since this is our pooler.
+                // ! if a capable gets destroyed without the bank knowing, the loaded_capables dict will still carry its id as key but with a null ref as value.
+                Debug.LogError($"(CapableBank) unloading {data.id} returned null but we still have a loaded capable. " + "CapableBank is LEAKING".Red() + $". Please analyze where a capable could be destroyed from outside the bank ?\n\n {(loaded_capables[data.id] == null ? "null" : loaded_capables[data.id])}");
+                loaded_capables.Remove(data.id);
+            }
+            return null;
+        }
+
+        // fire the callback
+        OnCapableUnloading?.Invoke(capable);
+        if (log_loading) { Debug.Log("(CapableBank) Unloading capable with id : " + data.id); }
+
+        string id = capable.ID;
+        LayerBank.UnloadAnimData(capable.AnimPlayer);
+
+        // unload feet colliders
+        Transform feet = capable.Feet;
+        Collider2D[] colliders = feet.GetComponentsInChildren<Collider2D>(includeInactive: true);
+        for (int i = 0; i < colliders.Length; i++)
+        {
+            ColliderBank.Instance.UnloadCollider(colliders[i].gameObject);
+        }
+
+        // unload the capable's data and put it back in the pool
+        string kind = capable.data.kind;
+        capable.UnloadData();
+        insertInPool(capable, kind);
+
+        // remove the capable from the loaded capables list
+        loaded_capables.Remove(id);
+        if (log_loading) { Debug.Log("(CapableBank) Removed capable from loaded : " + id); }
+
+        // disable the gameObject
+        capable.gameObject.SetActive(false);
+
+        // fire the callback
+        OnCapableUnloaded?.Invoke(data);
+
+        return capable;
+    }
+
+
+
+
+
+
+    // low level instanciating / loading
+    private Capable instantiate_capable(CapableData data)
+    {
         // if we have no pooled capable we need to instantiate one
         GameObject go = Instantiate(capable_prefab);
 
@@ -136,33 +198,15 @@ public class CapableBank : MonoBehaviour
             return null;
         }
 
-        // set the good parent for the capable based on its kind
-        go.transform.SetParent(get_parent_based_on_kind(data.kind));
-
         // then we add some few things we need, related to the capable kind
-        capable = add_components_based_on_kind(go, kind);
+        Capable capable = add_components_based_on_kind(go, kind);
 
         // we add the capable to the bank hashset
         capables_in_bank.Add(capable);
 
-        // then we load the anim data inside the capable
-        LayerBank.LoadAnimData(capable.AnimPlayer, data.anim_data);
-
-        // and its feet
-        bool force_is_trigger = data is ItemData idata && idata.is_grabbed;
-        load_feet_data(capable, data.feet_data, force_is_trigger);
-
         // and its inventory
         build_inventory_item_pools(capable.Inventory, data.inventory);
-
-        // fire the callback
-        OnCapableLoading?.Invoke(data);
-
-        // then we can load the data
-        capable.LoadData(data);
-        loaded_capables.Add(data.id,capable);
-        if (log_loading) { Debug.Log("(CapableBank) Added capable to loaded : " + data.id); }
-        OnCapableLoaded?.Invoke(capable);
+        
         return capable;
     }
     private Capable add_components_based_on_kind(GameObject go, Type kind)
@@ -190,8 +234,6 @@ public class CapableBank : MonoBehaviour
         else if (GameManager.IsKind(kind, "Movable")) { return World.Instance.MovablesParent; }
         else { return World.Instance.CapablesParent; }
     }
-
-    // INVENTORY ITEM POOL BUILDING
     private void build_inventory_item_pools(Inventory inv, InventoryData data)
     {
         // we check if we have no inv or no data, no need to pull up those item pools
@@ -241,7 +283,6 @@ public class CapableBank : MonoBehaviour
         if (log_feet) { Debug.Log($"(CapableBank) Loaded feet data for capable {capable.ID}, box colliders count : {feet_data.box_colliders.Count}, circle colliders count : {feet_data.circle_colliders.Count}"); }
     }
 
-
     // low level pool management
     private Capable extractFromPool(string kind)
     {
@@ -265,62 +306,6 @@ public class CapableBank : MonoBehaviour
         {
             stack.Push(capable);
         }
-    }
-
-    // UNLOAD CAPABLES
-    public Capable Unload(CapableData data)
-    {
-        // get capable
-        Capable capable = GetLoadedCapable(data);
-        if (capable == null)
-        {
-            if (loaded_capables.ContainsKey(data.id))
-            {
-                // ! THIS LOG IS VERY IMPORTANT ! This is the way we can detect if some capables are destroyed not properly, aka if we have a leaking bank.
-                // ! all capable destroyings should only happen in the bank since this is our pooler.
-                // ! if a capable gets destroyed without the bank knowing, the loaded_capables dict will still carry its id as key but with a null ref as value.
-                Debug.LogError($"(CapableBank) unloading {data.id} returned null but we still have a loaded capable. " + "CapableBank is LEAKING".Red() + $". Please analyze where a capable could be destroyed from outside the bank ?\n\n {(loaded_capables[data.id] == null ? "null" : loaded_capables[data.id])}");
-                loaded_capables.Remove(data.id);
-            }
-            return null;
-        }
-
-        // fire the callback
-        OnCapableUnloading?.Invoke(capable);
-        if (log_loading) { Debug.Log("(CapableBank) Unloading capable with id : " + data.id); }
-
-        // unload the capable
-        unload_capable(capable);
-
-        // fire the callback
-        OnCapableUnloaded?.Invoke(data);
-
-        return capable;
-    }
-    private void unload_capable(Capable capable)
-    {
-        string id = capable.ID;
-        LayerBank.UnloadAnimData(capable.AnimPlayer);
-
-        // unload feet colliders
-        Transform feet = capable.Feet;
-        Collider2D[] colliders = feet.GetComponentsInChildren<Collider2D>(includeInactive: true);
-        for (int i = 0; i < colliders.Length; i++)
-        {
-            ColliderBank.Instance.UnloadCollider(colliders[i].gameObject);
-        }
-
-        // unload the capable's data and put it back in the pool
-        string kind = capable.data.kind;
-        capable.UnloadData();
-        insertInPool(capable, kind);
-
-        // remove the capable from the loaded capables list
-        loaded_capables.Remove(id);
-        if (log_loading) { Debug.Log("(CapableBank) Removed capable from loaded : " + id); }
-
-        // disable the gameObject
-        capable.gameObject.SetActive(false);
     }
 
 

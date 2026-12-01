@@ -28,36 +28,6 @@ public class CapacityBank : MonoBehaviour
     }
 
 
-
-    // GETTERS
-    [Obsolete("Use Load + data instead")]
-    public GameObject InstantiateCapacity(string capacity_name)
-    {
-        // check if there is a prefab with this name in the prefab path
-        GameObject capacity = Resources.Load<GameObject>(capacities_prefabs_path + capacity_name);
-        if (capacity == null)
-        {
-            // if not, we return an empty capacity
-            capacity = Resources.Load<GameObject>(capacities_prefabs_path + "empty_capacity");
-            GameObject capacity_instance = Instantiate(capacity);
-            capacity_instance.name = capacity_name;
-
-            // we log the error
-            if (log) { Debug.LogWarning("(CapacityBank) No capacity prefab found so we returned empty capacity instead of " + capacities_prefabs_path + "/" + capacity_name); }
-            return capacity_instance;
-        }
-
-        if (log)
-        {
-            string s = "(CapacityBank) Instanciating " + capacity_name + " capacity prefab !!";
-            Debug.Log(s);
-        }
-
-        // instance the prefab
-        return Instantiate(capacity);
-    }
-
-
     [Header("Prefabs")]
     // todo for now we can only have 1 single folder for storing the capacities prefabs which is not the best
     // since we have a LOT of capacities (and will have more)
@@ -66,7 +36,6 @@ public class CapacityBank : MonoBehaviour
     private Dictionary<Type, GameObject> capacities_prefabs = new Dictionary<Type, GameObject>();
 
     [Header("Logs")]
-    public bool log = false;
     public bool log_prefabs_loading = false;
 
     // PREFABS LOADING
@@ -96,7 +65,7 @@ public class CapacityBank : MonoBehaviour
 
 
     [Header("Loaded capacities")]
-    [SerializeField] protected List<Capacity> loaded_capacities;
+    [SerializeField] protected Dictionary<string, Capacity> loaded_capacities = new Dictionary<string, Capacity>();
 
     [Header("Sleeping capacities")]
     [SerializeField] protected Transform sleeping_capacities_parent;
@@ -126,7 +95,7 @@ public class CapacityBank : MonoBehaviour
 
 
     // LOAD CAPACITIES
-    public Capacity Load(CapacityData data, CapableData capable_data)
+    public Capacity Load(CapacityData data , CapableData capable_data)
     {
         // we first try to extract of the right kind from the pool
         Capacity capacity = extractFromPool(data.kind);
@@ -135,9 +104,9 @@ public class CapacityBank : MonoBehaviour
         if (capacity != null)
         {
             // we load its data
-            capacity.LoadData(data, capable_data);
+            capacity.LoadData(data , capable_data);
             capacity.gameObject.SetActive(true);
-            loaded_capacities.Add(capacity);
+            loaded_capacities.Add(data.id, capacity);
             return capacity;
         }
 
@@ -153,8 +122,8 @@ public class CapacityBank : MonoBehaviour
         else { capacity = Instantiate(capacities_prefabs[capa_type]).GetComponent<Capacity>(); }
 
         // then we can load the data
-        capacity.LoadData(data, capable_data);
-        loaded_capacities.Add(capacity);
+        capacity.LoadData(data , capable_data );
+        loaded_capacities.Add(data.id, capacity);
         return capacity;
     }
     private Capacity try_to_add_empty_capacity(Type capacityType)
@@ -171,26 +140,23 @@ public class CapacityBank : MonoBehaviour
     public Capacity Unload(CapacityData data)
     {
         // get capacity
-        Capacity capacity = GetLoadedCapacity(data);
+        Capacity capacity = GetLoadedCapacity(data.id);
         if (capacity == null) { return null; }
-        Unload(capacity);
-        return capacity;
-    }
-    public void Unload(Capacity capacity)
-    {
+        
         // unload the capacity's data and put it back in the pool
         string kind = capacity.data.kind;
         capacity.UnloadData();
         insertInPool(capacity, kind);
 
         // remove the capacity from the loaded capacitys list
-        loaded_capacities.Remove(capacity);
+        loaded_capacities.Remove(data.id);
 
         // disable the gameObject
         capacity.gameObject.SetActive(false);
 
         // and set the capacity parent to the sleeping one
         capacity.transform.SetParent(sleeping_capacities_parent);
+        return capacity;
     }
 
 
@@ -203,16 +169,17 @@ public class CapacityBank : MonoBehaviour
     }
     private void destroy_all_loaded_capacities()
     {
-        loaded_capacities.RemoveAll(c => c == null);
-        for (int i = 0; i < loaded_capacities.Count; i++)
+        foreach (KeyValuePair<string,Capacity> kv in loaded_capacities)
         {
+            if (kv.Value == null) { continue; }
+
             try
             {
-                Destroy(loaded_capacities[i].gameObject);
+                Destroy(kv.Value.gameObject);
             }
             catch (MissingReferenceException)
             {
-                Debug.LogWarning($"(CapacityBank) Tried to destroy a capacity that was already destroyed, skipping it");
+                Debug.LogWarning($"(CapacityBank) Tried to destroy a capacity that was already destroyed, skipping it : {kv.Key}");
             }
         }
         loaded_capacities.Clear();
@@ -236,22 +203,21 @@ public class CapacityBank : MonoBehaviour
 
 
     // CAPA GETTING
+    public List<Capacity> GetLoadedCapacities(List<string> ids)
+    {
+        List<Capacity> capacities = new List<Capacity>();
+        foreach (KeyValuePair<string, Capacity> kv in loaded_capacities)
+        {
+            if (kv.Value == null) { continue; }
+            if (ids.Contains(kv.Key)) { capacities.Add(kv.Value); }
+        }
+        // int diff = ids.Count - capacities.Count
+        return capacities;
+    }
     public Capacity GetLoadedCapacity(string id)
     {
-        // we look for the capacity with the given id in the pool of loaded capacitys
-        for (int i = 0; i < loaded_capacities.Count; i++)
-        {
-            Capacity capacity = loaded_capacities[i];
-            if (capacity.data != null && capacity.data.id == id)
-            {
-                return capacity;
-            }
-        }
+        if (loaded_capacities.TryGetValue(id, out Capacity capacity)) { return capacity; }
         return null;
     }
-    public Capacity GetLoadedCapacity(CapacityData data)
-    {
-        return GetLoadedCapacity(data.id);
-    }
-    public List<Capacity> GetAllLoadedCapacities() { return loaded_capacities; }
+    public List<Capacity> GetAllLoadedCapacities() { return loaded_capacities.Values.ToList(); }
 }

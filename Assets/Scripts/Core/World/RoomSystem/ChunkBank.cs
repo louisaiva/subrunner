@@ -31,13 +31,7 @@ public class ChunkBank : MonoBehaviour
         Chunk chunk = null;
 
         // if we have no pooled room we need to instantiate one
-        if (pooled_chunks.Count == 0)
-        {
-            chunk = Instantiate(chunk_prefab, chunk_parent);
-            // new_chunk.LoadData(data);
-            // loaded_chunks.Add(new_chunk);
-            // return new_chunk;
-        }
+        if (pooled_chunks.Count == 0) { chunk = Instantiate(chunk_prefab, chunk_parent); }
         else { chunk = pooled_chunks.Pop(); } // extract a room from the pooled ones and load its data
         chunk.LoadData(data);
 

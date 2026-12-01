@@ -48,4 +48,8 @@ public class SortingCapacity : Capacity
         item.OnGrabbed -= handle_on_item_grabbed;
         if (Capable is Container container) { container.FreeCapable(item.ID); }
     } */
+    protected override void FinalizeLoad()
+    {
+
+    }
 }

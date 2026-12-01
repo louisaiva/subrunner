@@ -173,7 +173,7 @@ public class SitCapacity : Capacity
 
 
     // UPDATE
-    private void Update()
+    protected override void UpdateCapacity()
     {
         if (current_sofa == null) { return; }
         if (sit_stand_coroutine != null) { return; }
@@ -208,6 +208,10 @@ public class SitCapacity : Capacity
         base.LoadData(data, capable_data);
         
         current_sofa = null;
+    }
+    protected override void FinalizeLoad()
+    {
+
     }
     public override void UnloadData()
     {

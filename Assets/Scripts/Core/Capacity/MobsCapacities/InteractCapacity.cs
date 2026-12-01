@@ -59,6 +59,10 @@ public class InteractCapacity : Capacity
         // we load the item rule
         this.item_rule = idata.item_rule;
     }
+    protected override void FinalizeLoad()
+    {
+
+    }
     public override void UnloadData()
     {
         this.interact_types = new List<InteractType>() {};

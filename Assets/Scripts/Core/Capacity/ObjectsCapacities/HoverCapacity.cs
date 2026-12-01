@@ -141,10 +141,6 @@ public class HoverCapacity : Capacity
         base.LoadData(data, capable_data);
 
         if (data is not HoverCapacityData hover_data) { return; }
-        if (hover_data.hover_collider_data == null) { return; }
-
-        // then we load the collider
-        _hover_collider = ColliderBank.Instance.LoadCollider(hover_data.hover_collider_data, this.transform) as CircleCollider2D;
 
         // and the interact key feedback height
         if (canvas_kf != null)
@@ -153,6 +149,17 @@ public class HoverCapacity : Capacity
             kf_pos.y = hover_data.interact_kf_height;
             canvas_kf.localPosition = kf_pos;
         }
+    }
+    protected override void FinalizeLoad()
+    {
+        // we load the collider on finalize load otherwise it will start firing OnColliderEnter2D on HoverBasedInteractCapacity even tho
+        // the HoverCapacity is not ready omg !
+        if (data is not HoverCapacityData hover_data) { return; }
+        if (hover_data.hover_collider_data == null) { return; }
+
+        // then we load the collider
+        _hover_collider = ColliderBank.Instance.LoadCollider(hover_data.hover_collider_data, this.transform) as CircleCollider2D;
+
     }
     public override void UnloadData()
     {

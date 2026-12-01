@@ -126,6 +126,10 @@ public class OpenCapacity : Capacity
         this.hover_open_anim = open_data.hover_open_anim;
         this.idle_open_anim = open_data.idle_open_anim;
     }
+    protected override void FinalizeLoad()
+    {
+
+    }
     public override void UnloadData()
     {
         base.UnloadData();

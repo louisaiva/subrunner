@@ -31,7 +31,6 @@ public class CapableEngine : BSOD_System<CapableEngine>
         }
     }
     [SerializeField] private CapableLoader loader = new CapableLoader();
-    public CapableLoader Loader { get => loader; }
 
 
 
@@ -85,7 +84,7 @@ public class CapableEngine : BSOD_System<CapableEngine>
     public bool hide_log_ownership_validation = true;
 
     [Header("Logs Loading / Unloading")]
-    public bool log_loading_extended = false;
+    public static bool LOG_LOADING_EXTENDED => Instance.loader.log_loading_extended;
     public bool hide_log_no_data_found = false;
 
     [Header("Logs Saving")]
@@ -171,7 +170,7 @@ public class CapableEngine : BSOD_System<CapableEngine>
         // we unload all loaded capables
         if (log) { Debug.Log($"(CapableEngine) clearing loaded capables data"); }
         // loaded_capables_data.Clear();
-        Loader.Clear();
+        loader.Clear();
 
         if (log) { Debug.Log($"(CapableEngine) destroying all loaded capables"); }
         CapableBank.Instance.DestroyAllCapablesInstantly(log);
@@ -565,7 +564,7 @@ public class CapableEngine : BSOD_System<CapableEngine>
 
                 // try to get the data
                 string cap_id = capable_data.capacities_ids[i];
-                CapacityData cap_data = CapacityEngine.Instance.GetCapacityData(cap_id);
+                CapacityData cap_data = CapacityEngine.Instance.GetCapacityDataFromID(cap_id);
                 if (cap_data == null)
                 {
                     // no capacity data found, so it's a broken link

@@ -46,8 +46,7 @@ using UnityEngine;
         waiting_for_unload.Clear();
         foreach (LoadTask task in load_tasks.Concat(unload_tasks))
         {
-            task.OnCanceled -= OnTaskCanceled;
-            task.OnFailed -= OnTaskFailed;
+            unsubscribe_callbacks(task);
             task.Clear();
         }
         load_tasks.Clear();
@@ -87,8 +86,7 @@ using UnityEngine;
             T load_task = new T();
             load_task.SetID(id);
             new_loads.Add(load_task);
-            load_task.OnCanceled += OnTaskCanceled;
-            load_task.OnFailed += OnTaskFailed;
+            subscribe_callbacks(load_task);
             
             // finally we can add it to our load_tasks list
             if (asap) { load_tasks.Insert(0, load_task); }
@@ -131,8 +129,7 @@ using UnityEngine;
             T unload_task = new T();
             unload_task.SetID(id);
             new_unloads.Add(unload_task);
-            unload_task.OnCanceled += OnTaskCanceled;
-            unload_task.OnFailed += OnTaskFailed;
+            subscribe_callbacks(unload_task);
 
             // finally we can add it to our load_tasks list
             if (asap) { unload_tasks.Insert(0, unload_task); }
@@ -155,6 +152,7 @@ using UnityEngine;
         if (task.Type == TaskType.Load) { waiting_for_load.Remove(task.ID); }
         else if (task.Type == TaskType.Unload) { waiting_for_unload.Remove(task.ID); }
     }
+    protected virtual void OnTaskSuccess(LoadTask task) {}
 
     // MAIN RUN TASK METHOD
     public virtual void RunTask()
@@ -185,8 +183,7 @@ using UnityEngine;
             load_tasks[i].UpdateState();
             if (load_tasks[i].IsDone)
             {
-                load_tasks[i].OnCanceled -= OnTaskCanceled;
-                load_tasks[i].OnFailed -= OnTaskFailed;
+                unsubscribe_callbacks(load_tasks[i]);
                 load_tasks.RemoveAt(i);
             }
         }
@@ -195,8 +192,7 @@ using UnityEngine;
             unload_tasks[i].UpdateState();
             if (unload_tasks[i].IsDone)
             {
-                unload_tasks[i].OnCanceled -= OnTaskCanceled;
-                unload_tasks[i].OnFailed -= OnTaskFailed;
+                unsubscribe_callbacks(unload_tasks[i]);
                 unload_tasks.RemoveAt(i);
             }
         }
@@ -204,6 +200,18 @@ using UnityEngine;
         // load_tasks.RemoveAll(t => t.IsDone);
         // unload_tasks.RemoveAll(t => t.IsDone);
         AfterRunTask();
+    }
+    private void subscribe_callbacks(LoadTask task)
+    {
+        task.OnSuccess += OnTaskSuccess;
+        task.OnCanceled += OnTaskCanceled;
+        task.OnFailed += OnTaskFailed;
+    }
+    private void unsubscribe_callbacks(LoadTask task)
+    {
+        task.OnSuccess -= OnTaskSuccess;
+        task.OnCanceled -= OnTaskCanceled;
+        task.OnFailed -= OnTaskFailed;
     }
     private int waiting_load_tasks => load_tasks.Count(t => t.IsWaiting);
     private int waiting_unload_tasks => unload_tasks.Count(t => t.IsWaiting);
@@ -400,6 +408,9 @@ using UnityEngine;
             {
                 sub_tasks[i].Cancel();
             }
+
+            // ! we don't want to clear the id flag here !! some methods (CapableLoader.LoadImmediatley()) 
+            // are using the id flag to immediately load the capacities just after Canceleing
         }
         public void Fail()
         {

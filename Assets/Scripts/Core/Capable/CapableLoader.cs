@@ -9,6 +9,7 @@ using UnityEngine;
 
     public bool log_loading_extended = false;
     public bool log_visibility = false;
+    public bool log_finalizing = false;
 
     [Header("Loaded Capables data")]
     public Dictionary<string, CapableData> loaded_capables_data = new Dictionary<string, CapableData>();
@@ -16,7 +17,7 @@ using UnityEngine;
 
     // MAIN ENTRY POINTS
     public CapableLoadTask AskLoadCapable(string id, bool asap=false) => AskLoad<CapableLoadTask>(new string[1] {id}, asap:asap).FirstOrDefault();
-    public CapableUnloadTask AskUnloadCapable(string id, bool asap = false) => AskUnload<CapableUnloadTask>(new string[1] {id}, asap:asap).FirstOrDefault();
+    // public CapableUnloadTask AskUnloadCapable(string id, bool asap = false) => AskUnload<CapableUnloadTask>(new string[1] {id}, asap:asap).FirstOrDefault();
     public List<CapableLoadTask> AskLoadCapables(List<string> ids) => AskLoad<CapableLoadTask>(ids.ToArray());
     public List<CapableUnloadTask> AskUnloadCapables(List<string> ids) => AskUnload<CapableUnloadTask>(ids.ToArray());
 
@@ -47,7 +48,30 @@ using UnityEngine;
     {
         List<LoadTask> sct = new List<LoadTask>();
         if (!load(id,ref sct)) { return null; }
-        return loaded_this_frame.LastOrDefault();
+        // we cancel all the sct since we need them to load immediately :)
+        List<string> capacities = new List<string>();
+        foreach (LoadTask task in sct)
+        {
+            if (task is not CapacityLoadTask ctask) { continue; }
+            ctask.Cancel();
+            capacities.Add(ctask.ID);
+        }
+
+        // !! problem : if the load requests items in the inventory to load, then it is not the last loaded_this_frame !!
+        Capable capable = loaded_this_frame.LastOrDefault();
+        CapacityEngine.Instance.LoadCapacities(capacities, capable);
+        // hmmm not sure about this, yes the LoadData() is done in the Load() method below BUT we add the resulting capable to loaded_this_frame at
+        // the end of the Load() method, which means AFTER LoadData(), and so the items will already be loaded before we add the parent
+        // to the list, so I guess we are fine for now
+
+        // BUT we need to think how to handle 2 differents routes for our items loading. If we keep a load_immediately method,
+        // the loading of the items should as well be able to call either sync method or async...
+        // so we need 2 items load flows ? 2 methods in ItemPool.LoadData() ?
+
+        // or we can do as the capacity load task above, we cancel them all and load the items immediately
+
+        FinalizeCapacitiesLoad(id);
+        return capable;
     }
     public Capable UnloadCapableImmediately(string id)
     {
@@ -72,13 +96,13 @@ using UnityEngine;
     {
         List<LoadTask> sct = new List<LoadTask>();
         if (!unload(id, ref sct)) { return null; }
-        Capable capable = unloaded_this_frame.LastOrDefault();
+        Capable capable = unloaded_this_frame.LastOrDefault(); // !! problem : same shit as above !
         if (capable != null && capable is Movable movable) { MovableEngine.Instance.Unregister(movable); }
         return capable;
     }
 
 
-    // CHUNK LOADING / UNLOADING
+    // CAPABLE LOADING / UNLOADING
     protected override bool Load(string id, ref List<LoadTask> sub_capacities_tasks) // for later
     {
         // we get the chunk data
@@ -90,7 +114,7 @@ using UnityEngine;
         }
 
         // we load the capable from the data
-        Capable capable = CapableBank.Instance.Load(data);
+        Capable capable = CapableBank.Instance.Load(data, ref sub_capacities_tasks);
         if (capable == null)
         {
             Debug.LogError("(CapableLoader) Bank could not load " + data.id + " :/ probably another capable with same ID exists already");
@@ -121,6 +145,50 @@ using UnityEngine;
     }
 
 
+    // CAPABLE FINALIZING LOADING when task is successful
+    protected override void OnTaskSuccess(LoadTask gen_task)
+    {
+        base.OnTaskSuccess(gen_task);
+        if (gen_task is not CapableLoadTask task) { return; }
+        FinalizeCapacitiesLoad(task.ID);
+    }
+    // FINALIZING LOAD
+    public bool FinalizeCapacitiesLoad(string id)
+    {
+        if (!CapableBank.Instance.TryGetLoadedCapable(id, out Capable capable))
+        {
+            Debug.LogError("(CapableLoader) Could not finalize loading for '" + id + "' because bank has no corresponding loaded capable !");
+            return false;
+        }
+        if (!capable.Loaded)
+        {
+            Debug.LogError("(CapableLoader) Could not finalize loading for '" + id + "' because capable has null data ://" + capable);
+            return false;
+        }
+
+        // we register the capacities
+        capable.ClearCapacities();
+        List<Capacity> capacities = CapacityBank.Instance.GetLoadedCapacities(capable.data.capacities_ids);
+        foreach (Capacity capa in capacities)
+        {
+            capable.RegisterCapacity(capa);
+
+            // we set the parent & local pos
+            capa.transform.SetParent(capable.transform);
+            capa.transform.localPosition = capa.data.local_position;
+
+            // and finalize capacities as well
+            capa.BeReady();
+        }
+        capable.BeReady();
+        if (log_finalizing) { Debug.Log($"(CapableLoader) Finalized loading of {capable.ID} !! Now ur free to live your life little capable"); }
+        return true;
+    }
+
+
+
+
+    // LOW LEVEL LOADING FLOW
     private List<Capable> loaded_this_frame = new List<Capable>();
     private List<Capable> unloaded_this_frame = new List<Capable>();
     protected override void BeforeRunTask()
@@ -153,7 +221,6 @@ using UnityEngine;
         if (log_loading_extended && unloaded_movables.Count > 0) { Debug.Log($"(CapableLoader - AfterRunTask) Calling MovableEngine.UnregisterInBatch for {unloaded_movables.Count} entities : \n  - {(string.Join("\n  - ", unloaded_movables))}"); }
         MovableEngine.Instance.UnregisterInBatch(unloaded_movables);
     }
-
 
     /// <summary>
     /// this helper low level method is called when we load a capable,

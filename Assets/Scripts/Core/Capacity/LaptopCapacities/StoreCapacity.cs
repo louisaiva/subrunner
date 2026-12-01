@@ -76,4 +76,9 @@ public class StoreCapacity : Capacity
         capacity = new_capacity;
         if (log) { Debug.Log($"(StoreCapacity) {Capable.name} disk capacity set to {capacity} bytes"); }
     }
+
+    protected override void FinalizeLoad()
+    {
+
+    }
 }

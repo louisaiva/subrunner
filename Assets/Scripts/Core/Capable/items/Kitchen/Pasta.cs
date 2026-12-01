@@ -16,7 +16,7 @@ public class Pasta : Item
     public void LoadHover()
     {
         // Debug.Log($"(Pasta) {ID} Loading capacities : {string.Join(" ", dynamic_capacity_ids)}");
-        if (CapableEngine.Instance.log_loading_extended) { Debug.Log($"(Item - OnDropped) {data.id} loading capacities : {string.Join(" ", dynamic_capacity_ids)}"); }
+        if (CapableEngine.LOG_LOADING_EXTENDED) { Debug.Log($"(Item - OnDropped) {data.id} loading capacities : {string.Join(" ", dynamic_capacity_ids)}"); }
         CapacityEngine.Instance?.LoadCapacities(dynamic_capacity_ids, this);
 
         if (!TryGetCapacity(out HoverCapacity hc)) { Debug.LogError($"(Pasta) {ID} has no hover !!!"); return; }

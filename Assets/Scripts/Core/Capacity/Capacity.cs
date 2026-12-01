@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public class Capacity : MonoBehaviour
+public abstract class Capacity : MonoBehaviour
 {
 
     public virtual bool Able { get { return true; } }
@@ -9,6 +9,11 @@ public class Capacity : MonoBehaviour
     {
         get
         {
+            if (!Ready)
+            {
+                Debug.LogError($"(Capacity) " + ID + " is not ready yet ! it has no capable for now...");
+                return null;
+            }
             if (_capable == null) { _capable = transform.parent.GetComponent<Capable>(); }
             return _capable;
         }
@@ -25,6 +30,8 @@ public class Capacity : MonoBehaviour
     [Header("Capacity data")]
     public CapacityData data;
     public bool Loaded { get { return data is not null; } }
+    private bool _ready = false;
+    public bool Ready => _ready;
     public string ID
     {
         get
@@ -50,11 +57,20 @@ public class Capacity : MonoBehaviour
     [Header("Logs")]
     public bool log = false;
 
+    // UPDATE
+    protected void Update()
+    {
+        if (!Ready) { return; }
+        UpdateCapacity();
+    }
+    protected virtual void UpdateCapacity() { }
+
 
     // LOAD / UNLAOD
     public virtual void LoadData(CapacityData data, CapableData capable_data)
     {
         // !! CANT ACCESS Capacity.Capable from here, which means no Capacity.AnimPlayer
+        // !! AND NO other siblings capacities as well :o
 
         this.data = data;
         this.name = data.id;
@@ -69,12 +85,19 @@ public class Capacity : MonoBehaviour
         // fire the capacity data on loaded event, which will assign a ref to the loaded Capacity inside the CapacityData !
         data.OnLoaded(this);
     }
+    public void BeReady()
+    {
+        _ready = true;
+        FinalizeLoad();
+    }
+    protected abstract void FinalizeLoad();
     public virtual void UnloadData()
     {
         // save dynamic data
         SaveInstanceData();
 
         data.OnUnloaded(this);
+        _ready = false;
         this.data = null;
         this._capable = null;
 
@@ -89,8 +112,6 @@ public class Capacity : MonoBehaviour
         // it means it should run when the game is running and the data is loaded.
         // This method is called in UnloadData, but it can be called anywhere else when we want to save the dynamic data.
     }
-
-
 
 
     // GET CURRENT STATIC DATA

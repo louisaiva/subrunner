@@ -116,7 +116,7 @@ public class ConnectCapacity : Capacity
     }
 
     // UPDATE
-    protected void Update()
+    protected override void UpdateCapacity()
     {
         // si on a une connection principale on la met à jour
         if (connection != null && connection.state != ConnectionState.Opened)
@@ -191,6 +191,11 @@ public class ConnectCapacity : Capacity
             Connection connection = incoming_connections[i];
             connection.Close();
         }
+    }
+
+    protected override void FinalizeLoad()
+    {
+
     }
 }
 

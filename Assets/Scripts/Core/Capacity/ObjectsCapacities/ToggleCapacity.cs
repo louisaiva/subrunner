@@ -77,4 +77,8 @@ public class ToggleCapacity : Capacity
         OnToggleOFF?.Invoke();
     }
 
+    protected override void FinalizeLoad()
+    {
+
+    }
 }

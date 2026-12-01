@@ -204,9 +204,9 @@ public class AttackCapacity : CooldownCapacity
     ///
 
     // UPDATE
-    protected override void Update()
+    protected override void UpdateCapacity()
     {
-        base.Update();
+        base.UpdateCapacity();
 
         if (!IsAttacking) { return; }
         if (!anim_player.IsShowing(attack_capacity))
@@ -482,6 +482,10 @@ public class AttackCapacity : CooldownCapacity
 
         // ? is there a reason we load the data at the end ????
         base.LoadData(data, capable_data);
+    }
+    protected override void FinalizeLoad()
+    {
+
     }
     public override void UnloadData()
     {

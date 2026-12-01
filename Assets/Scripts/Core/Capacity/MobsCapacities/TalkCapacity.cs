@@ -521,7 +521,7 @@ public class TalkCapacity : Capacity
     // UPDATE
     private const float LOCAL_POS_LERP_SPEED = 5f;
     private const float MAX_DIALOG_DISTANCE = 8f;
-    private void Update()
+    protected override void UpdateCapacity()
     {
         if (!Loaded) { return; }
 
@@ -691,6 +691,10 @@ public class TalkCapacity : Capacity
         /* if (data is not TalkData talk_data) { return; }
         talk_anim = talk_data.talk_anim_name; */
         // todo : just above, but first we need to write getstaticdata & save template so for now we don't
+    }
+    protected override void FinalizeLoad()
+    {
+
     }
     /* public override void UnloadData()
     {

@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public class CooldownCapacity : Capacity
+public abstract class CooldownCapacity : Capacity
 {
     public override bool Able
     {
@@ -19,7 +19,7 @@ public class CooldownCapacity : Capacity
     protected float cooldown_timer;
 
     // UPDATE & START COOLDOWN
-    protected virtual void Update()
+    protected override void UpdateCapacity()
     {
         // if the cooldown is not set, we return
         if (cooldown == 0) { return; }
