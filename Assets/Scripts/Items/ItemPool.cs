@@ -139,7 +139,7 @@ public class ItemPool : MonoBehaviour, ItemStorer
     private readonly Dictionary<ItemStack, List<string>> loading_items_stacks = new Dictionary<ItemStack, List<string>>();
     public void FinalizeLoadedGrab(string item_id)
     {
-        Debug.Log($"(ItemPool) Item {item_id} is ready to be finalized grabbed in {this.name}".Yellow());
+        // Debug.Log($"(ItemPool) Item {item_id} is ready to be finalized grabbed in {this.name}".Yellow());
 
         // check if we have a remaining item_stacks for this id
         ItemStack stack = null;
@@ -166,7 +166,7 @@ public class ItemPool : MonoBehaviour, ItemStorer
         this.log_grab_extended = false;
 
         // we succesfully grabbed the loaded item !
-        Debug.Log($"(ItemPool) Item {item_id} was finally grabbed in {stack} !!!! 'w'".Green());
+        // Debug.Log($"(ItemPool) Item {item_id} was finally grabbed in {stack} !!!! 'w'".Green());
     }
 
 

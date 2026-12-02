@@ -341,14 +341,14 @@ public class CapableBank : MonoBehaviour
         // load box colliders
         for (int i = 0; i < feet_data.box_colliders.Count; i++)
         {
-            if (force_is_trigger) { feet_data.box_colliders[i].is_trigger = true; }
+            // if (force_is_trigger) { feet_data.box_colliders[i].is_trigger = true; }
             ColliderBank.Instance.LoadCollider(feet_data.box_colliders[i], feet);
         }
 
         // load circle colliders
         for (int i = 0; i < feet_data.circle_colliders.Count; i++)
         {
-            if (force_is_trigger) { feet_data.circle_colliders[i].is_trigger = true; }
+            // if (force_is_trigger) { feet_data.circle_colliders[i].is_trigger = true; }
             ColliderBank.Instance.LoadCollider(feet_data.circle_colliders[i], feet);
         }
 

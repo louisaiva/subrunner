@@ -217,9 +217,14 @@ public interface ICapableData : IData, DataHolder
     // DUPLICATE
     public FeetData Duplicate()
     {
-        return new FeetData() { 
-            box_colliders = new List<BoxData>(this.box_colliders), 
-            circle_colliders = new List<CircleData>(this.circle_colliders)
+        List<BoxData> boxes = new List<BoxData>();
+        List<CircleData> circles = new List<CircleData>();
+        foreach (BoxData box in box_colliders) { boxes.Add((BoxData)box.Duplicate()); }
+        foreach (CircleData circle in circle_colliders) { circles.Add((CircleData)circle.Duplicate()); }
+        
+        return new FeetData() {
+            box_colliders = boxes, 
+            circle_colliders = circles
         };
     }
 

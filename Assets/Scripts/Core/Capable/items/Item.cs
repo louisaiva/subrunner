@@ -29,7 +29,14 @@ public class Item : Movable, EndlessInteractable
             return Reference.Split(':')[0];
         }
     }
-    public string SuffixReference => Reference.Replace(PrefixReference,"").Replace(":","");
+    public string SuffixReference
+    {
+        get
+        {
+            if (!Reference.Contains(":")) { return Reference; }
+            return Reference.Split(':')[1];
+        }
+    }
     public Action<Item> OnReferenceChanged = delegate { };
     public Color Color = Color.yellow;
     public int MaxQty = 1;
@@ -254,6 +261,10 @@ public class Item : Movable, EndlessInteractable
     }
     protected virtual void on_dropped()
     {
+        // ! if this method become async and the update_state() is delayed be careful about DropEngine
+        // for now we update the is_trigger state right after the update state to override its is_trigger
+        // feet collider setting, so be aware of this !
+
         // check if we are not destroyed
         if (going_to_be_destroyed) { return; }
 
@@ -300,7 +311,11 @@ public class Item : Movable, EndlessInteractable
             }
 
             // enable rigidbody & feet
-            if (FeetCollider != null) { FeetCollider.enabled = true; }
+            if (FeetCollider != null)
+            {
+                FeetCollider.enabled = true;
+                FeetCollider.isTrigger = false;
+            }
 
             // we add the rigidbody
             if (Rb == null)

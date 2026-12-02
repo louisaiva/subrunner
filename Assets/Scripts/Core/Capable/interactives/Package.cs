@@ -20,6 +20,8 @@ public class Package : Movable, EndlessInteractable, TurnableIntoItem
         random_direction = true,
         drop_magnitude = 0.01f,
         lock_magnitude = false,
+        set_is_trigger = false,
+        add_tiny_delta_direction = true,
         offset_drop = new Vector2(0f, 0.05f)
     };
     public DropParameters DropParameters { get => PackageDropParameters; }
@@ -55,8 +57,20 @@ public class Package : Movable, EndlessInteractable, TurnableIntoItem
             percentage = AnimPlayer.GetCurrentAnimPercentDone();
             if (percentage >= drop_animation_percentage)
             {
+                // apply custom parameters
+                DropParameters param = DropParameters.Duplicate();
+                if (Inventory != null && Inventory.Count == 1)
+                {
+                    param.add_tiny_delta_direction = false;
+
+                    // specific adjustement for first shoes package,
+                    // will set the feet collider to is trigger on drop, so the shoes stays
+                    // in the very precise position so it is BEAUTIFUL
+                    if (Inventory.Items[0].Reference == "shoes:carbon") { param.set_is_trigger = true; }
+                }
+
                 // we drop the items
-                this.DropAllItems(parameters: DropParameters);
+                this.DropAllItems(parameters: param);
                 dropped_items = true;
             }
 

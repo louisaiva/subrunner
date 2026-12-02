@@ -149,8 +149,6 @@ public class Inventory : MonoBehaviour, ItemStorer
 
         if (!pool_drop(item, on_ground)) { return false; }
 
-        // todo call the potential DropCapacity of the capable ?
-
         // we trigger the event
         OnItemDropped.Invoke(item);
 

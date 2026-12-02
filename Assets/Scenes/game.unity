@@ -13654,7 +13654,7 @@ MonoBehaviour:
   log_spatial_queries: 0
   log_neighbours: 0
   hide_log_outsider_created: 0
-  log_dynamic_room_assignement: 0
+  log_dynamic_room_assignement: 1
   hide_log_no_room_of_capable_found: 0
   log_chunk_distance: 0
   log_ignore_triggers_timings: 0
@@ -66838,22 +66838,22 @@ MonoBehaviour:
     tasks_per_run: 6
     load_tasks: []
     unload_tasks: []
-    log_ask: 1
+    log_ask: 0
     log_ask_extended: 0
-    log_run: 1
-    log_loading: 1
-    log_success: 1
-    log_cancels: 1
-    log_fails: 1
-    log_loading_extended: 1
+    log_run: 0
+    log_loading: 0
+    log_success: 0
+    log_cancels: 0
+    log_fails: 0
+    log_loading_extended: 0
     log_visibility: 0
   log_templates_data_loading: 1
   log_world_data_loading: 1
   log_awake_data_extended: 0
   log_start_capacity_ownership: 1
-  log_duplicating: 0
-  log_spawning: 0
-  log_item_switching: 0
+  log_duplicating: 1
+  log_spawning: 1
+  log_item_switching: 1
   hide_log_ownership_validation: 1
   hide_log_no_data_found: 0
   log_saving: 0
@@ -66878,10 +66878,10 @@ MonoBehaviour:
   reparent_transform: 1
   sleeping_capable_parent: {fileID: 7088796}
   log_loading: 0
-  log_asking_subtasks: 1
+  log_asking_subtasks: 0
   log_inventory_build: 0
   log_feet: 0
-  log_finalizing: 1
+  log_finalizing: 0
 --- !u!114 &313120231
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -75805,6 +75805,37 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 1
+--- !u!1 &376515482
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 376515483}
+  m_Layer: 0
+  m_Name: Movables
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &376515483
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 376515482}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 921035260}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &376917567
 GameObject:
   m_ObjectHideFlags: 0
@@ -86699,22 +86730,22 @@ MonoBehaviour:
     tasks_per_run: 20
     load_tasks: []
     unload_tasks: []
-    log_ask: 1
+    log_ask: 0
     log_ask_extended: 0
-    log_run: 1
-    log_loading: 1
-    log_success: 1
-    log_cancels: 1
-    log_fails: 1
-    log_loading_extended: 1
+    log_run: 0
+    log_loading: 0
+    log_success: 0
+    log_cancels: 0
+    log_fails: 0
+    log_loading_extended: 0
   worlddata_loaded_done: 0
   auto_repair_owner_links_on_load: 0
   log_templates_data_loading: 1
   log_world_data_loading: 1
   log_awake_data_extended: 0
   log_spawning: 0
-  log_loading: 1
-  log_loading_extended: 1
+  log_loading: 0
+  log_loading_extended: 0
   hide_log_no_data_found: 1
   log_saving: 0
   item_static_capacities_kinds:
@@ -174794,6 +174825,60 @@ Mesh:
       - serializedVersion: 1
         m_IndexStart: 0
         m_IndexCount: 0
+--- !u!1 &921035259
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 921035260}
+  - component: {fileID: 921035261}
+  m_Layer: 0
+  m_Name: -1
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &921035260
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 921035259}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1795800039}
+  - {fileID: 376515483}
+  m_Father: {fileID: 2134053426}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &921035261
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 921035259}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 92013616c8df7374cba654cfc6b673e8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Level
+  data:
+    <id>k__BackingField: -1
+    rooms_ids:
+    - backup1
+    - sas
+    - trew
+    - rpkc
+  is_aio: 0
 --- !u!1 &922136848
 GameObject:
   m_ObjectHideFlags: 0
@@ -347051,6 +347136,37 @@ Transform:
   m_Children: []
   m_Father: {fileID: 124421665}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1795800038
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1795800039}
+  m_Layer: 0
+  m_Name: Capables
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1795800039
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1795800038}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 921035260}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1796382877
 GameObject:
   m_ObjectHideFlags: 0
@@ -361901,7 +362017,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4a6a700707edb09448e38852ec90f48f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DropEngine
-  log: 0
+  log: 1
 --- !u!1 &1918629888
 GameObject:
   m_ObjectHideFlags: 0
@@ -418915,7 +419031,8 @@ Transform:
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 921035260}
   m_Father: {fileID: 155458647}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2134134139
