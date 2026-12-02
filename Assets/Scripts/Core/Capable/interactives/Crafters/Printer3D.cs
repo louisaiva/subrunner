@@ -46,7 +46,7 @@ public class Printer3D : Container, Interactable
         // if (!task.IsSuccessful) { Debug.LogError($"(Printer3D) Could not spawn plate full :/// {task.GetDetails()}"); yield break; }
         // Pasta pastas = (Pasta)CapableBank.Instance.GetLoadedCapable(task.ID);
 
-        Task<Capable> task = CapableEngine.Instance.SpawnCapableAsync("plate_full", asap: true);
+        Task<Capable> task = CapableEngine.Instance.SpawnTemplateAsync("plate_full", asap: true);
         yield return new WaitUntil(() => task.IsCompleted);
         Pasta pastas = (Pasta)task.Result;
         if (pastas == null) { Debug.LogError($"(Printer3D) Spawned plate full but the capable is null wtf ??"); yield break; }

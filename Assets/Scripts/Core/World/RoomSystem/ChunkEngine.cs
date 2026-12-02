@@ -62,7 +62,6 @@ public class ChunkEngine : BSOD_System<ChunkEngine>
     private bool ticking = false;
 
     [Header("Loading parameters")]
-    public int ticks_between_loading_chunks = 2;
     [SerializeField, Range(1, 10)] public int chunk_distance = 1;
     public void SetChunkDistance(int distance)
     {
@@ -73,12 +72,6 @@ public class ChunkEngine : BSOD_System<ChunkEngine>
 
     [Header("Logs awakening")]
     public bool log_awake_data = false;
-    // public bool log_init = false;
-
-    /* [Header("Logs loading")]
-    public bool log_loading = false;
-    public bool hide_already_loaded = false;
-    public bool hide_data_not_found = false; */
 
     [Header("Log ticks")]
     public bool log_ticks = false;
@@ -474,10 +467,10 @@ public class ChunkEngine : BSOD_System<ChunkEngine>
 
     // UPDATE
     private int frames_since_last_tick = 0;
-    private int tick_since_last_loading = 0;
     protected virtual void Update()
     {
         if (!ticking) { return; }
+        loader.Update();
 
         frames_since_last_tick++;
         if (frames_since_last_tick < frames_between_ticks) { return; }
@@ -485,13 +478,6 @@ public class ChunkEngine : BSOD_System<ChunkEngine>
 
         // we tick !
         Tick();
-
-        tick_since_last_loading++;
-        if (tick_since_last_loading < ticks_between_loading_chunks) { return; }
-        tick_since_last_loading = 0;
-
-        // we run the loader, which will make it load & unload 1 chunk per time
-        loader.RunTask(); 
     }
 
     // TICK

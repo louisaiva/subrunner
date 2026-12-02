@@ -8,7 +8,8 @@ using UnityEngine;
 {
 
     [Header("Load Parameters")]
-    [Range(1,50), SerializeField] private int tasks_per_run = 2;
+    [Range(1, 300), SerializeField] private int run_every_x_frames = 1; // if 1 we run every frame
+    [Range(1, 50), SerializeField] private int tasks_per_run = 2;
     public void SetTaskPerRun(int tpr) { tasks_per_run = tpr; }
 
     private HashSet<string> waiting_for_load = new HashSet<string>(); // only real ones that need loading
@@ -37,6 +38,7 @@ using UnityEngine;
     [SerializeField] private bool log_ask_extended = false;
     [SerializeField] protected bool log_run = false;
     [SerializeField] protected bool log_loading = false;
+    [SerializeField] protected bool log_success = false;
     [SerializeField] protected bool log_cancels = false;
     [SerializeField] protected bool log_fails = false;
 
@@ -144,22 +146,42 @@ using UnityEngine;
     }
 
     // ON CANCEL / ON FAILED CALLBACKS
-    protected void OnTaskCanceled(LoadTask task)
+    private void TaskSuccess(LoadTask task)
     {
-        if (log_cancels) { Debug.LogWarning($"(Loader) Task Canceled : {task.GetDetails()}"); }
+        if (log_success) { Debug.Log($"(Loader) Task Success : {task.GetDetails()}".Green()); }
         if (task.Type == TaskType.Load) { waiting_for_load.Remove(task.ID); }
         else if (task.Type == TaskType.Unload) { waiting_for_unload.Remove(task.ID); }
+        OnTaskSuccess(task);
     }
-    protected void OnTaskFailed(LoadTask task)
+    private void TaskCanceled(LoadTask task)
     {
-        if (log_fails) { Debug.LogWarning($"(Loader) Task Failed : {task.GetDetails()}"); }
+        if (log_cancels) { Debug.LogWarning($"(Loader) Task Canceled : {task.GetDetails()}".Yellow()); }
         if (task.Type == TaskType.Load) { waiting_for_load.Remove(task.ID); }
         else if (task.Type == TaskType.Unload) { waiting_for_unload.Remove(task.ID); }
+        OnTaskCanceled(task);
     }
-    protected virtual void OnTaskSuccess(LoadTask task) {}
+    private void TaskFailed(LoadTask task)
+    {
+        if (log_fails) { Debug.LogWarning($"(Loader) Task Failed : {task.GetDetails()}".Red()); }
+        if (task.Type == TaskType.Load) { waiting_for_load.Remove(task.ID); }
+        else if (task.Type == TaskType.Unload) { waiting_for_unload.Remove(task.ID); }
+        OnTaskFailed(task);
+    }
+    protected virtual void OnTaskSuccess(LoadTask task) { }
+    protected virtual void OnTaskCanceled(LoadTask task) { }
+    protected virtual void OnTaskFailed(LoadTask task) { }
 
     // MAIN RUN TASK METHOD
-    public virtual void RunTask()
+    private int frames_since_last_run = 0;
+    public void Update()
+    {
+        // run loader tasks
+        frames_since_last_run++;
+        if (frames_since_last_run < run_every_x_frames) { return; }
+        frames_since_last_run = 0;
+        RunTask();
+    }
+    private void RunTask()
     {
         if (log_run && (waiting_load_tasks > 0 || waiting_unload_tasks > 0)) { Debug.Log($"({GetType().Name}) Running tasks ({tasks_per_run} tasks per run)  : " + GetTasksDetails()); }
 
@@ -207,15 +229,15 @@ using UnityEngine;
     }
     private void subscribe_callbacks(LoadTask task)
     {
-        task.OnSuccess += OnTaskSuccess;
-        task.OnCanceled += OnTaskCanceled;
-        task.OnFailed += OnTaskFailed;
+        task.OnSuccess += TaskSuccess;
+        task.OnCanceled += TaskCanceled;
+        task.OnFailed += TaskFailed;
     }
     private void unsubscribe_callbacks(LoadTask task)
     {
-        task.OnSuccess -= OnTaskSuccess;
-        task.OnCanceled -= OnTaskCanceled;
-        task.OnFailed -= OnTaskFailed;
+        task.OnSuccess -= TaskSuccess;
+        task.OnCanceled -= TaskCanceled;
+        task.OnFailed -= TaskFailed;
     }
     private int waiting_load_tasks => load_tasks.Count(t => t.IsWaiting);
     private int waiting_unload_tasks => unload_tasks.Count(t => t.IsWaiting);
@@ -247,14 +269,12 @@ using UnityEngine;
     {
         if (loaded_ids.Contains(id))
         {
-            waiting_for_load.Remove(id);
             if (log_loading) { Debug.Log($"({GetType().Name}) Was already Loaded " + id); }
             return true;
         }
 
         if (Load(id, ref sub_tasks))
         {
-            waiting_for_load.Remove(id);
             loaded_ids.Add(id);
             if (log_loading) { Debug.Log($"({GetType().Name}) Loaded " + id); }
             return true;
@@ -266,14 +286,12 @@ using UnityEngine;
     {
         if (!loaded_ids.Contains(id))
         {
-            waiting_for_unload.Remove(id);
             if (log_loading) { Debug.Log($"({GetType().Name}) Was already Unloaded " + id); }
             return true;
         }
 
         if (Unload(id, ref sub_tasks))
         {
-            waiting_for_unload.Remove(id);
             loaded_ids.Remove(id);
             if (log_loading) { Debug.Log($"({GetType().Name}) Unloaded " + id); }
             return true;
@@ -364,6 +382,8 @@ using UnityEngine;
         // type
         [SerializeField] protected TaskType type = TaskType.Default;
         public TaskType Type { get => type; }
+        public bool IsLoad => type == TaskType.Load;
+        public bool IsUnload => type == TaskType.Unload;
 
         // state
         [SerializeField] protected TaskState state = TaskState.Waiting;

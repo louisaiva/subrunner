@@ -74,7 +74,7 @@ public class CapableBank : MonoBehaviour
 
     [Header("Logs")]
     public bool log_loading = false;
-    public bool log_asking_capacities = false;
+    public bool log_asking_subtasks = false;
     public bool log_inventory_build = false;
     public bool log_feet = false;
     public bool log_finalizing = false;
@@ -106,12 +106,22 @@ public class CapableBank : MonoBehaviour
         // load anim data
         LayerBank.LoadAnimData(capable.AnimPlayer, data.anim_data);
 
+        // load items
+
+
         // and its feet
         bool force_is_trigger = data is ItemData idata && idata.is_grabbed;
         load_feet_data(capable, data.feet_data, force_is_trigger);
 
         // fire the callback
         OnCapableLoading?.Invoke(data);
+
+        // we ask their items to be loaded
+        if (data.inventory != null && data.inventory.ItemsCount() > 0)
+        {
+            if (log_asking_subtasks) { Debug.Log($"(CapableBank) Loading {data.id} - Calling CapableEngine loading for items : {string.Join(",", data.inventory.GetAllItemsIds())}"); }
+            sub_tasks.AddRange(capable.Inventory.LoadInventoryAsync(data.inventory));
+        }
 
         // then we can load the data
         capable.LoadData(data);
@@ -123,7 +133,7 @@ public class CapableBank : MonoBehaviour
         // here we call CapacityEngine.LoadCapacities() to get the subtasks
         if (CapacityEngine.Instance != null && data.capacities_ids.Count > 0)
         {
-            if (log_asking_capacities) { Debug.Log($"(CapableBank) Loading {data.id} - Calling CapacitySystem loading for capacities : {string.Join(" ", data.capacities_ids)}"); }
+            if (log_asking_subtasks) { Debug.Log($"(CapableBank) Loading {data.id} - Calling CapacitySystem loading for capacities : {string.Join(" ", data.capacities_ids)}"); }
             sub_tasks.AddRange(CapacityEngine.Instance.LoadCapacitiesAsync(data.capacities_ids));
         }
 
@@ -184,13 +194,19 @@ public class CapableBank : MonoBehaviour
         // here we call CapacityEngine.LoadCapacities() to get the subtasks
         if (CapacityEngine.Instance != null && data.capacities_ids.Count > 0)
         {
-            if (log_asking_capacities) { Debug.Log($"(CapableBank) Unloading {data.id} - Calling CapacitySystem to unregister capacities from capable : {string.Join(" ", data.capacities_ids)}"); }
+            if (log_asking_subtasks) { Debug.Log($"(CapableBank) Unloading {data.id} - Calling CapacitySystem to unregister capacities from capable : {string.Join(" ", data.capacities_ids)}"); }
             CapacityEngine.Instance.UnregisterCapacities(data.capacities_ids, capable);
 
-            if (log_asking_capacities) { Debug.Log($"(CapableBank) Unloading {data.id} - Calling CapacitySystem unloading for capacities : {string.Join(" ", data.capacities_ids)}"); }
+            if (log_asking_subtasks) { Debug.Log($"(CapableBank) Unloading {data.id} - Calling CapacitySystem unloading for capacities : {string.Join(" ", data.capacities_ids)}"); }
             sub_tasks.AddRange(CapacityEngine.Instance.UnloadCapacitiesAsync(data.capacities_ids));
         }
 
+        // unload the inventory
+        if (capable.Inventory != null && capable.Inventory.Count > 0)
+        {
+            if (log_asking_subtasks) { Debug.Log($"(CapableBank) Unloading {data.id} - Calling CapableEngine unloading for items : {string.Join(",", capable.Inventory.GetAllItems().Select(i=>i.ID))}"); }
+            sub_tasks.AddRange(capable.Inventory.UnloadInventoryAsync());
+        }
 
         return capable;
     }

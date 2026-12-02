@@ -26,7 +26,7 @@ public class ChunkBank : MonoBehaviour
     [SerializeField] protected Stack<Chunk> pooled_chunks;
 
     [Header("Logs")]
-    public bool log_asking_capables = false;
+    public bool log_asking_subtasks = false;
 
     // LOAD UNLOAD CHUNKS
     public Chunk Load(ChunkData data, ref List<Loader.LoadTask> sub_tasks)
@@ -43,12 +43,12 @@ public class ChunkBank : MonoBehaviour
         {
             if (data.capables_ids != null && data.capables_ids.Count > 0)
             {
-                if (log_asking_capables) { Debug.Log($"(ChunkBank) Loading {data.id} - Calling CapableEngine loading for capables : {string.Join(" ", data.capables_ids)}"); }
+                if (log_asking_subtasks) { Debug.Log($"(ChunkBank) Loading {data.id} - Calling CapableEngine loading for capables : {string.Join(" ", data.capables_ids)}"); }
                 sub_tasks.AddRange(CapableEngine.Instance.LoadCapablesAsync(data.capables_ids));
             }
             if (data.movables_ids != null && data.movables_ids.Count > 0)
             {
-                if (log_asking_capables) { Debug.Log($"(ChunkBank) Loading {data.id} - Calling CapableEngine loading for movables : {string.Join(" ", data.movables_ids)}"); }
+                if (log_asking_subtasks) { Debug.Log($"(ChunkBank) Loading {data.id} - Calling CapableEngine loading for movables : {string.Join(" ", data.movables_ids)}"); }
                 sub_tasks.AddRange(CapableEngine.Instance.LoadCapablesAsync(data.movables_ids));
             }
         }
@@ -68,12 +68,12 @@ public class ChunkBank : MonoBehaviour
         {
             if (data.capables_ids != null && data.capables_ids.Count > 0)
             {
-                if (log_asking_capables) { Debug.Log($"(ChunkBank) Unloading {data.id} - Calling CapableEngine unloading for capables : {string.Join(" ", data.capables_ids)}"); }
+                if (log_asking_subtasks) { Debug.Log($"(ChunkBank) Unloading {data.id} - Calling CapableEngine unloading for capables : {string.Join(" ", data.capables_ids)}"); }
                 sub_tasks.AddRange(CapableEngine.Instance.UnloadCapablesAsync(data.capables_ids));
             }
             if (data.movables_ids != null && data.movables_ids.Count > 0)
             {
-                if (log_asking_capables) { Debug.Log($"(ChunkBank) Unloading {data.id} - Calling CapableEngine unloading for movables : {string.Join(" ", data.movables_ids)}"); }
+                if (log_asking_subtasks) { Debug.Log($"(ChunkBank) Unloading {data.id} - Calling CapableEngine unloading for movables : {string.Join(" ", data.movables_ids)}"); }
                 sub_tasks.AddRange(CapableEngine.Instance.UnloadCapablesAsync(data.movables_ids));
             }
         }

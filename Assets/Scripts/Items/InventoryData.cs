@@ -126,7 +126,14 @@ using System.Collections.Generic;
 {
     [InstanceData] public string item_ref;
     [InstanceData] public List<string> items_ids;
-    
+    [RuntimeOnly] public int Count => items_ids?.Count ?? 0;
+
+    public void SetWorldIDs(List<string> ids)
+    {
+        if (ids.Count == 0) { return; }
+        items_ids = ids;
+        item_ref = ids[0].GetPrefix();
+    }
     public ItemStackData Duplicate()
     {
         return new ItemStackData

@@ -37,29 +37,15 @@ public class Item : Movable, EndlessInteractable
     public string ItemDescription = "description of the item";
 
     // GRAB / DROP / PLACING
-    [SerializeField] protected bool _grabbed = false;
-    public bool Grabbed { get => _grabbed; }
-    [SerializeField] private bool _placed = false;
-    public bool Placed
-    {
-        get => _placed;
-        set
-        {
-            // check if the value is the same
-            if (value == _placed) { return; }
-
-            // we set the value
-            _placed = value;
-            update_grab_n_place();
-        }
-    }
+    [SerializeField] protected bool grabbed = false;
+    public bool Grabbed { get => grabbed; }
+    
 
     // events
     public event Action<Item, Capable> OnGrabbed = delegate { };
     public event Action<Item> OnDropped = delegate { };
 
     // HOLDER
-    // public Capable _holder = null;
     public Capable Holder { get { return ItemPoolHolder?.Capable; } }
     private ItemPool _item_pool_holder = null;
     public ItemPool ItemPoolHolder
@@ -74,15 +60,6 @@ public class Item : Movable, EndlessInteractable
                 if (pools_in_parents[i].HasItem(this)) { _item_pool_holder = pools_in_parents[i]; return _item_pool_holder; }
             }
             return _item_pool_holder;
-        }
-    }
-    public ItemStack ItemStackHolder
-    {
-        get
-        {
-            ItemPool pool = ItemPoolHolder;
-            if (pool == null) { return null; }
-            return pool.GetStackOfItem(this);
         }
     }
 
@@ -186,15 +163,6 @@ public class Item : Movable, EndlessInteractable
 
 
 
-    // START
-    protected override void Start()
-    {
-        base.Start();
-
-        update_grab_n_place();
-    }
-
-
     // INTERACTABLE
     public InteractCapacity Interactor => null;
     public InteractType InteractionType => InteractType.Item;
@@ -207,21 +175,23 @@ public class Item : Movable, EndlessInteractable
 
 
 
-
     // BEING GRABBED / DROPPED
     public virtual void BeGrabbed(Capable grabber)
     {
         // we free the item from room so the trigger event are not called after
         CapableEngine.Instance?.OnItemGrabbed(this);
 
-
-        _grabbed = true;
+        grabbed = true;
         idata.is_grabbed = true; // we set this to true before calling on_grabbed so the events are triggered with the correct value
         on_grabbed();
 
         // we load the capacities we have not load yet & remove the room
-        if (CapableEngine.LOG_LOADING_EXTENDED) { Debug.Log($"(Item - OnGrabbed) {data.id} unloading capacities : {string.Join(" ", dynamic_capacity_ids)}"); }
-        CapacityEngine.Instance?.UnloadCapacities(dynamic_capacity_ids, this);
+        if (CapacityEngine.Instance != null)
+        {
+            if (CapableEngine.LOG_LOADING_EXTENDED) { Debug.Log($"(Item - OnGrabbed) {data.id} unloading capacities : {string.Join(" ", dynamic_capacity_ids)}"); }
+            CapacityEngine.Instance.UnregisterCapacities(dynamic_capacity_ids, this);
+            CapacityEngine.Instance.UnloadCapacitiesAsync(dynamic_capacity_ids);
+        }
 
         // finally we reset the holder (so next time we check for it it will recalculate it)
         _item_pool_holder = null;
@@ -230,77 +200,105 @@ public class Item : Movable, EndlessInteractable
     {
         if (!Loaded) { Debug.LogError("(Item - BeDropped) trying to drop an item that is not loaded"); return; }
 
-        _grabbed = false;
+        grabbed = false;
         idata.is_grabbed = false; // we set this to false before calling on_dropped so the events are triggered with the correct value
         on_dropped();
 
         // we load the capacities and get a room
-        if (CapableEngine.LOG_LOADING_EXTENDED) { Debug.Log($"(Item - OnDropped) {data.id} loading capacities : {string.Join(" ", dynamic_capacity_ids)}"); }
-        CapacityEngine.Instance?.LoadCapacities(dynamic_capacity_ids, this);
+        /* if (CapableEngine.LOG_LOADING_EXTENDED) { Debug.Log($"(Item - OnDropped) {data.id} loading capacities : {string.Join(" ", dynamic_capacity_ids)}"); }
+        CapacityEngine.Instance?.LoadCapacitiesAsync(dynamic_capacity_ids); */
+        
+        // we load the capacities we have not load yet & remove the room
+        if (CapacityEngine.Instance != null)
+        {
+            if (CapableEngine.LOG_LOADING_EXTENDED) { Debug.Log($"(Item - OnDropped) {data.id} loading capacities : {string.Join(" ", dynamic_capacity_ids)}"); }
+            List<CapacityLoadTask> tasks = CapacityEngine.Instance.LoadCapacitiesAsync(dynamic_capacity_ids);
+            if (tasks != null) { tasks.ForEach(t => t.OnSuccess += on_capacity_done_loading); }
+        }
+
         CapableEngine.Instance?.OnItemDropped(this);
 
         // finally we reset the holder
         _item_pool_holder = null;
     }
+
+
+    // CAPACITIES LOADING ON GRABBED/DROPPED CALLBACK
+    private void on_capacity_done_loading(Loader.LoadTask task)
+    {
+        task.OnSuccess -= on_capacity_done_loading;
+
+        if (task is not CapacityLoadTask) { return; }
+        Capacity capa = CapacityBank.Instance.GetLoadedCapacity(task.ID);
+        if (capa == null) { Debug.LogError($"(Item) Dynamic capacity {task.ID} is done loading but it is null ??"); return; }
+        RegisterCapacity(capa);
+
+        // we set the parent & local pos
+        capa.transform.SetParent(transform);
+        capa.transform.localPosition = capa.data.local_position;
+
+        if (!capa.Ready) { capa.BeReady(); }
+    }
+
+
+    // MAIN LOW LEVEL ON GRABBED & ON DROPPED & STATE METHODS
     protected virtual async void on_grabbed()
     {
-        // on veut etre sur qu'on est pas placé
-        _placed = false;
-        update_grab_n_place();
+        update_state();
 
         await System.Threading.Tasks.Task.Yield();
         if (this == null) { return; } // in case the item was destroyed during the await
 
         // we call the event
         OnGrabbed?.Invoke(this, Holder);
-
     }
     protected virtual void on_dropped()
     {
         // check if we are not destroyed
         if (going_to_be_destroyed) { return; }
 
-        update_grab_n_place();
+        update_state();
 
         // we call the event
         OnDropped?.Invoke(this);
     }
-
-    // MAIN LOW LEVEL UPGRADE GRABBING & PLACING
-    protected virtual void update_grab_n_place()
+    protected virtual void update_state()
     {
 
         // RENDERERs
         transform.localScale = Vector3.one;
-        if (!Placed && Grabbed)
+        if (Grabbed)
         {
             AnimPlayer.Hide();
+
             if (Inventory != null)
             {
                 List<Item> items = Inventory.Items;
-                for (int i = 0; i < items.Count; i++)
-                {
-                    items[i].AnimPlayer.Hide();
-                }
+                for (int i = 0; i < items.Count; i++) { items[i].AnimPlayer.Hide(); }
             }
+
+            // disable rigidbody & feet
+            if (FeetCollider != null) { FeetCollider.enabled = false; }
+
+            // we remove the rigidbody
+            if (Rb != null) { Destroy(Rb); }
+
+            // we set the effect IsBeingCarried to -888f (infinite time)
+            AddEffect(Effect.BeingCarried, -888f);
+
+            // we remove all the forces
+            ClearForces();
         }
         else
         {
             AnimPlayer.Show();
+
             if (Inventory != null)
             {
                 List<Item> items = Inventory.Items;
-                for (int i = 0; i < items.Count; i++)
-                {
-                    if (!items[i].Placed) { continue; }
-                    items[i].AnimPlayer.Show();
-                }
+                for (int i = 0; i < items.Count; i++) { items[i].AnimPlayer.Show(); }
             }
-        }
 
-        // FEET & RB & BEING CARRIED EFFECT
-        if (!Placed && !Grabbed)
-        {
             // enable rigidbody & feet
             if (FeetCollider != null) { FeetCollider.enabled = true; }
 
@@ -314,20 +312,6 @@ public class Item : Movable, EndlessInteractable
 
             // we remove the being carried effect
             RemoveEffect(Effect.BeingCarried);
-        }
-        else
-        {
-            // disable rigidbody & feet
-            if (FeetCollider != null) { FeetCollider.enabled = false; }
-
-            // we remove the rigidbody
-            if (Rb != null) { Destroy(Rb); }
-
-            // we set the effect IsBeingCarried to -888f (infinite time)
-            AddEffect(Effect.BeingCarried, -888f);
-
-            // we remove all the forces
-            ClearForces();
         }
     }
 
@@ -368,33 +352,36 @@ public class Item : Movable, EndlessInteractable
     {
         if (data is not ItemData idata)
         {
-            if (log) { Debug.LogError($"(Item - LoadData) The data provided is not of type ItemData for item '{name}'"); }
+            Debug.LogError($"(Item - LoadData) The data provided is not of type ItemData for item '{name}'");
             return;
         }
 
         // we store our dynamic capacities ids
         dynamic_capacity_ids = CapacityEngine.Instance.GetDynamicItemCapacitiesIDs(idata, out List<string> static_ids);
-
-        // we do a trick to make base.LoadData(data) only load the capacities we want to !
-        if (idata.is_grabbed) // if we are grabbed, we only load the static capacities, the dynamic ones will be loaded only when dropped
-        {
-            data.capacities_ids = static_ids;
-        }
+        
+        // readme : this was a great trick i was doing when we were loading the capacities in the Capable.LoadData() method.
+        // this is not the case anymore (> subrunner 1.5.3d) because the capacity loading is handled by CapacityLoader ://
+        // see you little trick ! have a nice life buddyy
+        // // we do a trick to make base.LoadData(data) only load the capacities we want to !
+        // if (idata.is_grabbed) // if we are grabbed, we only load the static capacities, the dynamic ones will be loaded only when dropped
+        // {
+        //     data.capacities_ids = static_ids;
+        // }
         base.LoadData(data);
-        if (idata.is_grabbed)
-        {
-            data.capacities_ids.AddRange(dynamic_capacity_ids); // we restore the dynamic capacities ids list in case we need it later
-        }
+        // if (idata.is_grabbed)
+        // {
+        //     data.capacities_ids.AddRange(dynamic_capacity_ids); // we restore the dynamic capacities ids list in case we need it later
+        // }
 
         // we load the item data
         this.Reference = idata.reference;
         this.Color = idata.color;
         this.MaxQty = idata.max_qty;
         this.ItemDescription = idata.item_description;
-        this._grabbed = idata.is_grabbed;
+        this.grabbed = idata.is_grabbed;
 
         // and update the grab n place state (which reenable renderers, rigidbody, feet, etc... based on the grabbed / placed state)
-        update_grab_n_place();
+        update_state();
     }
     public override ICapableData GetStaticData()
     {

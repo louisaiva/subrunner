@@ -215,6 +215,10 @@ public class Capable : MonoBehaviour, Debuggable
 
         if (log) { Debug.Log($"(Capable - {this.name}) Unregistered capacity {capa.name}"); }
     }
+    public void UnregisterCapacities(List<Capacity> capas)
+    {
+        for (int i = 0; i < capas.Count; i++) { UnregisterCapacity(capas[i]); }
+    }
 
     // UPDATES
     protected virtual void Update()
@@ -469,11 +473,11 @@ public class Capable : MonoBehaviour, Debuggable
         // ! the colliders & anim data are loaded directly from CapableBank since we pool them
 
         // we load the inventory (and so the items)
-        if (Inventory != null)
+        /* if (Inventory != null)
         {
             // _inventory.Capable = this;
             _inventory.LoadInventoryData(data.inventory);
-        }
+        } */
 
         // we add the effects
         for (int i = 0; i < data.effects.Count; i++)
@@ -517,7 +521,7 @@ public class Capable : MonoBehaviour, Debuggable
         // CapacityEngine.Instance.UnloadCapacities(data.capacities_ids, this);
 
         // we unload the inventory (and so the items)
-        Inventory?.UnloadInventoryData();
+        Inventory?.UnloadInventoryAsync();
 
         // we fire the data loaded event
         data.OnUnloaded(this);

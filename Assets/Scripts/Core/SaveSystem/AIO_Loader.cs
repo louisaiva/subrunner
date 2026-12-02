@@ -64,19 +64,18 @@ public class AIO_Loader : MonoBehaviour
         List<RoomData> rooms_data = RoomEngine.Instance.LoadRoomsData(world_id, level_data.rooms_ids);
 
         // load the rooms
-        List<Chunk> chunks = load_rooms_and_chunks(rooms_data, aio_level.transform, navmesh_only : navmesh_only);
+        List<Chunk> chunks = await load_rooms_and_chunks(rooms_data, aio_level.transform, navmesh_only : navmesh_only);
         if (chunks.Count == 0) { log_loading.Warning($"No chunks loaded for level '{level_id}' in world '{world_id}'"); }
 
         return aio_level;
     }
-    public Level LoadAIO_Level(string world_id, string level_id, bool navmesh_only = false)
+    public async Task<Level> LoadAIO_Level(string world_id, string level_id, bool navmesh_only = false)
     {
-
         log_loading.Log($"Loading level '{level_id}' for world '{world_id}' (World Loaded)");
         // if (log) { Debug.Log($"(AIO_Loader) Loading level '{level_id}' for world '{world_id}' (World Loaded)"); }
 
         // CLEAR OLD DATA
-        _ = ClearCache();
+        await ClearCache();
 
         _status = AIO_Status.LoadingWorldLoaded;
 
@@ -101,7 +100,7 @@ public class AIO_Loader : MonoBehaviour
         log_loading.LogExtended($"Getting rooms data from level data");
         List<RoomData> rooms_data = RoomEngine.Instance.GetRoomsDataFromIDs(level_data.rooms_ids);
         log_loading.LogExtended($"{rooms_data.Count} rooms data found, loading rooms");
-        List<Chunk> chunks = load_rooms_and_chunks(rooms_data, aio_level.transform, navmesh_only);
+        List<Chunk> chunks = await load_rooms_and_chunks(rooms_data, aio_level.transform, navmesh_only);
         if (chunks.Count == 0) { log_loading.Warning($"No chunks loaded for level '{level_id}' in world '{world_id}'"); }
         log_loading.LogExtended($"Level & Rooms & Chunks loaded with success !");
 
@@ -122,15 +121,17 @@ public class AIO_Loader : MonoBehaviour
 
     // low level rooms loading
     private HashSet<string> loaded_rooms = new HashSet<string>();
-    private List<Chunk> load_rooms_and_chunks(List<RoomData> rooms_data, Transform rooms_parent, bool navmesh_only = false)
+    private readonly List<Chunk> loaded_chunks = new List<Chunk>();
+    private async Task<List<Chunk>> load_rooms_and_chunks(List<RoomData> rooms_data, Transform rooms_parent, bool navmesh_only = false)
     {
+        loaded_chunks.Clear();
+
         // grab the room data from the world data
-        List<Chunk> chunks = new List<Chunk>();
         foreach (RoomData data in rooms_data)
         {
             // load the room
             log_loading.LogSpecific($"Loading room '{data.id}'");
-            Room room = load_room(data, rooms_parent, ref chunks, navmesh_only : navmesh_only);
+            Room room = await load_room(data, rooms_parent, navmesh_only: navmesh_only);
             if (room == null)
             {
                 log_loading.Error($"Failed to load room with id '{data.id}'");
@@ -138,11 +139,9 @@ public class AIO_Loader : MonoBehaviour
             }
             log_loading.LogSpecific($"Room '{data.id}' loaded successfully");
         }
-
-
-        return chunks;
+        return loaded_chunks;
     }
-    private Room load_room(RoomData data, Transform level_transform, ref List<Chunk> loaded_chunks, bool navmesh_only = false)
+    private async Task<Room> load_room(RoomData data, Transform level_transform, bool navmesh_only = false)
     {
         // we instanciate a new room and assign the data to it
         Room new_room = Instantiate(room_prefab, level_transform);
@@ -176,10 +175,10 @@ public class AIO_Loader : MonoBehaviour
             loaded_chunks.Add(chunk);
 
             log_loading.LogVerySpecific($"Now Loading its capables");
-            load_capables(cdata.capables_ids, level_transform.Find("Capables"));
+            await load_capables(cdata.capables_ids, level_transform.Find("Capables"));
             if (navmesh_only) { continue; } // we don't load movables if we are in navmesh only mode
             log_loading.LogVerySpecific($"Now Loading its movables");
-            load_capables(cdata.movables_ids, level_transform.Find("Movables"));
+            await load_capables(cdata.movables_ids, level_transform.Find("Movables"));
         }
 
         log_loading.LogVerySpecific($"Room '{data.id}' loaded successfully with its tilemaps !");
@@ -213,12 +212,13 @@ public class AIO_Loader : MonoBehaviour
 
 
     // low level capables loading
-    private HashSet<string> loaded_capables = new HashSet<string>();
-    private void load_capables(List<string> capables_ids, Transform parent)
+    private readonly HashSet<string> scheduled_capable_tasks = new HashSet<string>();
+    private async Task load_capables(List<string> capables_ids, Transform parent)
     {
+        List<CapableLoadTask> tasks = new List<CapableLoadTask>();
         foreach (string id in capables_ids)
         {
-            if (loaded_capables.Contains(id)) { continue; }
+            if (scheduled_capable_tasks.Contains(id)) { continue; }
             if (Controller.Capable != null && id == Controller.Capable.ID)
             {
                 log_loading.Warning($"Capable with id '{id}' is the currently controlled capable, skipping it to avoid conflicts");
@@ -236,17 +236,36 @@ public class AIO_Loader : MonoBehaviour
                     continue;
                 }
             }
-
-            Capable capable = CapableEngine.Instance.LoadCapable(id);
-            if (capable == null)
-            {
-                log_loading.Warning($"Capable with id '{id}' not found, skipping it");
-                continue;
-            }
-            loaded_capables.Add(id);
-            capable.AnimPlayer.Show();
-            capable.transform.SetParent(parent);
+            tasks.Add(CapableEngine.Instance.LoadCapableAsync(id));
+            scheduled_capable_tasks.Add(id);
         }
+
+        int frames_waited = 0;
+        int max_frames = 1000;
+        while (tasks.Count > 0 && frames_waited < max_frames)
+        {
+            await Task.Yield();
+            frames_waited++;
+
+            for (int i=tasks.Count-1; i>=0;i--)
+            {
+                CapableLoadTask task = tasks[i];
+                if (!task.IsDone) { continue; }
+
+                // here the task is succesfull !
+                Capable capable = CapableBank.Instance.GetLoadedCapable(task.ID);
+                if (capable == null)
+                {
+                    log_loading.Warning($"Capable with id '{task.ID}' has its loading task done, but capable is null, skipping it. Task is {task.GetDetails()}");
+                    continue;
+                }
+                capable.AnimPlayer.Show();
+                capable.transform.SetParent(parent);
+
+                tasks.RemoveAt(i);
+            }
+        }
+        if (max_frames == frames_waited) { throw new Exception($"(AIO_Loader) was waiting for capables to load, but we waited {max_frames} frames and they are not all loaded yet..."); }
     }
 
     // CLEAR CACHE
@@ -267,8 +286,9 @@ public class AIO_Loader : MonoBehaviour
             Destroy(level.gameObject);
         }
         loaded_levels.Clear();
-        loaded_capables.Clear();
+        scheduled_capable_tasks.Clear();
         loaded_rooms.Clear();
+        loaded_chunks.Clear();
 
         // we clear the capable & capacity engines cache
         await CapableEngine.LazyInstance.UnloadWorldData(log: true);
@@ -291,11 +311,28 @@ public class AIO_Loader : MonoBehaviour
         _status = AIO_Status.ClearingCache;
 
         // we ask capable engine to unload all loaded capables, which will pool objects & capacities
-        for (int i = 0; i < loaded_capables.Count; i++)
+        List<CapableUnloadTask> tasks = CapableEngine.Instance.UnloadCapablesAsync(scheduled_capable_tasks.ToList()) ?? new List<CapableUnloadTask>();
+        /* for (int i = 0; i < scheduled_capable_tasks.Count; i++)
         {
-            string capable_id = loaded_capables.ElementAt(i);
+            string capable_id = scheduled_capable_tasks.ElementAt(i);
             CapableEngine.Instance.UnloadCapable(capable_id);
+        } */
+        int frames_waited = 0;
+        int max_frames = 1000;
+        while (tasks.Count > 0 && frames_waited < max_frames)
+        {
+            await Task.Yield();
+            frames_waited++;
+
+            for (int i = tasks.Count - 1; i >= 0; i--)
+            {
+                CapableUnloadTask task = tasks[i];
+                if (!task.IsDone) { continue; }
+                tasks.RemoveAt(i);
+            }
         }
+        if (max_frames == frames_waited) { throw new Exception($"(AIO_Loader) was waiting for capables to unload, but we waited {max_frames} frames and they are not all unloaded yet..."); }
+
 
         // we clear the loaded levels
         foreach (Level level in loaded_levels.Values)
@@ -303,8 +340,9 @@ public class AIO_Loader : MonoBehaviour
             Destroy(level.gameObject);
         }
         loaded_levels.Clear();
-        loaded_capables.Clear();
+        scheduled_capable_tasks.Clear();
         loaded_rooms.Clear();
+        loaded_chunks.Clear();
 
         await Task.Yield();
 

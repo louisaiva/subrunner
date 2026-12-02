@@ -49,9 +49,6 @@ public class DropEngine : MonoBehaviour
         item.transform.SetParent(World.Instance.ItemsParent);
         item.transform.localScale = Vector3.one;
 
-        // we make sure the item is not Placed
-        item.Placed = false;
-
         // we add a force to the item
         float force_magnitude = -888f;
         if (item is not Shuriken)

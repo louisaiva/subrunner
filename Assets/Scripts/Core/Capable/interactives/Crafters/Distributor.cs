@@ -54,7 +54,7 @@ public class Distributor : Crafter
     {
         AnimPlayer.Play("craft");
         
-        Task<Capable> task = CapableEngine.Instance.SpawnCapableAsync("dry_pastas", asap: true);
+        Task<Capable> task = CapableEngine.Instance.SpawnTemplateAsync("dry_pastas", asap: true);
         yield return new WaitUntil(() => task.IsCompleted);
         Pasta pastas = (Pasta)task.Result;
         if (pastas == null) { Debug.LogError($"(Distributor) Spawned dry pastas but the capable is null wtf ??"); yield break; }

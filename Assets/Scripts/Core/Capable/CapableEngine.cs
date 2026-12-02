@@ -410,6 +410,27 @@ public class CapableEngine : BSOD_System<CapableEngine>
         CapableData new_data = base_data.Duplicate() as CapableData;
         new_data.id = World.Instance.GenerateUniqueID(base_data.id);
 
+        // here we check if there also are some templates items in the inventory
+        if (new_data.inventory != null && new_data.inventory.ItemsCount() > 0)
+        {
+            foreach (ItemPoolData pool in new_data.inventory.item_pools_data)
+            {
+                foreach (ItemStackData stack in pool.stacks_data)
+                {
+                    if (stack.Count == 0) { continue; }
+                    if (!stack.items_ids[0].IsPrefix()) { continue; } // this is a real world id !
+                    // else we need to create a template for this item
+                    List<string> world_item_ids = new List<string>();
+                    for (int i=0;i<stack.Count;i++)
+                    {
+                        CapableData item = DuplicateTemplate(stack.items_ids[i]);
+                        world_item_ids.Add(item.id);
+                    }
+                    stack.SetWorldIDs(world_item_ids);
+                }
+            }
+        }
+
         // generate a hash
         generate_runtime_id(new_data.id);
 
@@ -672,7 +693,7 @@ public class CapableEngine : BSOD_System<CapableEngine>
     ///
 
     // SPAWNING CAPABLES
-    public async Task<Capable> SpawnCapableAsync(string template, bool asap = false)
+    public async Task<Capable> SpawnTemplateAsync(string template, bool asap = false)
     {
         // duplicating template
         CapableData data = DuplicateTemplate(template);
@@ -681,21 +702,23 @@ public class CapableEngine : BSOD_System<CapableEngine>
             Debug.LogError($"(CapableSystem - SpawnCapableAsync) Failed to spawn capable '{template}'. Data is null.");
             return null;
         }
-
+        return await SpawnCapableAsync(data,asap);
+    }
+    public async Task<Capable> SpawnCapableAsync(CapableData data, bool asap = false)
+    {
         if (log_spawning) { Debug.Log($"(CapableEngine) Spawning {data.id} entity"); }
-
         CapableLoadTask task = loader.AskLoadCapable(data.id, asap);
         while (!task.IsDone) { await Task.Yield(); }
         if (!task.IsSuccessful)
         {
-            Debug.LogError($"(CapableSystem - SpawnCapableAsync) Task did not success for spawning '{template}' : {task.GetDetails()}");
+            Debug.LogError($"(CapableSystem - SpawnCapableAsync) Task did not success for spawning '{data.id}' : {task.GetDetails()}");
             return null;
         }
 
         Capable capable = CapableBank.Instance.GetLoadedCapable(task.ID);
         if (capable == null)
         {
-            Debug.LogError($"(CapableSystem - SpawnCapableAsync) Task was successful for spawning '{template}' but capable is null wtf ? : {task.GetDetails()}");
+            Debug.LogError($"(CapableSystem - SpawnCapableAsync) Task was successful for spawning '{data.id}' but capable is null wtf ? : {task.GetDetails()}");
             return null;
         }
 
@@ -888,7 +911,9 @@ public class CapableEngine : BSOD_System<CapableEngine>
     /// them in a near future (or far one, depends on your specs)
     /// </summary>
     /// <param name="capables_ids">the IDs of the capables to load</param>
+    public CapableLoadTask LoadCapableAsync(string capable_id) => loader.AskLoadCapable(capable_id);
     public List<CapableLoadTask> LoadCapablesAsync(List<string> capables_ids) => loader.AskLoadCapables(capables_ids);
+    public List<CapableLoadTask> LoadCapablesAsync(List<string> capables_ids, Action<Loader.LoadTask> on_success_callback) => loader.AskLoadCapables(capables_ids, on_success_callback);
     public Capable LoadCapable(string id) => loader.LoadCapableImmediately(id);
     /// <summary>
     /// This method either loads instantly the capable if the
@@ -963,19 +988,12 @@ public class CapableEngine : BSOD_System<CapableEngine>
     // UPDATE
     private float _update_positions_timer = 0f;
     private float update_positions_interval = 1f;
-    private int frames_since_last_load = 0;
-    private int frames_between_loads = 1;
     private void Update()
     {
-        if (!world_data_loaded) { return; }
-
         // run loader tasks
-        frames_since_last_load++;
-        if (frames_since_last_load >= frames_between_loads)
-        {
-            frames_since_last_load = 0;
-            loader.RunTask();
-        }
+        loader.Update();
+
+        if (!world_data_loaded) { return; }
 
         // we update the positions of the loaded capables
         _update_positions_timer += Time.deltaTime;
@@ -1114,6 +1132,8 @@ public class CapableEngine : BSOD_System<CapableEngine>
     }
     public Type GetCapableType(string id)
     {
+        if (HasTemplate(id.GetPrefix())) { return Type.GetType(templates_capables_data[id.GetPrefix()].kind); }
+
         CapableData data = GetCapableDataFromID(id);
         if (data == null) { return null; }
         Type type = Type.GetType(data.kind);

@@ -17,7 +17,16 @@ using UnityEngine;
     // MAIN ENTRY POINTS
     public CapableLoadTask AskLoadCapable(string id, bool asap=false) => AskLoad<CapableLoadTask>(new string[1] {id}, asap:asap).FirstOrDefault();
     // public CapableUnloadTask AskUnloadCapable(string id, bool asap = false) => AskUnload<CapableUnloadTask>(new string[1] {id}, asap:asap).FirstOrDefault();
-    public List<CapableLoadTask> AskLoadCapables(List<string> ids) => AskLoad<CapableLoadTask>(ids.ToArray());
+    public List<CapableLoadTask> AskLoadCapables(List<string> ids, Action<Loader.LoadTask> on_success_callback = null)
+    {
+        List<CapableLoadTask> tasks = AskLoad<CapableLoadTask>(ids.ToArray());
+        if (on_success_callback == null) { return tasks; }
+        foreach (CapableLoadTask task in tasks)
+        {
+            task.OnSuccess += on_success_callback;
+        }
+        return tasks;
+    }
     public List<CapableUnloadTask> AskUnloadCapables(List<string> ids) => AskUnload<CapableUnloadTask>(ids.ToArray());
 
     // TEMPORAIRE
@@ -49,11 +58,18 @@ using UnityEngine;
         if (!load(id,ref sct)) { return null; }
         // we cancel all the sct since we need them to load immediately :)
         List<string> capacities = new List<string>();
+        List<string> items = new List<string>();
         foreach (LoadTask task in sct)
         {
-            if (task is not CapacityLoadTask ctask) { continue; }
-            ctask.Cancel();
-            capacities.Add(ctask.ID);
+            if (task is CapacityLoadTask ctask)
+            {
+                ctask.Cancel();
+                capacities.Add(ctask.ID);
+                continue;
+            }
+            if (task is not CapableLoadTask itask) { continue; }
+            // itask.Cancel();
+            // items.Add(itask.ID);
         }
 
         // !! problem : if the load requests items in the inventory to load, then it is not the last loaded_this_frame !!
@@ -83,7 +99,7 @@ using UnityEngine;
             return null;
         }
 
-        capable = unload_immediately(id);
+        unload_immediately(capable);
         if (capable == null) { Debug.LogError($"(CapableLoader) Could not unload capable {id} immediately :///"); return null; }
 
         // and we finally load it
@@ -91,14 +107,9 @@ using UnityEngine;
         if (log_loading) { Debug.Log("(CapableLoader) Unloaded immediately " + id); }
         return capable;
     }
-    private Capable unload_immediately(string id)
+    private Capable unload_immediately(Capable capable)
     {
-        if (!CapableBank.Instance.TryGetLoadedCapable(id, out Capable capable))
-        {
-            Debug.LogError($"(CapableLoader) Could not unload capable {id} because bank has no corresponding loaded capable");
-            return null;
-        }
-
+        string id = capable.ID;
         List<LoadTask> sct = new List<LoadTask>();
         if (!unload(id, ref sct)) { return null; }
 
@@ -167,7 +178,6 @@ using UnityEngine;
     // CAPABLE FINALIZING LOADING when task is successful
     protected override void OnTaskSuccess(LoadTask gen_task)
     {
-        base.OnTaskSuccess(gen_task);
         if (gen_task is CapableLoadTask task) { CapableBank.Instance.FinalizeCapableLoad(task.ID); }
         else if (gen_task is CapableUnloadTask untask)
         {
@@ -309,7 +319,7 @@ using UnityEngine;
 
 [Serializable] public class CapableLoadTask : Loader.LoadTask
 {
-    protected override bool cancel_when_sub_tasks_are_canceled => true;
+    // protected override bool cancel_when_sub_tasks_are_canceled => true;
     public CapableLoadTask() : base() { type = TaskType.Load; }
     public override bool LoadedTheIDWithSuccess(string id, Loader loader)
     {
@@ -320,7 +330,7 @@ using UnityEngine;
 }
 [Serializable] public class CapableUnloadTask : Loader.LoadTask
 {
-    protected override bool cancel_when_sub_tasks_are_canceled => true;
+    // protected override bool cancel_when_sub_tasks_are_canceled => true;
     public CapableUnloadTask() : base() { type = TaskType.Unload; }
     public override bool UnloadedTheIDWithSuccess(string id, Loader loader)
     {

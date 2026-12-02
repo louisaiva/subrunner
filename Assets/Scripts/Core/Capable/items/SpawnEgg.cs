@@ -43,7 +43,7 @@ public class SpawnEgg : Item, TurnableIntoSomething
     // BEING DROPPED
     public override void BeDropped(Capable dropper)
     {
-        _grabbed = false;
+        grabbed = false;
         idata.is_grabbed = false; // we set this to false before calling on_dropped so the events are triggered with the correct value
         
         if (!string.IsNullOrEmpty(entity_to_spawn))

@@ -1826,8 +1826,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: nice floor pass that allows your best friendly marco the elevator
     to unlock the floor -4
-  _grabbed: 0
-  _placed: 0
+  grabbed: 0
 --- !u!50 &11300633
 Rigidbody2D:
   serializedVersion: 5
@@ -3610,8 +3609,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: same as the ICMP flooding but it send both ICMP & SYN packets
     for a drastically better result.
-  _grabbed: 1
-  _placed: 0
+  grabbed: 0
 --- !u!1 &27277522
 GameObject:
   m_ObjectHideFlags: 0
@@ -10813,6 +10811,7 @@ MonoBehaviour:
   log_start_grabbing: 0
   log_loading: 0
   log_grab: 0
+  log_grab_extended: 0
   log_merge: 0
   log_stacks: 0
 --- !u!114 &85195829
@@ -13448,8 +13447,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: Send a LOT of ICMP packets to a firewall, which makes it unstable
     for a short period. just enough time to shut it down :)
-  _grabbed: 1
-  _placed: 0
+  grabbed: 0
 --- !u!1 &111587421
 GameObject:
   m_ObjectHideFlags: 0
@@ -13612,7 +13610,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RoomBank
   loaded_chunks: []
   chunk_prefab: {fileID: 8185754384103082142, guid: 35f5f3809d0babd4b92eaecef2dc147c, type: 3}
-  log_asking_capables: 1
+  log_asking_subtasks: 1
 --- !u!114 &112018656
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -13626,6 +13624,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RoomEngine
   loader:
+    run_every_x_frames: 15
     tasks_per_run: 4
     load_tasks: []
     unload_tasks: []
@@ -13633,6 +13632,7 @@ MonoBehaviour:
     log_ask_extended: 0
     log_run: 0
     log_loading: 1
+    log_success: 0
     log_cancels: 0
     log_fails: 0
   PlayerChunkData:
@@ -13645,7 +13645,6 @@ MonoBehaviour:
     movables_ids: []
   frames_between_ticks: 1
   dirty_capables_handled_per_tick: 6
-  ticks_between_loading_chunks: 15
   chunk_distance: 2
   log_awake_data: 1
   log_ticks: 0
@@ -17954,8 +17953,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: nice floor pass that allows your best friendly marco the elevator
     to unlock the floor -4
-  _grabbed: 1
-  _placed: 0
+  grabbed: 0
 --- !u!1 &133936657
 GameObject:
   m_ObjectHideFlags: 0
@@ -20515,6 +20513,7 @@ MonoBehaviour:
   log_start_grabbing: 0
   log_loading: 0
   log_grab: 0
+  log_grab_extended: 0
   log_merge: 0
   log_stacks: 0
 --- !u!114 &148052423
@@ -21709,7 +21708,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::World
   load_status: 0
-  world_to_load: eb
+  world_to_load: trans
   save:
     world:
       game_version: 1.5.1c
@@ -44970,8 +44969,7 @@ MonoBehaviour:
   ItemDescription: 'Accelerates the targeted cpu until it reaches ULTRA HIGH temperature.
     Will burn it completely, causing high damage to its possessor. Careful : explosive.
     Very slow.'
-  _grabbed: 1
-  _placed: 0
+  grabbed: 0
 --- !u!1 &202248424
 GameObject:
   m_ObjectHideFlags: 0
@@ -45251,8 +45249,7 @@ MonoBehaviour:
   ItemDescription: Specific bruteforce attack that tries most common password at
     start. Can run faster with the right dictionary .txt file. Works on both AES
     & RSA algorithms
-  _grabbed: 1
-  _placed: 0
+  grabbed: 0
 --- !u!1 &204213425
 GameObject:
   m_ObjectHideFlags: 0
@@ -45858,8 +45855,7 @@ MonoBehaviour:
   Color: {r: 0.78446376, g: 0.64106447, b: 0.9245283, a: 1}
   MaxQty: 1
   ItemDescription: omg this is it. the surface pass. the entry key in upcity
-  _grabbed: 0
-  _placed: 0
+  grabbed: 0
 --- !u!50 &207485987
 Rigidbody2D:
   serializedVersion: 5
@@ -46454,8 +46450,7 @@ MonoBehaviour:
   Color: {r: 0.93333334, g: 0.89411765, b: 0.40784314, a: 1}
   MaxQty: 1
   ItemDescription: wierd key pass did they pass away ?
-  _grabbed: 0
-  _placed: 0
+  grabbed: 0
 --- !u!50 &210416513
 Rigidbody2D:
   serializedVersion: 5
@@ -47001,8 +46996,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: Tries every possible password until it finds a match. Little slow
     sometimes when you are in a hurry. Useful for cracking AES keys
-  _grabbed: 1
-  _placed: 0
+  grabbed: 0
 --- !u!1 &213835179
 GameObject:
   m_ObjectHideFlags: 0
@@ -51986,8 +51980,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: it is an AES key, but i m nore sure about it so.... take it with
     a grain of salt. maybe it's EAS\.idk
-  _grabbed: 0
-  _placed: 0
+  grabbed: 0
 --- !u!50 &218700138
 Rigidbody2D:
   serializedVersion: 5
@@ -55917,8 +55910,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: nice floor pass that allows your best friendly marco the elevator
     to unlock the floor -1
-  _grabbed: 1
-  _placed: 0
+  grabbed: 0
 --- !u!1 &233462868
 GameObject:
   m_ObjectHideFlags: 0
@@ -57460,8 +57452,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: it is an AES key, but i m nore sure about it so.... take it with
     a grain of salt. maybe it's EAS\.idk
-  _grabbed: 1
-  _placed: 0
+  grabbed: 0
 --- !u!1 &244756647
 GameObject:
   m_ObjectHideFlags: 0
@@ -58143,8 +58134,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: same as the ICMP flooding but it send both ICMP & SYN packets
     for a drastically better result.
-  _grabbed: 1
-  _placed: 0
+  grabbed: 0
 --- !u!1 &249580556
 GameObject:
   m_ObjectHideFlags: 0
@@ -60610,6 +60600,7 @@ MonoBehaviour:
   log_start_grabbing: 0
   log_loading: 0
   log_grab: 0
+  log_grab_extended: 0
   log_merge: 0
   log_stacks: 0
 --- !u!114 &257161657
@@ -60954,6 +60945,7 @@ MonoBehaviour:
   log_start_grabbing: 0
   log_loading: 0
   log_grab: 0
+  log_grab_extended: 0
   log_merge: 0
   log_stacks: 0
 --- !u!114 &262122146
@@ -61127,8 +61119,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: brand new shoes, useful for running very very very fast i mean
     look at me i'm so fast omg
-  _grabbed: 1
-  _placed: 0
+  grabbed: 0
 --- !u!1 &264789704
 GameObject:
   m_ObjectHideFlags: 0
@@ -65482,6 +65473,7 @@ MonoBehaviour:
   log_start_grabbing: 0
   log_loading: 0
   log_grab: 0
+  log_grab_extended: 0
   log_merge: 0
   log_stacks: 0
 --- !u!114 &302452453
@@ -66349,8 +66341,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: nice floor pass that allows your best friendly marco the elevator
     to unlock the floor -3
-  _grabbed: 1
-  _placed: 0
+  grabbed: 0
 --- !u!1 &311461279
 GameObject:
   m_ObjectHideFlags: 0
@@ -66468,8 +66459,7 @@ MonoBehaviour:
   Color: {r: 0.78446376, g: 0.64106447, b: 0.9245283, a: 1}
   MaxQty: 1
   ItemDescription: omg this is it. the surface pass. the entry key in upcity
-  _grabbed: 1
-  _placed: 0
+  grabbed: 0
 --- !u!1 &312200968
 GameObject:
   m_ObjectHideFlags: 0
@@ -66844,6 +66834,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CapableSystem
   loader:
+    run_every_x_frames: 1
     tasks_per_run: 6
     load_tasks: []
     unload_tasks: []
@@ -66851,9 +66842,10 @@ MonoBehaviour:
     log_ask_extended: 0
     log_run: 1
     log_loading: 1
+    log_success: 1
     log_cancels: 1
     log_fails: 1
-    log_loading_extended: 0
+    log_loading_extended: 1
     log_visibility: 0
   log_templates_data_loading: 1
   log_world_data_loading: 1
@@ -66886,7 +66878,7 @@ MonoBehaviour:
   reparent_transform: 1
   sleeping_capable_parent: {fileID: 7088796}
   log_loading: 0
-  log_asking_capacities: 1
+  log_asking_subtasks: 1
   log_inventory_build: 0
   log_feet: 0
   log_finalizing: 1
@@ -70395,6 +70387,7 @@ MonoBehaviour:
   log_start_grabbing: 0
   log_loading: 0
   log_grab: 0
+  log_grab_extended: 0
   log_merge: 0
   log_stacks: 0
 --- !u!114 &340773770
@@ -73177,8 +73170,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: okey here is the final DDOS version of the firewall flooding attack.
     the flooding lasts as long as you want, if you have the required aura
-  _grabbed: 0
-  _placed: 0
+  grabbed: 0
 --- !u!50 &359051385
 Rigidbody2D:
   serializedVersion: 5
@@ -74025,8 +74017,7 @@ MonoBehaviour:
   Color: {r: 0.8980392, g: 0.28627452, b: 0.28627452, a: 1}
   MaxQty: 24
   ItemDescription: just an old apple/. awful taste/. smells bad/./l a solid 8/10!
-  _grabbed: 1
-  _placed: 0
+  grabbed: 0
   life_regen: 10
   portions: 1
 --- !u!1 &365836133
@@ -79771,8 +79762,7 @@ MonoBehaviour:
   ItemDescription: Specific bruteforce attack that tries most common password at
     start. Can run faster with the right dictionary .txt file. Works on both AES
     & RSA algorithms
-  _grabbed: 1
-  _placed: 0
+  grabbed: 0
 --- !u!1 &388288538
 GameObject:
   m_ObjectHideFlags: 0
@@ -85439,8 +85429,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: can dehash & decrypt any type of key. woosh. works on AES, RSA,
     MD5, even SHA-256, ready to run /hack into your mainframe be careful plz
-  _grabbed: 1
-  _placed: 0
+  grabbed: 0
 --- !u!1 &422319660
 GameObject:
   m_ObjectHideFlags: 0
@@ -85765,8 +85754,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: Inject data in the cpu, disturbing the normal behaviour of the
     target device
-  _grabbed: 0
-  _placed: 0
+  grabbed: 0
 --- !u!50 &423607328
 Rigidbody2D:
   serializedVersion: 5
@@ -86707,6 +86695,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CapacityEngine
   loader:
+    run_every_x_frames: 1
     tasks_per_run: 20
     load_tasks: []
     unload_tasks: []
@@ -86714,6 +86703,7 @@ MonoBehaviour:
     log_ask_extended: 0
     log_run: 1
     log_loading: 1
+    log_success: 1
     log_cancels: 1
     log_fails: 1
     log_loading_extended: 1
@@ -87631,8 +87621,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: nice floor pass that allows your best friendly marco the elevator
     to unlock the floor -1
-  _grabbed: 0
-  _placed: 0
+  grabbed: 0
 --- !u!50 &437886587
 Rigidbody2D:
   serializedVersion: 5
@@ -87885,8 +87874,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: Send a LOT of ICMP packets to a firewall, which makes it unstable
     for a short period. just enough time to shut it down :)
-  _grabbed: 0
-  _placed: 0
+  grabbed: 0
 --- !u!50 &440389609
 Rigidbody2D:
   serializedVersion: 5
@@ -95509,8 +95497,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: can dehash & decrypt any type of key. woosh. works on AES, RSA,
     MD5, even SHA-256, ready to run /hack into your mainframe be careful plz
-  _grabbed: 1
-  _placed: 0
+  grabbed: 0
 --- !u!1 &471748154
 GameObject:
   m_ObjectHideFlags: 0
@@ -99493,8 +99480,7 @@ MonoBehaviour:
   Color: {r: 0.8980392, g: 0.28627452, b: 0.28627452, a: 1}
   MaxQty: 24
   ItemDescription: just an old apple/. awful taste/. smells bad/./l a solid 8/10!
-  _grabbed: 1
-  _placed: 0
+  grabbed: 0
   life_regen: 10
   portions: 1
 --- !u!1 &489927953
@@ -100099,6 +100085,7 @@ MonoBehaviour:
   log_start_grabbing: 0
   log_loading: 0
   log_grab: 0
+  log_grab_extended: 0
   log_merge: 0
   log_stacks: 0
 --- !u!114 &495134082
@@ -101082,8 +101069,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: nice floor pass that allows your best friendly marco the elevator
     to unlock the floor -3
-  _grabbed: 1
-  _placed: 0
+  grabbed: 0
 --- !u!1 &506936375
 GameObject:
   m_ObjectHideFlags: 0
@@ -103174,8 +103160,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: nice floor pass that allows your best friendly marco the elevator
     to unlock the floor -2
-  _grabbed: 1
-  _placed: 0
+  grabbed: 0
 --- !u!1 &521214829
 GameObject:
   m_ObjectHideFlags: 0
@@ -105754,6 +105739,7 @@ MonoBehaviour:
   log_start_grabbing: 0
   log_loading: 0
   log_grab: 0
+  log_grab_extended: 0
   log_merge: 0
   log_stacks: 0
 --- !u!114 &529240479
@@ -117003,8 +116989,7 @@ MonoBehaviour:
   ItemDescription: 'Accelerates the targeted cpu until it reaches ULTRA HIGH temperature.
     Will burn it completely, causing high damage to its possessor. Careful : explosive.
     Very slow.'
-  _grabbed: 0
-  _placed: 0
+  grabbed: 0
 --- !u!50 &598037605
 Rigidbody2D:
   serializedVersion: 5
@@ -122927,6 +122912,7 @@ MonoBehaviour:
   log_start_grabbing: 0
   log_loading: 0
   log_grab: 0
+  log_grab_extended: 0
   log_merge: 0
   log_stacks: 0
 --- !u!114 &630150604
@@ -123065,8 +123051,7 @@ MonoBehaviour:
   Color: {r: 0.93333334, g: 0.89411765, b: 0.40784314, a: 1}
   MaxQty: 1
   ItemDescription: it's a RSA key. liberez mes RSA svp
-  _grabbed: 1
-  _placed: 0
+  grabbed: 0
 --- !u!1 &630678600
 GameObject:
   m_ObjectHideFlags: 0
@@ -123165,8 +123150,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: can dehash & decrypt any type of key. woosh. works on AES, RSA,
     MD5, even SHA-256, ready to run /hack into your mainframe be careful plz
-  _grabbed: 0
-  _placed: 0
+  grabbed: 0
 --- !u!50 &630678603
 Rigidbody2D:
   serializedVersion: 5
@@ -124572,6 +124556,7 @@ MonoBehaviour:
   log_start_grabbing: 0
   log_loading: 0
   log_grab: 0
+  log_grab_extended: 0
   log_merge: 0
   log_stacks: 0
 --- !u!114 &636525465
@@ -128068,8 +128053,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: same as the ICMP flooding but it send both ICMP & SYN packets
     for a drastically better result.
-  _grabbed: 0
-  _placed: 0
+  grabbed: 0
 --- !u!50 &652218448
 Rigidbody2D:
   serializedVersion: 5
@@ -137875,8 +137859,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: nice floor pass that allows your best friendly marco the elevator
     to unlock the floor -3
-  _grabbed: 1
-  _placed: 0
+  grabbed: 0
 --- !u!1 &722773246
 GameObject:
   m_ObjectHideFlags: 0
@@ -142712,8 +142695,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: Pushes the target cpu until it overheats and partially explodes.
     Deals damage if executed on a cyborg. Fast and cheap.
-  _grabbed: 0
-  _placed: 0
+  grabbed: 0
 --- !u!50 &753439794
 Rigidbody2D:
   serializedVersion: 5
@@ -143966,8 +143948,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: nice floor pass that allows your best friendly marco the elevator
     to unlock the floor -4
-  _grabbed: 0
-  _placed: 0
+  grabbed: 0
 --- !u!50 &760815780
 Rigidbody2D:
   serializedVersion: 5
@@ -151423,8 +151404,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: okey here is the final DDOS version of the firewall flooding attack.
     the flooding lasts as long as you want, if you have the required aura
-  _grabbed: 0
-  _placed: 0
+  grabbed: 0
 --- !u!50 &790732330
 Rigidbody2D:
   serializedVersion: 5
@@ -157286,6 +157266,7 @@ MonoBehaviour:
   log_start_grabbing: 0
   log_loading: 0
   log_grab: 0
+  log_grab_extended: 0
   log_merge: 0
   log_stacks: 0
 --- !u!114 &808519126
@@ -157405,8 +157386,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: Pushes the target cpu until it overheats and partially explodes.
     Deals damage if executed on a cyborg. Fast and cheap.
-  _grabbed: 0
-  _placed: 0
+  grabbed: 0
 --- !u!50 &808854285
 Rigidbody2D:
   serializedVersion: 5
@@ -158213,6 +158193,7 @@ MonoBehaviour:
   log_start_grabbing: 0
   log_loading: 0
   log_grab: 0
+  log_grab_extended: 0
   log_merge: 0
   log_stacks: 0
 --- !u!114 &813538167
@@ -159075,8 +159056,7 @@ MonoBehaviour:
   ItemDescription: 'Accelerates the targeted cpu until it reaches ULTRA HIGH temperature.
     Will burn it completely, causing high damage to its possessor. Careful : explosive.
     Very slow.'
-  _grabbed: 1
-  _placed: 0
+  grabbed: 0
 --- !u!1 &825208320
 GameObject:
   m_ObjectHideFlags: 0
@@ -161147,8 +161127,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: Send a LOT of ICMP packets to a firewall, which makes it unstable
     for a short period. just enough time to shut it down :)
-  _grabbed: 1
-  _placed: 0
+  grabbed: 0
 --- !u!1 &840380944
 GameObject:
   m_ObjectHideFlags: 0
@@ -162540,8 +162519,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: nice floor pass that allows your best friendly marco the elevator
     to unlock the floor -1
-  _grabbed: 1
-  _placed: 0
+  grabbed: 0
 --- !u!1 &849945734
 GameObject:
   m_ObjectHideFlags: 0
@@ -163453,8 +163431,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: nice floor pass that allows your best friendly marco the elevator
     to unlock the floor -1
-  _grabbed: 0
-  _placed: 0
+  grabbed: 0
 --- !u!50 &857987664
 Rigidbody2D:
   serializedVersion: 5
@@ -172012,6 +171989,7 @@ MonoBehaviour:
   log_start_grabbing: 0
   log_loading: 0
   log_grab: 0
+  log_grab_extended: 0
   log_merge: 0
   log_stacks: 0
 --- !u!114 &899934553
@@ -172469,8 +172447,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: Pushes the target cpu until it overheats and partially explodes.
     Deals damage if executed on a cyborg. Fast and cheap.
-  _grabbed: 1
-  _placed: 0
+  grabbed: 0
 --- !u!1 &903071070
 GameObject:
   m_ObjectHideFlags: 0
@@ -173146,8 +173123,7 @@ MonoBehaviour:
   Color: {r: 0.8980392, g: 0.28627452, b: 0.28627452, a: 1}
   MaxQty: 24
   ItemDescription: just an old apple/. awful taste/. smells bad/./l a solid 8/10!
-  _grabbed: 1
-  _placed: 0
+  grabbed: 0
   life_regen: 10
   portions: 1
 --- !u!1 &906188570
@@ -173361,8 +173337,7 @@ MonoBehaviour:
   Color: {r: 0.93333334, g: 0.89411765, b: 0.40784314, a: 1}
   MaxQty: 1
   ItemDescription: it's a RSA key. liberez mes RSA svp
-  _grabbed: 0
-  _placed: 0
+  grabbed: 0
 --- !u!50 &907460897
 Rigidbody2D:
   serializedVersion: 5
@@ -174433,8 +174408,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: nice floor pass that allows your best friendly marco the elevator
     to unlock the floor -3
-  _grabbed: 0
-  _placed: 0
+  grabbed: 0
 --- !u!50 &917720498
 Rigidbody2D:
   serializedVersion: 5
@@ -175756,8 +175730,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: nice floor pass that allows your best friendly marco the elevator
     to unlock the floor -2
-  _grabbed: 0
-  _placed: 0
+  grabbed: 0
 --- !u!50 &928272982
 Rigidbody2D:
   serializedVersion: 5
@@ -177719,8 +177692,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: same as the ICMP flooding but it send both ICMP & SYN packets
     for a drastically better result.
-  _grabbed: 1
-  _placed: 0
+  grabbed: 0
 --- !u!1 &946378793
 GameObject:
   m_ObjectHideFlags: 0
@@ -179712,8 +179684,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: nice floor pass that allows your best friendly marco the elevator
     to unlock the floor -4
-  _grabbed: 1
-  _placed: 0
+  grabbed: 0
 --- !u!1 &966891916
 GameObject:
   m_ObjectHideFlags: 0
@@ -181141,8 +181112,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: careful sharp !!/l useful for cuttin onions, tomatos/l, and even
     that police officer that thinks he's the sheriff
-  _grabbed: 1
-  _placed: 0
+  grabbed: 0
 --- !u!1 &980113237
 GameObject:
   m_ObjectHideFlags: 0
@@ -186011,8 +185981,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: Inject data in the cpu, disturbing the normal behaviour of the
     target device
-  _grabbed: 1
-  _placed: 0
+  grabbed: 0
 --- !u!1 &1010356776
 GameObject:
   m_ObjectHideFlags: 0
@@ -194635,8 +194604,7 @@ MonoBehaviour:
   Color: {r: 0.8980392, g: 0.28627452, b: 0.28627452, a: 1}
   MaxQty: 24
   ItemDescription: just an old apple/. awful taste/. smells bad/./l a solid 8/10!
-  _grabbed: 1
-  _placed: 0
+  grabbed: 0
   life_regen: 10
   portions: 1
 --- !u!1 &1054545912
@@ -196271,8 +196239,7 @@ MonoBehaviour:
   ItemDescription: 'Accelerates the targeted cpu until it reaches ULTRA HIGH temperature.
     Will burn it completely, causing high damage to its possessor. Careful : explosive.
     Very slow.'
-  _grabbed: 0
-  _placed: 0
+  grabbed: 0
 --- !u!50 &1064692468
 Rigidbody2D:
   serializedVersion: 5
@@ -196937,6 +196904,7 @@ MonoBehaviour:
   log_start_grabbing: 0
   log_loading: 0
   log_grab: 0
+  log_grab_extended: 0
   log_merge: 0
   log_stacks: 0
 --- !u!114 &1071152969
@@ -198730,8 +198698,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: Tries every possible password until it finds a match. Little slow
     sometimes when you are in a hurry. Useful for cracking AES keys
-  _grabbed: 1
-  _placed: 0
+  grabbed: 0
 --- !u!1 &1085944966
 GameObject:
   m_ObjectHideFlags: 0
@@ -201138,8 +201105,7 @@ MonoBehaviour:
   Color: {r: 0.93333334, g: 0.89411765, b: 0.40784314, a: 1}
   MaxQty: 1
   ItemDescription: wierd key pass did they pass away ?
-  _grabbed: 1
-  _placed: 0
+  grabbed: 0
 --- !u!1 &1094026063
 GameObject:
   m_ObjectHideFlags: 0
@@ -202544,8 +202510,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: it is an AES key, but i m nore sure about it so.... take it with
     a grain of salt. maybe it's EAS\.idk
-  _grabbed: 0
-  _placed: 0
+  grabbed: 0
 --- !u!50 &1105117965
 Rigidbody2D:
   serializedVersion: 5
@@ -207314,6 +207279,7 @@ MonoBehaviour:
   log_start_grabbing: 0
   log_loading: 0
   log_grab: 0
+  log_grab_extended: 0
   log_merge: 0
   log_stacks: 0
 --- !u!114 &1138039294
@@ -210098,8 +210064,7 @@ MonoBehaviour:
   ItemDescription: Specific bruteforce attack that tries most common password at
     start. Can run faster with the right dictionary .txt file. Works on both AES
     & RSA algorithms
-  _grabbed: 0
-  _placed: 0
+  grabbed: 0
 --- !u!50 &1150010521
 Rigidbody2D:
   serializedVersion: 5
@@ -210479,6 +210444,7 @@ MonoBehaviour:
   log_start_grabbing: 0
   log_loading: 0
   log_grab: 0
+  log_grab_extended: 0
   log_merge: 0
   log_stacks: 0
 --- !u!114 &1153623750
@@ -226283,8 +226249,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: Pushes the target cpu until it overheats and partially explodes.
     Deals damage if executed on a cyborg. Fast and cheap.
-  _grabbed: 1
-  _placed: 0
+  grabbed: 0
 --- !u!1 &1253042906
 GameObject:
   m_ObjectHideFlags: 0
@@ -227358,8 +227323,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: nice floor pass that allows your best friendly marco the elevator
     to unlock the floor -3
-  _grabbed: 0
-  _placed: 0
+  grabbed: 0
 --- !u!50 &1263535891
 Rigidbody2D:
   serializedVersion: 5
@@ -228333,8 +228297,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: okey here is the final DDOS version of the firewall flooding attack.
     the flooding lasts as long as you want, if you have the required aura
-  _grabbed: 1
-  _placed: 0
+  grabbed: 0
 --- !u!1 &1270338857
 GameObject:
   m_ObjectHideFlags: 0
@@ -228797,8 +228760,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: Inject data in the cpu, disturbing the normal behaviour of the
     target device
-  _grabbed: 1
-  _placed: 0
+  grabbed: 0
 --- !u!1 &1273232648
 GameObject:
   m_ObjectHideFlags: 0
@@ -229126,8 +229088,7 @@ MonoBehaviour:
   Color: {r: 0.93333334, g: 0.89411765, b: 0.40784314, a: 1}
   MaxQty: 1
   ItemDescription: wierd key pass did they pass away ?
-  _grabbed: 1
-  _placed: 0
+  grabbed: 0
 --- !u!1 &1274418083
 GameObject:
   m_ObjectHideFlags: 0
@@ -235267,8 +235228,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: Tries every possible password until it finds a match. Little slow
     sometimes when you are in a hurry. Useful for cracking AES keys
-  _grabbed: 0
-  _placed: 0
+  grabbed: 0
 --- !u!50 &1303495053
 Rigidbody2D:
   serializedVersion: 5
@@ -237919,8 +237879,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: Inject data in the cpu, disturbing the normal behaviour of the
     target device
-  _grabbed: 0
-  _placed: 0
+  grabbed: 0
 --- !u!50 &1320966236
 Rigidbody2D:
   serializedVersion: 5
@@ -240373,8 +240332,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: Pushes the target cpu until it overheats and partially explodes.
     Deals damage if executed on a cyborg. Fast and cheap.
-  _grabbed: 1
-  _placed: 0
+  grabbed: 0
 --- !u!1 &1336632153
 GameObject:
   m_ObjectHideFlags: 0
@@ -240472,8 +240430,7 @@ MonoBehaviour:
   Color: {r: 0.93333334, g: 0.89411765, b: 0.40784314, a: 1}
   MaxQty: 1
   ItemDescription: it's a RSA key. liberez mes RSA svp
-  _grabbed: 0
-  _placed: 0
+  grabbed: 0
 --- !u!50 &1336632156
 Rigidbody2D:
   serializedVersion: 5
@@ -243429,6 +243386,7 @@ MonoBehaviour:
   log_start_grabbing: 0
   log_loading: 0
   log_grab: 0
+  log_grab_extended: 0
   log_merge: 0
   log_stacks: 0
 --- !u!114 &1351635686
@@ -243924,8 +243882,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: okey here is the final DDOS version of the firewall flooding attack.
     the flooding lasts as long as you want, if you have the required aura
-  _grabbed: 1
-  _placed: 0
+  grabbed: 0
 --- !u!1 &1355839369
 GameObject:
   m_ObjectHideFlags: 0
@@ -245797,8 +245754,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: brand new shoes, useful for running very very very fast i mean
     look at me i'm so fast omg
-  _grabbed: 1
-  _placed: 0
+  grabbed: 0
 --- !u!1 &1367640135
 GameObject:
   m_ObjectHideFlags: 0
@@ -247718,8 +247674,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: nice floor pass that allows your best friendly marco the elevator
     to unlock the floor -4
-  _grabbed: 1
-  _placed: 0
+  grabbed: 0
 --- !u!1 &1379064519
 GameObject:
   m_ObjectHideFlags: 0
@@ -253944,8 +253899,7 @@ MonoBehaviour:
   Color: {r: 0.93333334, g: 0.89411765, b: 0.40784314, a: 1}
   MaxQty: 1
   ItemDescription: it's a RSA key. liberez mes RSA svp
-  _grabbed: 1
-  _placed: 0
+  grabbed: 0
 --- !u!1 &1395740677
 GameObject:
   m_ObjectHideFlags: 0
@@ -261455,8 +261409,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: Tries every possible password until it finds a match. Little slow
     sometimes when you are in a hurry. Useful for cracking AES keys
-  _grabbed: 1
-  _placed: 0
+  grabbed: 0
 --- !u!1 &1432707893
 GameObject:
   m_ObjectHideFlags: 0
@@ -263345,6 +263298,7 @@ MonoBehaviour:
   log_start_grabbing: 0
   log_loading: 0
   log_grab: 0
+  log_grab_extended: 0
   log_merge: 0
   log_stacks: 0
 --- !u!114 &1436757318
@@ -264622,8 +264576,7 @@ MonoBehaviour:
   Color: {r: 0.78446376, g: 0.64106447, b: 0.9245283, a: 1}
   MaxQty: 1
   ItemDescription: omg this is it. the surface pass. the entry key in upcity
-  _grabbed: 0
-  _placed: 0
+  grabbed: 0
 --- !u!50 &1441348233
 Rigidbody2D:
   serializedVersion: 5
@@ -268049,8 +268002,7 @@ MonoBehaviour:
   Color: {r: 0.78446376, g: 0.64106447, b: 0.9245283, a: 1}
   MaxQty: 1
   ItemDescription: omg this is it. the surface pass. the entry key in upcity
-  _grabbed: 1
-  _placed: 0
+  grabbed: 0
 --- !u!1 &1455605643
 GameObject:
   m_ObjectHideFlags: 0
@@ -270665,8 +270617,7 @@ MonoBehaviour:
   Color: {r: 0.9254902, g: 0.9019608, b: 0.6784314, a: 1}
   MaxQty: 6
   ItemDescription: best pastas in town.
-  _grabbed: 1
-  _placed: 0
+  grabbed: 0
 --- !u!1 &1472296182
 GameObject:
   m_ObjectHideFlags: 0
@@ -278046,8 +277997,7 @@ MonoBehaviour:
   ItemDescription: 'Accelerates the targeted cpu until it reaches ULTRA HIGH temperature.
     Will burn it completely, causing high damage to its possessor. Careful : explosive.
     Very slow.'
-  _grabbed: 1
-  _placed: 0
+  grabbed: 0
 --- !u!1 &1511260498
 GameObject:
   m_ObjectHideFlags: 0
@@ -281456,6 +281406,7 @@ MonoBehaviour:
   log_start_grabbing: 0
   log_loading: 0
   log_grab: 0
+  log_grab_extended: 0
   log_merge: 0
   log_stacks: 0
 --- !u!114 &1536293021
@@ -284077,8 +284028,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: nice floor pass that allows your best friendly marco the elevator
     to unlock the floor -2
-  _grabbed: 1
-  _placed: 0
+  grabbed: 0
 --- !u!1 &1553405623
 GameObject:
   m_ObjectHideFlags: 0
@@ -286223,8 +286173,7 @@ MonoBehaviour:
   ItemDescription: Specific bruteforce attack that tries most common password at
     start. Can run faster with the right dictionary .txt file. Works on both AES
     & RSA algorithms
-  _grabbed: 0
-  _placed: 0
+  grabbed: 0
 --- !u!50 &1562817282
 Rigidbody2D:
   serializedVersion: 5
@@ -291524,8 +291473,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: Send a LOT of ICMP packets to a firewall, which makes it unstable
     for a short period. just enough time to shut it down :)
-  _grabbed: 0
-  _placed: 0
+  grabbed: 0
 --- !u!50 &1592559677
 Rigidbody2D:
   serializedVersion: 5
@@ -295642,8 +295590,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: Inject data in the cpu, disturbing the normal behaviour of the
     target device
-  _grabbed: 1
-  _placed: 0
+  grabbed: 0
 --- !u!1 &1626083626
 GameObject:
   m_ObjectHideFlags: 0
@@ -297605,8 +297552,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: it is an AES key, but i m nore sure about it so.... take it with
     a grain of salt. maybe it's EAS\.idk
-  _grabbed: 1
-  _placed: 0
+  grabbed: 0
 --- !u!1 &1638953414
 GameObject:
   m_ObjectHideFlags: 0
@@ -297973,8 +297919,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: Tries every possible password until it finds a match. Little slow
     sometimes when you are in a hurry. Useful for cracking AES keys
-  _grabbed: 0
-  _placed: 0
+  grabbed: 0
 --- !u!50 &1644276663
 Rigidbody2D:
   serializedVersion: 5
@@ -303135,6 +303080,7 @@ MonoBehaviour:
   log_start_grabbing: 0
   log_loading: 0
   log_grab: 0
+  log_grab_extended: 0
   log_merge: 0
   log_stacks: 0
 --- !u!114 &1658844159
@@ -319748,8 +319694,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: Send a LOT of ICMP packets to a firewall, which makes it unstable
     for a short period. just enough time to shut it down :)
-  _grabbed: 1
-  _placed: 0
+  grabbed: 0
 --- !u!1 &1669692166
 GameObject:
   m_ObjectHideFlags: 0
@@ -320296,8 +320241,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: can dehash & decrypt any type of key. woosh. works on AES, RSA,
     MD5, even SHA-256, ready to run /hack into your mainframe be careful plz
-  _grabbed: 1
-  _placed: 0
+  grabbed: 0
 --- !u!1 &1674152346
 GameObject:
   m_ObjectHideFlags: 0
@@ -320795,8 +320739,7 @@ MonoBehaviour:
   Color: {r: 0.8, g: 0.7607843, b: 0.7607843, a: 1}
   MaxQty: 9
   ItemDescription: just some bone./. nothing special here.
-  _grabbed: 1
-  _placed: 0
+  grabbed: 0
 --- !u!1 &1678691818
 GameObject:
   m_ObjectHideFlags: 0
@@ -323954,6 +323897,7 @@ MonoBehaviour:
   log_start_grabbing: 0
   log_loading: 0
   log_grab: 0
+  log_grab_extended: 0
   log_merge: 0
   log_stacks: 0
 --- !u!114 &1694206039
@@ -326174,6 +326118,7 @@ MonoBehaviour:
   log_start_grabbing: 0
   log_loading: 0
   log_grab: 0
+  log_grab_extended: 0
   log_merge: 0
   log_stacks: 0
 --- !u!114 &1715442826
@@ -326454,8 +326399,7 @@ MonoBehaviour:
   Color: {r: 0.78446376, g: 0.64106447, b: 0.9245283, a: 1}
   MaxQty: 1
   ItemDescription: omg this is it. the surface pass. the entry key in upcity
-  _grabbed: 1
-  _placed: 0
+  grabbed: 0
 --- !u!1 &1717961633
 GameObject:
   m_ObjectHideFlags: 0
@@ -328000,6 +327944,7 @@ MonoBehaviour:
   log_start_grabbing: 0
   log_loading: 0
   log_grab: 0
+  log_grab_extended: 0
   log_merge: 0
   log_stacks: 0
 --- !u!114 &1728642548
@@ -330107,8 +330052,7 @@ MonoBehaviour:
   Color: {r: 0.8980392, g: 0.28627452, b: 0.28627452, a: 1}
   MaxQty: 24
   ItemDescription: just an old apple/. awful taste/. smells bad/./l a solid 8/10!
-  _grabbed: 1
-  _placed: 0
+  grabbed: 0
   life_regen: 10
   portions: 1
 --- !u!1 &1738087575
@@ -332301,8 +332245,7 @@ MonoBehaviour:
   Color: {r: 0.93333334, g: 0.89411765, b: 0.40784314, a: 1}
   MaxQty: 1
   ItemDescription: wierd key pass did they pass away ?
-  _grabbed: 1
-  _placed: 0
+  grabbed: 0
 --- !u!1 &1751226646
 GameObject:
   m_ObjectHideFlags: 0
@@ -336647,8 +336590,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: it is an AES key, but i m nore sure about it so.... take it with
     a grain of salt. maybe it's EAS\.idk
-  _grabbed: 1
-  _placed: 0
+  grabbed: 0
 --- !u!1 &1779976304
 GameObject:
   m_ObjectHideFlags: 0
@@ -338392,8 +338334,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: nice floor pass that allows your best friendly marco the elevator
     to unlock the floor -2
-  _grabbed: 1
-  _placed: 0
+  grabbed: 0
 --- !u!1 &1789410011
 GameObject:
   m_ObjectHideFlags: 0
@@ -338605,8 +338546,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: okey here is the final DDOS version of the firewall flooding attack.
     the flooding lasts as long as you want, if you have the required aura
-  _grabbed: 1
-  _placed: 0
+  grabbed: 0
 --- !u!1 &1792538824
 GameObject:
   m_ObjectHideFlags: 0
@@ -353187,8 +353127,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: nice floor pass that allows your best friendly marco the elevator
     to unlock the floor -2
-  _grabbed: 0
-  _placed: 0
+  grabbed: 0
 --- !u!50 &1844816866
 Rigidbody2D:
   serializedVersion: 5
@@ -355583,8 +355522,7 @@ MonoBehaviour:
   Color: {r: 0.93333334, g: 0.89411765, b: 0.40784314, a: 1}
   MaxQty: 1
   ItemDescription: wierd key pass did they pass away ?
-  _grabbed: 0
-  _placed: 0
+  grabbed: 0
 --- !u!50 &1868436107
 Rigidbody2D:
   serializedVersion: 5
@@ -361812,8 +361750,7 @@ MonoBehaviour:
   ItemDescription: Specific bruteforce attack that tries most common password at
     start. Can run faster with the right dictionary .txt file. Works on both AES
     & RSA algorithms
-  _grabbed: 1
-  _placed: 0
+  grabbed: 0
 --- !u!1 &1916040935
 GameObject:
   m_ObjectHideFlags: 0
@@ -371583,6 +371520,7 @@ MonoBehaviour:
   log_start_grabbing: 0
   log_loading: 0
   log_grab: 0
+  log_grab_extended: 0
   log_merge: 0
   log_stacks: 0
 --- !u!114 &1948977611
@@ -374087,8 +374025,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: can dehash & decrypt any type of key. woosh. works on AES, RSA,
     MD5, even SHA-256, ready to run /hack into your mainframe be careful plz
-  _grabbed: 0
-  _placed: 0
+  grabbed: 0
 --- !u!50 &1966826122
 Rigidbody2D:
   serializedVersion: 5
@@ -379126,6 +379063,7 @@ MonoBehaviour:
   log_start_grabbing: 0
   log_loading: 0
   log_grab: 0
+  log_grab_extended: 0
   log_merge: 0
   log_stacks: 0
 --- !u!114 &1988545506
@@ -383628,6 +383566,7 @@ MonoBehaviour:
   log_start_grabbing: 0
   log_loading: 0
   log_grab: 0
+  log_grab_extended: 0
   log_merge: 0
   log_stacks: 0
 --- !u!114 &2004519393
@@ -389313,6 +389252,7 @@ MonoBehaviour:
   log_start_grabbing: 0
   log_loading: 0
   log_grab: 0
+  log_grab_extended: 0
   log_merge: 0
   log_stacks: 0
 --- !u!114 &2030031109
@@ -390291,8 +390231,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: same as the ICMP flooding but it send both ICMP & SYN packets
     for a drastically better result.
-  _grabbed: 0
-  _placed: 0
+  grabbed: 0
 --- !u!50 &2032620280
 Rigidbody2D:
   serializedVersion: 5
@@ -392334,8 +392273,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: nice floor pass that allows your best friendly marco the elevator
     to unlock the floor -1
-  _grabbed: 1
-  _placed: 0
+  grabbed: 0
 --- !u!1 &2049042085
 GameObject:
   m_ObjectHideFlags: 0
@@ -419290,8 +419228,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: careful sharp !!/l useful for cuttin onions, tomatos/l, and even
     that police officer that thinks he's the sheriff
-  _grabbed: 1
-  _placed: 0
+  grabbed: 0
 --- !u!1 &2136354558
 GameObject:
   m_ObjectHideFlags: 0
@@ -420614,8 +420551,7 @@ MonoBehaviour:
   Color: {r: 0.93333334, g: 0.89411765, b: 0.40784314, a: 1}
   MaxQty: 1
   ItemDescription: it's a RSA key. liberez mes RSA svp
-  _grabbed: 1
-  _placed: 0
+  grabbed: 0
 --- !u!1 &2143741859
 GameObject:
   m_ObjectHideFlags: 0
@@ -421001,6 +420937,7 @@ MonoBehaviour:
   log_start_grabbing: 0
   log_loading: 0
   log_grab: 0
+  log_grab_extended: 0
   log_merge: 0
   log_stacks: 0
 --- !u!114 &2147270499
@@ -423375,8 +423312,7 @@ MonoBehaviour:
   Color: {r: 0.93333334, g: 0.89411765, b: 0.40784314, a: 1}
   MaxQty: 1
   ItemDescription: wierd key pass did they pass away ?
-  _grabbed: 0
-  _placed: 0
+  grabbed: 0
 --- !u!114 &381829076458182618
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -429148,8 +429084,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: careful sharp !!/l useful for cuttin onions, tomatos/l, and even
     that police officer that thinks he's the sheriff
-  _grabbed: 0
-  _placed: 0
+  grabbed: 0
 --- !u!4 &1327164744429725748
 Transform:
   m_ObjectHideFlags: 0
@@ -430148,8 +430083,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: nice floor pass that allows your best friendly marco the elevator
     to unlock the floor -2
-  _grabbed: 0
-  _placed: 0
+  grabbed: 0
 --- !u!222 &1501179612478435268
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -430237,8 +430171,7 @@ MonoBehaviour:
   Color: {r: 0.93333334, g: 0.89411765, b: 0.40784314, a: 1}
   MaxQty: 1
   ItemDescription: it's a RSA key. liberez mes RSA svp
-  _grabbed: 0
-  _placed: 0
+  grabbed: 0
 --- !u!1 &1509669191115025711
 GameObject:
   m_ObjectHideFlags: 0
@@ -432720,8 +432653,7 @@ MonoBehaviour:
   Color: {r: 0.8980392, g: 0.28627452, b: 0.28627452, a: 1}
   MaxQty: 24
   ItemDescription: just an old apple/. awful taste/. smells bad/./l a solid 8/10!
-  _grabbed: 0
-  _placed: 0
+  grabbed: 0
   life_regen: 10
   portions: 1
 --- !u!224 &1964440143411938811
@@ -435555,8 +435487,7 @@ MonoBehaviour:
   Color: {r: 0.8980392, g: 0.28627452, b: 0.28627452, a: 1}
   MaxQty: 24
   ItemDescription: just an old apple/. awful taste/. smells bad/./l a solid 8/10!
-  _grabbed: 0
-  _placed: 0
+  grabbed: 0
   life_regen: 10
   portions: 1
 --- !u!224 &2441689269050122359
@@ -435723,8 +435654,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: Send a LOT of ICMP packets to a firewall, which makes it unstable
     for a short period. just enough time to shut it down :)
-  _grabbed: 0
-  _placed: 0
+  grabbed: 0
 --- !u!114 &2460753355414267034
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -436251,8 +436181,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: Pushes the target cpu until it overheats and partially explodes.
     Deals damage if executed on a cyborg. Fast and cheap.
-  _grabbed: 0
-  _placed: 0
+  grabbed: 0
 --- !u!222 &2528942285219351380
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -438051,8 +437980,7 @@ MonoBehaviour:
   Color: {r: 0.8, g: 0.7607843, b: 0.7607843, a: 1}
   MaxQty: 9
   ItemDescription: just some bone./. nothing special here.
-  _grabbed: 0
-  _placed: 0
+  grabbed: 0
 --- !u!224 &2751001166741821397
 RectTransform:
   m_ObjectHideFlags: 0
@@ -440577,8 +440505,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: nice floor pass that allows your best friendly marco the elevator
     to unlock the floor -4
-  _grabbed: 0
-  _placed: 0
+  grabbed: 0
 --- !u!4 &3245604323651997004
 Transform:
   m_ObjectHideFlags: 0
@@ -441765,8 +441692,7 @@ MonoBehaviour:
   Color: {r: 0.78446376, g: 0.64106447, b: 0.9245283, a: 1}
   MaxQty: 1
   ItemDescription: omg this is it. the surface pass. the entry key in upcity
-  _grabbed: 0
-  _placed: 0
+  grabbed: 0
 --- !u!222 &3553407044572012729
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -443488,8 +443414,7 @@ MonoBehaviour:
   Color: {r: 0.8980392, g: 0.28627452, b: 0.28627452, a: 1}
   MaxQty: 24
   ItemDescription: just an old apple/. awful taste/. smells bad/./l a solid 8/10!
-  _grabbed: 0
-  _placed: 0
+  grabbed: 0
   life_regen: 10
   portions: 1
 --- !u!222 &3909191898692331438
@@ -447473,6 +447398,7 @@ MonoBehaviour:
   log_start_grabbing: 0
   log_loading: 0
   log_grab: 0
+  log_grab_extended: 0
   log_merge: 0
   log_stacks: 0
 --- !u!1 &4572852082628678441
@@ -448002,8 +447928,7 @@ MonoBehaviour:
   ItemDescription: Specific bruteforce attack that tries most common password at
     start. Can run faster with the right dictionary .txt file. Works on both AES
     & RSA algorithms
-  _grabbed: 0
-  _placed: 0
+  grabbed: 0
 --- !u!58 &4695573016607832175
 CircleCollider2D:
   m_ObjectHideFlags: 0
@@ -448557,8 +448482,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: Inject data in the cpu, disturbing the normal behaviour of the
     target device
-  _grabbed: 0
-  _placed: 0
+  grabbed: 0
 --- !u!114 &4782809996825488456
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -449882,8 +449806,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: brand new shoes, useful for running very very very fast i mean
     look at me i'm so fast omg
-  _grabbed: 0
-  _placed: 0
+  grabbed: 0
 --- !u!1 &5055654272184545314
 GameObject:
   m_ObjectHideFlags: 0
@@ -450009,6 +449932,7 @@ MonoBehaviour:
   log_start_grabbing: 0
   log_loading: 0
   log_grab: 0
+  log_grab_extended: 0
   log_merge: 0
   log_stacks: 0
 --- !u!114 &5073070933710155011
@@ -451123,8 +451047,7 @@ MonoBehaviour:
   Color: {r: 0.8980392, g: 0.28627452, b: 0.28627452, a: 1}
   MaxQty: 24
   ItemDescription: just an old apple/. awful taste/. smells bad/./l a solid 8/10!
-  _grabbed: 0
-  _placed: 0
+  grabbed: 0
   life_regen: 10
   portions: 1
 --- !u!224 &5202088766236295936
@@ -455460,8 +455383,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: same as the ICMP flooding but it send both ICMP & SYN packets
     for a drastically better result.
-  _grabbed: 0
-  _placed: 0
+  grabbed: 0
 --- !u!1 &5996911250405602840
 GameObject:
   m_ObjectHideFlags: 0
@@ -462659,8 +462581,7 @@ MonoBehaviour:
   Color: {r: 0.8980392, g: 0.28627452, b: 0.28627452, a: 1}
   MaxQty: 24
   ItemDescription: just an old apple/. awful taste/. smells bad/./l a solid 8/10!
-  _grabbed: 0
-  _placed: 0
+  grabbed: 0
   life_regen: 10
   portions: 1
 --- !u!1 &7059923338544651111
@@ -463552,8 +463473,7 @@ MonoBehaviour:
   ItemDescription: 'Accelerates the targeted cpu until it reaches ULTRA HIGH temperature.
     Will burn it completely, causing high damage to its possessor. Careful : explosive.
     Very slow.'
-  _grabbed: 0
-  _placed: 0
+  grabbed: 0
 --- !u!1 &7158010918681593930
 GameObject:
   m_ObjectHideFlags: 0
@@ -465507,8 +465427,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: Tries every possible password until it finds a match. Little slow
     sometimes when you are in a hurry. Useful for cracking AES keys
-  _grabbed: 0
-  _placed: 0
+  grabbed: 0
 --- !u!4 &7519461572770967073
 Transform:
   m_ObjectHideFlags: 0
@@ -468875,8 +468794,7 @@ MonoBehaviour:
   Color: {r: 0.9254902, g: 0.9019608, b: 0.6784314, a: 1}
   MaxQty: 6
   ItemDescription: best pastas in town.
-  _grabbed: 0
-  _placed: 0
+  grabbed: 0
 --- !u!224 &8107450069164911966
 RectTransform:
   m_ObjectHideFlags: 0
@@ -471323,8 +471241,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: nice floor pass that allows your best friendly marco the elevator
     to unlock the floor -1
-  _grabbed: 0
-  _placed: 0
+  grabbed: 0
 --- !u!1 &8647993387155113836
 GameObject:
   m_ObjectHideFlags: 0
@@ -471727,8 +471644,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: nice floor pass that allows your best friendly marco the elevator
     to unlock the floor -3
-  _grabbed: 0
-  _placed: 0
+  grabbed: 0
 --- !u!1 &8714170868304203032
 GameObject:
   m_ObjectHideFlags: 0
@@ -471809,8 +471725,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: can dehash & decrypt any type of key. woosh. works on AES, RSA,
     MD5, even SHA-256, ready to run /hack into your mainframe be careful plz
-  _grabbed: 0
-  _placed: 0
+  grabbed: 0
 --- !u!1 &8722245284474699738
 GameObject:
   m_ObjectHideFlags: 0
@@ -473206,8 +473121,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: it is an AES key, but i m nore sure about it so.... take it with
     a grain of salt. maybe it's EAS\.idk
-  _grabbed: 0
-  _placed: 0
+  grabbed: 0
 --- !u!222 &8913390697910201965
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -474421,8 +474335,7 @@ MonoBehaviour:
   MaxQty: 1
   ItemDescription: okey here is the final DDOS version of the firewall flooding attack.
     the flooding lasts as long as you want, if you have the required aura
-  _grabbed: 0
-  _placed: 0
+  grabbed: 0
 --- !u!1 &9106531712825506265
 GameObject:
   m_ObjectHideFlags: 0

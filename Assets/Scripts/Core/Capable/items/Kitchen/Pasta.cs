@@ -22,7 +22,7 @@ public class Pasta : Item
         if (!TryGetCapacity(out HoverCapacity hc)) { Debug.LogError($"(Pasta) {ID} has no hover !!!"); return; }
         hc.HoverCollider.name = "pasta_collider";
 
-        this._grabbed = false;
+        this.grabbed = false;
     }
 
     private void outro_cutscene()

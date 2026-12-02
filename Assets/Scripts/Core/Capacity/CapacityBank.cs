@@ -101,28 +101,23 @@ public class CapacityBank : MonoBehaviour
         Capacity capacity = extractFromPool(data.kind);
 
         // we successfully extracted from the pooled ones !
-        if (capacity != null)
+        if (capacity == null)
         {
-            // we load its data
-            capacity.LoadData(data , capable_data);
-            capacity.gameObject.SetActive(true);
-            loaded_capacities.Add(data.id, capacity);
-            return capacity;
-        }
+            // if we have no pooled capacity we need to instantiate one
 
-        // if we have no pooled capacity we need to instantiate one
-
-        // we check if we have a corresponding prefab
-        Type capa_type = Type.GetType(data.kind);
-        if (!capacities_prefabs.ContainsKey(capa_type))
-        {
-            Debug.LogError("(CapacityBank) No prefab found for capacity kind: " + data.kind); // ! don't hide this log behind something it is IMPORTANT
-            capacity = try_to_add_empty_capacity(capa_type);
+            // we check if we have a corresponding prefab
+            Type capa_type = Type.GetType(data.kind);
+            if (!capacities_prefabs.ContainsKey(capa_type))
+            {
+                Debug.LogError("(CapacityBank) No prefab found for capacity kind: " + data.kind); // ! don't hide this log behind something it is IMPORTANT
+                capacity = try_to_add_empty_capacity(capa_type);
+            }
+            else { capacity = Instantiate(capacities_prefabs[capa_type]).GetComponent<Capacity>(); }
         }
-        else { capacity = Instantiate(capacities_prefabs[capa_type]).GetComponent<Capacity>(); }
 
         // then we can load the data
         capacity.LoadData(data , capable_data );
+        capacity.gameObject.SetActive(true);
         loaded_capacities.Add(data.id, capacity);
         return capacity;
     }
@@ -220,4 +215,5 @@ public class CapacityBank : MonoBehaviour
         return null;
     }
     public List<Capacity> GetAllLoadedCapacities() { return loaded_capacities.Values.ToList(); }
+    public List<string> GetAllLoadedCapacitiesIDs() { return loaded_capacities.Keys.ToList(); }
 }

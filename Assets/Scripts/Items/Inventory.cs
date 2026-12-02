@@ -452,10 +452,11 @@ public class Inventory : MonoBehaviour, ItemStorer
 
 
     // LOADING / UNLOADING INVENTORY DATA
-    public void LoadInventoryData(InventoryData data)
+    public List<Loader.LoadTask> LoadInventoryAsync(InventoryData data)
     {
         // check if we have data
-        if (data == null /* || data.item_pools_data == null */) { return; }
+        if (data == null /* || data.item_pools_data == null */) { return null; }
+        List<Loader.LoadTask> subtasks = new List<Loader.LoadTask>();
 
         // we set basic inventory data
         this.ItemType = data.item_type;
@@ -482,7 +483,7 @@ public class Inventory : MonoBehaviour, ItemStorer
 
             // assign callbacks before loading pool data, so the LoadPoolData method fires the callbacks
             set_callbacks(pools_to_fill[i]);
-            pools_to_fill[i].LoadPoolData(data.item_pools_data[i]);
+            subtasks.AddRange(pools_to_fill[i].LoadItemPoolAsync(data.item_pools_data[i]));
             if (pools_to_fill[i].gameObject != this.gameObject)
             {
                 pools_to_fill[i].name = pools_to_fill[i].PoolID; // we rename the pool so we can find it more easily in the hierarchy
@@ -494,6 +495,7 @@ public class Inventory : MonoBehaviour, ItemStorer
             // we attach the pool
             pools_to_fill[i].AttachToInventory(this);
         }
+        return subtasks;
     }
     private void set_callbacks(ItemPool pool)
     {
@@ -504,15 +506,17 @@ public class Inventory : MonoBehaviour, ItemStorer
         // no need to remember the callbacks and destroy them in unload because
         // the callbacks are cleared inside ItemPool.UnloadPoolData()
     }
-    public void UnloadInventoryData()
+    public List<Loader.LoadTask> UnloadInventoryAsync()
     {
+        List<Loader.LoadTask> subtasks = new List<Loader.LoadTask>();
         for (int i = 0; i < pools.Count; i++)
         {
-            pools[i].UnloadPoolData(); // we unload the pool
+            subtasks.AddRange(pools[i].UnloadPoolDataAsync());
         }
 
         // finally we remove the pools
         pools.Clear();
+        return subtasks;
     }
     public void SaveDynamicInventoryData()
     {

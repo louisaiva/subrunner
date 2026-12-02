@@ -6,6 +6,10 @@ using System.IO;
 using System.Threading.Tasks;
 using UnityEngine;
 
+#if UNITY_EDITOR
+using UnityEditor;
+#endif
+
 public class CapacityEngine : BSOD_System<CapacityEngine>
 {
 
@@ -360,8 +364,17 @@ public class CapacityEngine : BSOD_System<CapacityEngine>
 
 
     // LOAD CAPACITIES
+    [Obsolete("Use Async method instead, or write a CapacityLoader.LoadCapacityImmediately() method instead")]
     public List<Capacity> LoadCapacities(List<string> capacities_ids, Capable capable)
     {
+        List<Capacity> capas = new List<Capacity>();
+        foreach (string id in capacities_ids)
+        {
+            capas.Add(loader.LoadCapacityImmediately(id, capable));
+        }
+        return capas;
+    }
+    /* {
         List<Capacity> capacities = new List<Capacity>();
         for (int i = 0; i < capacities_ids.Count; i++)
         {
@@ -403,13 +416,17 @@ public class CapacityEngine : BSOD_System<CapacityEngine>
         loader.loaded_capacities_data.Add(data.id, data);
         if (log_loading) { Debug.Log("(CapacityEngine) Loaded " + data.id + " immediately"); }
         return capacity;
-    }
+    } */
     public List<CapacityLoadTask> LoadCapacitiesAsync(List<string> ids) => loader.AskLoadCapacities(ids);
 
 
     // UNLOAD CAPACITIES
+    [Obsolete("Use Async method instead, or write a CapacityLoader.UnloadCapacityImmediately() method instead")]
     public void UnloadCapacities(List<string> capacities_ids, Capable capable)
     {
+        foreach (string id in capacities_ids) { loader.UnloadCapacityImmediately(id, capable); }
+    }
+    /* {
         for (int i = 0; i < capacities_ids.Count; i++)
         {
             string id = capacities_ids[i];
@@ -434,16 +451,14 @@ public class CapacityEngine : BSOD_System<CapacityEngine>
         loader.loaded_capacities_data.Remove(id);
         if (log_loading) { Debug.Log("(CapacityEngine) Unloaded " + id + " immediately"); }
         return capacity;
-    }
+    } */
     public List<CapacityUnloadTask> UnloadCapacitiesAsync(List<string> ids) => loader.AskUnloadCapacities(ids);
     public void UnregisterCapacities(List<string> capacities_ids, Capable capable)
     {
         List<Capacity> capas = CapacityBank.Instance.GetLoadedCapacities(capacities_ids);
-        for (int i = 0; i < capas.Count; i++)
-        {
-            capable.UnregisterCapacity(capas[i]);
-        }
+        capable.UnregisterCapacities(capas);
     }
+
 
     // SAVE LOADED CAPACITIES DYNAMIC DATA
     public void SaveLoadedCapacitiesDynamicData()
@@ -463,16 +478,7 @@ public class CapacityEngine : BSOD_System<CapacityEngine>
     /// UPDATE & LOADER RUN TASK
     //
     ///
-    private int frames_since_last_load = 0;
-    private int frames_between_loads = 1;
-    private void Update()
-    {
-        // run loader tasks
-        frames_since_last_load++;
-        if (frames_since_last_load < frames_between_loads) { return; }
-        frames_since_last_load = 0;
-        loader.RunTask();
-    }
+    private void Update() => loader.Update();
 
 
 
@@ -570,6 +576,14 @@ public class CapacityEngine : BSOD_System<CapacityEngine>
         if (!templates_capacities_data.TryGetValue(id, out CapacityData data)) { return null; }
         return data;
     }
+    public Type GetCapacityType(string id)
+    {
+        if (templates_capacities_data.TryGetValue(id.GetPrefix(), out CapacityData data)) { return Type.GetType(data.kind); }
+        data = GetCapacityDataFromID(id);
+        if (data == null) { return null; }
+        Type type = Type.GetType(data.kind);
+        return type;
+    }
     public List<T> GetCapacitiesDataOfKind<T>() where T : CapacityData
     {
         // todo : cache this maybe ?
@@ -596,4 +610,46 @@ public class CapacityEngine : BSOD_System<CapacityEngine>
         }
         return null;
     }
+
+
+#if UNITY_EDITOR
+    [CustomEditor(typeof(CapacityEngine))]
+    public class CapacityEngineEditor : Editor
+    {
+        public override void OnInspectorGUI()
+        {
+            CapacityEngine engine = (CapacityEngine)target;
+
+            if (GUILayout.Button("Verify Loaded IDs integrity"))
+            {
+                engine.DebugLoadedIDsIntegrity();
+            }
+            DrawDefaultInspector();
+        }
+    }
+
+    private void DebugLoadedIDsIntegrity()
+    {
+        if (CapacityBank.Instance == null || loader == null)
+        {
+            Debug.LogWarning("(CapacityEngine) Could not verify integrity, bank or loader is not loaded. Retry at runtime");
+            return;
+        }
+        // we check that our Loader & Bank has the exact same loaded_capacities key ids
+        string debug = "";
+        List<string> bank_ids = new List<string>(CapacityBank.Instance.GetAllLoadedCapacitiesIDs());
+        List<string> loader_ids = new List<string>(loader.LoadedIDs);
+        for (int i=bank_ids.Count-1;i>=0;i--)
+        {
+            if (!loader_ids.Contains(bank_ids[i])) { continue; }
+            loader_ids.Remove(bank_ids[i]);
+            bank_ids.RemoveAt(i);
+        }
+        int total_diff = bank_ids.Count + loader_ids.Count;
+        debug += $"(CapacityEngine) Verifying loaded IDs integrity : {total_diff} problems".AddColor(total_diff > 0 ? Color.red : Color.green);
+        foreach (string id in bank_ids) { debug += "\n - BANK HAS : " + id; }
+        foreach (string id in loader_ids) { debug += "\n - LOADER HAS : " + id; }
+        Debug.Log(debug);
+    }
+#endif
 }

@@ -45,6 +45,7 @@ public class ItemPool : MonoBehaviour, ItemStorer
     [SerializeField] protected bool log_start_grabbing = false;
     [SerializeField] protected bool log_loading = false;
     [SerializeField] protected bool log_grab = false;
+    [SerializeField] protected bool log_grab_extended = false;
     [SerializeField] protected bool log_merge = false;
     [SerializeField] protected bool log_stacks = false;
 
@@ -55,36 +56,6 @@ public class ItemPool : MonoBehaviour, ItemStorer
     {
         this.Inventory = inventory;
     }
-    /* private void Start()
-    {
-        // if we are an insider we don't even start
-        if (!CapableEngine.Instance.IsOutsider(Capable?.ID))
-        {
-            create_enough_stacks();
-            return;
-        }
-        
-        // else we try to grab the items we already have in inventory
-        bool old_log_grab = log_grab;
-        if (log_start_grabbing)
-        {
-            Debug.Log($"(ItemPool - {PoolID} - {name} - {Capable?.ID}) is starting grabbing items from its children. item rule is {item_rule}");
-            log_grab = true;
-        }
-
-        // we go through all children to try to grab them
-        for (int i = 0; i < transform.childCount; i++)
-        {
-            Transform child = transform.GetChild(i);
-            if (child == null || child.gameObject.activeSelf == false) { continue; }
-            Item item = child.GetComponent<Item>();
-            if (item == null) { continue; }
-            if (Grab(item)) { Inventory.GrabFromLowerLevel(item); }
-        }
-        create_enough_stacks();
-
-        log_grab = old_log_grab;
-    } */
     private void ensure_at_least_min_stacks_exist()
     {
         // we ensure we have at least MinStacks stacks (for the ui to be great)
@@ -104,8 +75,10 @@ public class ItemPool : MonoBehaviour, ItemStorer
 
 
     // LOAD DATA
-    public void LoadPoolData(ItemPoolData data)
+    public List<Loader.LoadTask> LoadItemPoolAsync(ItemPoolData data)
     {
+        List<Loader.LoadTask> subtasks = new List<Loader.LoadTask>();
+
         // we load base data
         this.PoolID = data.pool_id;
         this.MaxStacks = data.max_stacks;
@@ -114,17 +87,20 @@ public class ItemPool : MonoBehaviour, ItemStorer
         this.item_rule = data.item_rule;
         this.ItemType = data.item_type;
 
+        if (loading_items_stacks.Count > 0) { Debug.LogError($"(ItemPool) LoadPoolData was called but we still have remaining callbacks : {string.Join(" , ", loading_items_stacks.Select(kv => "   [" + kv.Key + " : " + string.Join(",",kv.Value)  + "]   ").ToList())}"); }
+        loading_items_stacks.Clear();
+
         // we want to load the items inside the stacks
         for (int i = 0; i < data.stacks_data.Count; i++)
         {
             ItemStackData stack_data = data.stacks_data[i];
             ItemStack new_stack = new ItemStack(this);
             stacks.Add(new_stack);
+            OnStackCreated?.Invoke(new_stack);
+            if (stack_data.items_ids.Count == 0) { continue; }
 
             // if the stack contains multiple items with a NON-prefix item_id, then we have a problem
-            // if (stack_data.items_ids.Count > 1 && stack_data.items_ids)
-
-            for (int j = 0; j < stack_data.items_ids.Count; j++)
+            /* for (int j = 0; j < stack_data.items_ids.Count; j++)
             {
                 string item_id = stack_data.items_ids[j];
                 Item item = CapableEngine.Instance.LoadCapable(item_id) as Item;
@@ -137,25 +113,73 @@ public class ItemPool : MonoBehaviour, ItemStorer
                 // verify that the item matches the rule
                 if (!ValidateRule(item))
                 {
-                    /* if (log_loading) {  */Debug.LogWarning($"(ItemPool) Loaded item {item.ID} doesn't match the rule of pool {name}, dropping it"); //}
+                    Debug.LogWarning($"(ItemPool) Loaded item {item.ID} doesn't match the rule of pool {name}, dropping it");
                     item.BeDropped(this.Inventory?.Capable);
                     continue;
                 }
 
                 finalise_grab(item, new_stack);
-            }
+            } */
 
-            OnStackCreated?.Invoke(new_stack);
+            loading_items_stacks.Add(new_stack, stack_data.items_ids);
+            subtasks.AddRange(CapableEngine.Instance.LoadCapablesAsync(stack_data.items_ids, finalize_loaded_grab));
         }
+        
+        // finally we create potential missing stacks to reach minimum stack count
         ensure_at_least_min_stacks_exist();
-
         if (log_loading) { Debug.Log($"(ItemPool) Loaded pool data for pool {name} ({Capable?.ID}) : \n  -{data.GetDetails()}"); }
+
+        return subtasks;
     }
-    public void UnloadPoolData()
+    private void finalize_loaded_grab(Loader.LoadTask task)
     {
+        task.OnSuccess -= finalize_loaded_grab; // first thing we unsubscribe
+        FinalizeLoadedGrab(task.ID);
+    }
+    private readonly Dictionary<ItemStack, List<string>> loading_items_stacks = new Dictionary<ItemStack, List<string>>();
+    public void FinalizeLoadedGrab(string item_id)
+    {
+        Debug.Log($"(ItemPool) Item {item_id} is ready to be finalized grabbed in {this.name}".Yellow());
+
+        // check if we have a remaining item_stacks for this id
+        ItemStack stack = null;
+        foreach (var kvp in loading_items_stacks)
+        {
+            if (!kvp.Value.Contains(item_id)) { continue; }
+            stack = kvp.Key;
+            kvp.Value.Remove(item_id);
+        }
+        if (stack == null) { Debug.LogError($"(ItemPool) Could not finalize loaded grab of item {item_id} because no corresponding ItemStack was found"); return; }
+        if (loading_items_stacks[stack].Count == 0) { loading_items_stacks.Remove(stack); }
+
+        Item item = (Item)CapableBank.Instance.GetLoadedCapable(item_id);
+        if (item == null) { Debug.LogError($"(ItemPool) Could not finalize loaded grab of item {item_id} because item is null ??"); return; }
+
+        this.log_grab_extended = true;
+        if (!GrabInStack(item, stack))
+        {
+            this.log_grab_extended = false;
+            Debug.LogError($"(ItemPool) Could not finalize loaded grab of item {item_id} because we could not grab it in the {stack} wtf. enable more logs bool to understand what is happening. We unload the item for now.");
+            CapableEngine.Instance.UnloadCapablesAsync(new List<string> {item_id});
+            return;
+        }
+        this.log_grab_extended = false;
+
+        // we succesfully grabbed the loaded item !
+        Debug.Log($"(ItemPool) Item {item_id} was finally grabbed in {stack} !!!! 'w'".Green());
+    }
+
+
+    // UNLOAD DATA
+    public List<Loader.LoadTask> UnloadPoolDataAsync()
+    {
+
+        List<Loader.LoadTask> subtasks = new List<Loader.LoadTask>();
+
         // we unload items
-        List<string> item_ids = get_items_ids(); 
-        foreach (string id in item_ids) { CapableEngine.Instance.UnloadCapable(id); }
+        List<string> item_ids = get_items_ids();
+        if (item_ids.Count > 0) { subtasks.AddRange(CapableEngine.Instance.UnloadCapablesAsync(item_ids)); }
+        // foreach (string id in item_ids) { CapableEngine.Instance.UnloadCapable(id); }
 
         // clears stacks
         stacks.Clear();
@@ -180,6 +204,8 @@ public class ItemPool : MonoBehaviour, ItemStorer
         {
             Debug.LogError($"(ItemPool) Clearing delegates left invalid delegates for pool {name} on capable {Capable?.ID ?? "null"} : delegates have Created:{OnStackCreated?.GetInvocationList().Length ?? -1}, Removed:{OnStackRemoved?.GetInvocationList().Length ?? -1}, Grabbed:{OnItemGrabbed?.GetInvocationList().Length ?? -1}, Dropped:{OnItemDropped?.GetInvocationList().Length ?? -1}");
         }
+
+        return subtasks;
     }
     private List<string> get_items_ids()
     {
@@ -417,13 +443,13 @@ public class ItemPool : MonoBehaviour, ItemStorer
     }
     public bool GrabInStack(Item item, ItemStack stack)
     {
-        if (item == null || stack == null) { return false; }
-        if (!stacks.Contains(stack)) { return false; }
-        if (!ValidateRule(item)) { return false; }
+        if (item == null || stack == null) { if (log_grab_extended) { Debug.LogWarning($"(ItemPool) Could not grab item bcz item is {(item == null ? "null" : item.ID)} and stack is {(stack == null ? "null" : stack)}"); } return false; } 
+        if (!stacks.Contains(stack)) { if (log_grab_extended) { Debug.LogWarning($"(ItemPool) Could not grab {item.ID} bcz stack is not in our stacks"); } return false; } 
+        if (!ValidateRule(item)) { if (log_grab_extended) { Debug.LogWarning($"(ItemPool) Could not grab {item.ID} bcz it does not satisfy the pool rule : {this.item_rule}"); } return false; }
 
         // we try to add the item to this stack
         bool can_add = stack.CanAdd(item);
-        if (!can_add) { return false; }
+        if (!can_add) { if (log_grab_extended) { Debug.LogWarning($"(ItemPool) Could not grab {item.ID} bcz the stack can't receive item, either not stackable, either full or idk, {stack.GetDetails()}"); } return false; } 
 
         // we successfully grabbed the item
         finalise_grab(item, stack);
