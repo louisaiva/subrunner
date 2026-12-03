@@ -6,7 +6,8 @@ using UnityEngine;
 [Serializable] public class CapacityLoader : Loader
 {
 
-    public bool log_loading_extended = false;
+    [Header("Capacity Loader specific logs")]
+    public bool log_data = false;
 
     [Header("Loaded Capacities data")]
     public Dictionary<string, CapacityData> loaded_capacities_data = new Dictionary<string, CapacityData>();
@@ -99,7 +100,7 @@ using UnityEngine;
         }
 
         // loading capa from data
-        if (log_loading_extended) { Debug.Log($"(CapacityLoader - Load) Loading capacity '{data.id}' \n{data.GetDetails()}"); }
+        if (log_data) { Debug.Log($"(CapacityLoader) Loading capacity '{data.id}' \n{data.GetDetails()}"); }
         Capacity capacity = CapacityBank.Instance.Load(data, null);
         if (capacity == null)
         {
@@ -121,7 +122,7 @@ using UnityEngine;
         CapacityData data = loaded_capacities_data[id];
 
         // we found the data, we unload it
-        if (log_loading_extended) { Debug.Log($"(CapacityLoader - Unload) Unloading capacity '{data.id}' \n{data.GetDetails()}"); }
+        if (log_data) { Debug.Log($"(CapacityLoader) Unloading capacity '{data.id}' \n{data.GetDetails()}"); }
         Capacity capacity = CapacityBank.Instance.Unload(data);
         if (capacity == null)
         {

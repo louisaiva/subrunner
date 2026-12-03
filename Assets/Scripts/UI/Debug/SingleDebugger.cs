@@ -7,14 +7,6 @@ public class SingleDebugger : MonoBehaviour, Debugger
     private Debuggable debuggable;
     private string debug_name;
 
-    // START
-    private void Awake()
-    {
-        debug_content = GetComponent<TextMeshProUGUI>();
-        debug_name = gameObject.name.ToUpper();
-        debug_name = string.Join("-", debug_name.ToCharArray()) + "\n";
-    }
-
     // UPDATE
     void Update()
     {
@@ -33,6 +25,9 @@ public class SingleDebugger : MonoBehaviour, Debugger
     // SET DEBUGGABLE
     public void SetDebuggable(Debuggable debuggable)
     {
+        debug_content = GetComponent<TextMeshProUGUI>();
         this.debuggable = debuggable;
+        debug_name = gameObject.name.ToUpper();
+        debug_name = string.Join("-", debug_name.ToCharArray()) + "\n";
     }
 }

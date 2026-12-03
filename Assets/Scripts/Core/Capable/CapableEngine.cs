@@ -2,9 +2,12 @@
 
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Threading.Tasks;
 using UnityEngine;
+
+#if UNITY_EDITOR
+using UnityEditor;
+#endif
 
 public class CapableEngine : BSOD_System<CapableEngine>
 {
@@ -31,6 +34,7 @@ public class CapableEngine : BSOD_System<CapableEngine>
         }
     }
     [SerializeField] private CapableLoader loader = new CapableLoader();
+    public static CapableLoader Loader => Instance.loader;
 
 
 
@@ -84,7 +88,6 @@ public class CapableEngine : BSOD_System<CapableEngine>
     public bool hide_log_ownership_validation = true;
 
     [Header("Logs Loading / Unloading")]
-    public static bool LOG_LOADING_EXTENDED => Instance.loader.log_loading_extended;
     public bool hide_log_no_data_found = false;
 
     [Header("Logs Saving")]
@@ -1213,4 +1216,47 @@ public class CapableEngine : BSOD_System<CapableEngine>
         }
         if (log_saving) { Debug.Log($"(CapableSystem) Saved dynamic data for {capables.Count} loaded capables"); }
     }
+
+
+#if UNITY_EDITOR
+    [CustomEditor(typeof(CapableEngine))]
+    public class CapableEngineEditor : Editor
+    {
+        public override void OnInspectorGUI()
+        {
+            CapableEngine engine = (CapableEngine)target;
+
+            if (GUILayout.Button("Verify Loaded IDs integrity"))
+            {
+                engine.DebugLoadedIDsIntegrity();
+            }
+            DrawDefaultInspector();
+        }
+    }
+
+    private void DebugLoadedIDsIntegrity()
+    {
+        if (CapableBank.Instance == null || loader == null)
+        {
+            Debug.LogWarning("(CapableEngine) Could not verify integrity, bank or loader is not loaded. Retry at runtime");
+            return;
+        }
+        // we check that our Loader & Bank has the exact same loaded_capacities key ids
+        string debug = "";
+        List<string> bank_ids = new List<string>(CapableBank.Instance.GetAllLoadedCapableIDs());
+        List<string> loader_ids = new List<string>(loader.LoadedIDs);
+        for (int i = bank_ids.Count - 1; i >= 0; i--)
+        {
+            if (!loader_ids.Contains(bank_ids[i])) { continue; }
+            loader_ids.Remove(bank_ids[i]);
+            bank_ids.RemoveAt(i);
+        }
+        int total_diff = bank_ids.Count + loader_ids.Count;
+        debug += $"(CapableEngine) Verifying loaded IDs integrity : {total_diff} problems".AddColor(total_diff > 0 ? Color.red : Color.green);
+        foreach (string id in bank_ids) { debug += "\n - BANK HAS : " + id; }
+        foreach (string id in loader_ids) { debug += "\n - LOADER HAS : " + id; }
+        Debug.Log(debug);
+    }
+#endif
+
 }

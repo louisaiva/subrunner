@@ -12,9 +12,10 @@ public class DebugManager : Singleton<DebugManager>
 {
     [Header("Debug")]
     [SerializeField] private Transform debug;
-    private Transform debugs_group; // parent of all debugs except FPS
     private List<SingleDebugger> debugs = new List<SingleDebugger>();
     private Dictionary<Type, Debuggable> debuggables = new Dictionary<Type, Debuggable>();
+    [SerializeField] private SingleDebugger ui_debug_prefab;
+    [SerializeField] private Transform ui_debugs_parent;
 
     [Header("FPS Debug")]
     [SerializeField] private TextMeshProUGUI fps;
@@ -27,7 +28,6 @@ public class DebugManager : Singleton<DebugManager>
 
 
     [Header("Logs")]
-    [SerializeField] private bool log = false; // if we want to log warnings when
     [SerializeField] private bool log_debuggables_added = false;
 
     // START
@@ -47,13 +47,9 @@ public class DebugManager : Singleton<DebugManager>
         }
 
         // find all debugs in ui debug children
-        debugs_group = debug.Find("group");
-        debugs = debug.GetComponentsInChildren<SingleDebugger>(includeInactive: true).ToList();
+        debugs = ui_debugs_parent.GetComponentsInChildren<SingleDebugger>(includeInactive: true).ToList();
         debugs = debugs.Where(d => d.gameObject.activeSelf).ToList(); // we get only active debugs
-        foreach (SingleDebugger d in debugs)
-        {
-            d.gameObject.SetActive(false); // disable all debugs at start
-        }
+        foreach (SingleDebugger d in debugs) { d.gameObject.SetActive(false); } // disable all debugs at start
     }
     protected void Start()
     {
@@ -101,11 +97,11 @@ public class DebugManager : Singleton<DebugManager>
                 break;
             case 1f: // only fps
                 debug.gameObject.SetActive(true);
-                debugs_group.gameObject.SetActive(false);
+                ui_debugs_parent.gameObject.SetActive(false);
                 break;
             case 2f: // all debugs
                 debug.gameObject.SetActive(true);
-                debugs_group.gameObject.SetActive(true);
+                ui_debugs_parent.gameObject.SetActive(true);
                 break;
         }
     }
@@ -117,8 +113,12 @@ public class DebugManager : Singleton<DebugManager>
         SingleDebugger debug = debugs.Find(d => d.name == name);
         if (debug == null)
         {
-            if (log) { Debug.LogWarning("(DebugManager) No debug found with name " + name); }
-            return;
+            // we instantiate it
+            debug = Instantiate(ui_debug_prefab, ui_debugs_parent);
+            if (debug == null) { Debug.LogError("(DebugManager) No debug found with name " + name + ", and could not instantiate one wtf ?"); return; }
+            debug.name = name;
+            debugs.Add(debug);
+            if (log_debuggables_added) { Debug.Log($"(DebugManager) Instantiated ui_debug for debuggable {name}"); }
         }
 
         // we add the debuggable to the dictionary if not already there
@@ -140,7 +140,7 @@ public class DebugManager : Singleton<DebugManager>
         {
             if (debuggables[type] is T debuggable) { return debuggable; }
         }
-        if (log) { Debug.LogWarning("(DebugManager) No debuggable found with type " + type); }
-        return default(T);
+        Debug.LogWarning("(DebugManager) No debuggable found with type " + type);
+        return default;
     }
 }

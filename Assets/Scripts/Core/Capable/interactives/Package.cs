@@ -105,6 +105,7 @@ public class Package : Movable, EndlessInteractable, TurnableIntoItem
                     // don't uncomment this, it will throw when we will rework the ItemPoolData add item with reference check, etc
                     // but if we comment this we will never see that it is broken, soooo leave it like this ehe :D
                     // means fewer future debug time !!!!!!!
+                    // edit 03/12 -> omg yeah it was really helpful :3 gj keep going buddy
                 }
             }
         }

@@ -306,10 +306,8 @@ public class Capable : MonoBehaviour, Debuggable
     }
     public T GetCapacity<T>() where T : Capacity { return TryGetCapacity<T>(out var capacity) ? capacity : null; }
     public bool HasCapacity<T>() where T : Capacity { return TryGetCapacity<T>(out _); }
-    public List<Capacity> GetCapacities()
-    {
-        return capacities;
-    }
+    public List<Capacity> GetCapacities() => new List<Capacity>(capacities);
+    public string GetCapacitiesIDsList() => string.Join(", ", capacities.Select(c=>c.ID));
 
     // EFFECTS
 
@@ -458,7 +456,7 @@ public class Capable : MonoBehaviour, Debuggable
     // LOAD / UNLOAD
     public virtual void LoadData(CapableData data)
     {
-        if (CapableEngine.LOG_LOADING_EXTENDED) { Debug.Log($"(Capable - LoadData) Loading capable '{data.id}' of type {data.GetType().Name}: \n\n{data.GetDetails()}"); }
+        // if (CapableBank.LOG_CAPACITY_ASKING) { Debug.Log($"(Capable - LoadData) Loading capable '{data.id}' of type {data.GetType().Name}: \n\n{data.GetDetails()}"); }
         this.data = data;
         this.name = data.id;
         this.transform.position = data.position;
@@ -492,7 +490,7 @@ public class Capable : MonoBehaviour, Debuggable
         data.OnLoaded(this);
 
         // we load the capacities (they can't access sibling capacities for now)
-        /* if (CapableEngine.LOG_LOADING_EXTENDED) { Debug.Log($"(Capable - LoadData) Calling CapacitySystem loading for capacities : {string.Join(" ", data.capacities_ids)}"); }
+        /* if (CapableBank.LOG_CAPACITY_ASKING) { Debug.Log($"(Capable - LoadData) Calling CapacitySystem loading for capacities : {string.Join(" ", data.capacities_ids)}"); }
         this.capacities.Clear();
         this.capacityByName.Clear();
         this.capacityByExactType.Clear();
@@ -504,6 +502,14 @@ public class Capable : MonoBehaviour, Debuggable
         // // ? we could not access Capable.TryGetCapacity<>() from Capacity.LoadData()
         // // ? potentially we could do it here :D
         // TOO LATE MUAHAHAH we do it in FinalizeLoad() after all :)
+    }
+    public virtual List<string> CapacitiesToLoad
+    {
+        get
+        {
+            if (!Loaded) { Debug.LogError($"(Capable) {ID} Can't get Capacities to load list when capable is null or not loaded !"); }
+            return data.capacities_ids;
+        }
     }
     public virtual void BeReady()
     {
@@ -517,11 +523,11 @@ public class Capable : MonoBehaviour, Debuggable
         SaveInstanceData();
 
         // here we need to unload all the capacities that we hold
-        // if (CapableEngine.LOG_LOADING_EXTENDED) { Debug.Log($"(Capable - UnloadData) Calling CapacitySystem unloading for capacities : {string.Join(" ", data.capacities_ids)}"); }
+        // if (CapableBank.LOG_CAPACITY_ASKING) { Debug.Log($"(Capable - UnloadData) Calling CapacitySystem unloading for capacities : {string.Join(" ", data.capacities_ids)}"); }
         // CapacityEngine.Instance.UnloadCapacities(data.capacities_ids, this);
 
         // we unload the inventory (and so the items)
-        Inventory?.UnloadInventoryAsync();
+        // Inventory?.UnloadInventoryAsync();
 
         // we fire the data loaded event
         data.OnUnloaded(this);

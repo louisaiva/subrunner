@@ -36,6 +36,7 @@ public static class ProjectStats
 
         foreach (string file in csFiles)
         {
+            if (skip_file(file)) { continue; }
             string[] lines = System.IO.File.ReadAllLines(file);
             add_file_if_necessary(file, lines.Length);
 
@@ -87,7 +88,7 @@ public static class ProjectStats
         {
             string fileName = Path.GetFileName(kvp.Key);
             int lineCount = kvp.Value;
-            result += $"   ➤ {fileName}: {lineCount} lines\n";
+            result += $"   ➤ {fileName}: {lineCount} lines\n".RedIf(lineCount > 999);
         }
 
 
@@ -99,11 +100,16 @@ public static class ProjectStats
         UnityEngine.Debug.Log(result);
 
 
+        bool skip_file(string file)
+        {
+            // checks if we are in the Assets\Scripts folder otherwise return
+            if (!file.Contains(Path.Combine("Assets", "Scripts"))) { return true; }
+            if (Path.GetFileName(file) == "PlayerInputActions.cs") { return true; }
+            return false;
+        }
 
         void add_file_if_necessary(string file, int lineCount)
         {
-            // checks if we are in the Assets\Scripts folder otherwise return
-            if (!file.Contains(Path.Combine("Assets", "Scripts"))) { return; }
 
             // if we have less than 10 files, we add it
             if (fileLineCounts.Count < 10)

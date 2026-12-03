@@ -33,9 +33,18 @@ public class ChunkBank : MonoBehaviour
     {
         Chunk chunk = null;
 
-        // if we have no pooled room we need to instantiate one
-        if (pooled_chunks.Count == 0) { chunk = Instantiate(chunk_prefab, chunk_parent); }
-        else { chunk = pooled_chunks.Pop(); } // extract a room from the pooled ones and load its data
+        if (pooled_chunks.Count == 0)
+        {
+            // if we have no pooled room we need to instantiate one
+            chunk = Instantiate(chunk_prefab, chunk_parent);
+            DebugManager.Instance?.GetDebuggable<PoolersDebug>()?.OnChunkInstantiated();
+        }
+        else
+        {
+            // extract a room from the pooled ones
+            chunk = pooled_chunks.Pop();
+            DebugManager.Instance?.GetDebuggable<PoolersDebug>()?.OnChunkUnslept();
+        }
         chunk.LoadData(data);
 
         // here we call CapableEngine.LoadCapables() to get the subtasks
@@ -81,6 +90,7 @@ public class ChunkBank : MonoBehaviour
         // unload the room's data and put it back in the pool
         chunk.UnloadData();
         pooled_chunks.Push(chunk);
+        DebugManager.Instance?.GetDebuggable<PoolersDebug>()?.OnChunkSlept();
 
         // remove the room from the loaded rooms list
         loaded_chunks.Remove(chunk);
@@ -103,6 +113,7 @@ public class ChunkBank : MonoBehaviour
             Chunk chunk = loaded_chunks[0];
             if (!Application.isPlaying) { DestroyImmediate(chunk.gameObject); }
             else { Destroy(chunk.gameObject); }
+            DebugManager.Instance?.GetDebuggable<PoolersDebug>()?.OnUnsleepyChunkDestroyed();
             loaded_chunks.RemoveAt(0);
         }
         loaded_chunks.Clear();
@@ -114,6 +125,7 @@ public class ChunkBank : MonoBehaviour
             Chunk chunk = pooled_chunks.Pop();
             if (!Application.isPlaying) { DestroyImmediate(chunk.gameObject); }
             else { Destroy(chunk.gameObject); }
+            DebugManager.Instance?.GetDebuggable<PoolersDebug>()?.OnSleepyChunkDestroyed();
         }
         pooled_chunks.Clear();
     }

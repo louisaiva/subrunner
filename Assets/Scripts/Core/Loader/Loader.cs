@@ -492,7 +492,9 @@ using UnityEngine;
             // if we gathered new sub tasks, we add them
             // if (new_sub_tasks.Count > 0) { sub_tasks.AddRange(new_sub_tasks); }
             // no need for this anymore, since if the loading is not successful then we won't create any sub task
-            // ! THIS NEEDS TO BE THE RULE, but is it doable ???
+            // - ! THIS NEEDS TO BE THE RULE, but is it doable ???
+            // ! edit 3/12 no lol this is clearly not doable, so we need to find a way to reverse back the changes we made
+            // maybe easily just reversing the successful sub tasks til now
         }
         public void UpdateState()
         {
@@ -505,6 +507,10 @@ using UnityEngine;
                 if (sub_tasks[i].IsFailed) { Fail(); return; }
                 if (cancel_when_sub_tasks_are_canceled && sub_tasks[i].IsCanceled) { Cancel(); return; }
                 if (!sub_tasks[i].IsDone) { continue; }
+                
+                // here we need to remember which sub tasks were fully done (successful ?) so we can reverse them later ?
+                // or is there any partial other final state possible for a canceled/failed task ? if so then this is becoming
+                // really complex, I don't want to remember everything so maybe just reverse the successful ones should be enough for now :)
                 sub_tasks.RemoveAt(i);
             }
             if (sub_tasks.Count > 0) { state = TaskState.WaitingSubTasks; return; }

@@ -195,7 +195,7 @@ public class Item : Movable, EndlessInteractable
         // we load the capacities we have not load yet & remove the room
         if (CapacityEngine.Instance != null)
         {
-            if (CapableEngine.LOG_LOADING_EXTENDED) { Debug.Log($"(Item - OnGrabbed) {data.id} unloading capacities : {string.Join(" ", dynamic_capacity_ids)}"); }
+            if (CapableBank.LOG_CAPACITY_ASKING) { Debug.Log($"(Item - OnGrabbed) {data.id} unloading capacities : {string.Join(" ", dynamic_capacity_ids)}"); }
             CapacityEngine.Instance.UnregisterCapacities(dynamic_capacity_ids, this);
             CapacityEngine.Instance.UnloadCapacitiesAsync(dynamic_capacity_ids);
         }
@@ -212,13 +212,13 @@ public class Item : Movable, EndlessInteractable
         on_dropped();
 
         // we load the capacities and get a room
-        /* if (CapableEngine.LOG_LOADING_EXTENDED) { Debug.Log($"(Item - OnDropped) {data.id} loading capacities : {string.Join(" ", dynamic_capacity_ids)}"); }
+        /* if (CapableBank.LOG_CAPACITY_ASKING) { Debug.Log($"(Item - OnDropped) {data.id} loading capacities : {string.Join(" ", dynamic_capacity_ids)}"); }
         CapacityEngine.Instance?.LoadCapacitiesAsync(dynamic_capacity_ids); */
         
         // we load the capacities we have not load yet & remove the room
         if (CapacityEngine.Instance != null)
         {
-            if (CapableEngine.LOG_LOADING_EXTENDED) { Debug.Log($"(Item - OnDropped) {data.id} loading capacities : {string.Join(" ", dynamic_capacity_ids)}"); }
+            if (CapableBank.LOG_CAPACITY_ASKING) { Debug.Log($"(Item - OnDropped) {data.id} loading capacities : {string.Join(" ", dynamic_capacity_ids)}"); }
             List<CapacityLoadTask> tasks = CapacityEngine.Instance.LoadCapacitiesAsync(dynamic_capacity_ids);
             if (tasks != null) { tasks.ForEach(t => t.OnSuccess += on_capacity_done_loading); }
         }
@@ -363,6 +363,19 @@ public class Item : Movable, EndlessInteractable
 
     // LOAD / GET DATA
     protected List<string> dynamic_capacity_ids = new List<string>(); // this list is used to store the capacities that are loaded dynamically on grab, so we can unload them on drop
+    public override List<string> CapacitiesToLoad
+    {
+        get
+        {
+            List<string> capacities = base.CapacitiesToLoad;
+            for (int i=0;i<dynamic_capacity_ids.Count;i++)
+            {
+                if (capacities.Contains(dynamic_capacity_ids[i])) {continue; }
+                capacities.Add(dynamic_capacity_ids[i]);
+            }
+            return capacities;
+        }
+    }
     public override void LoadData(CapableData data)
     {
         if (data is not ItemData idata)
@@ -373,6 +386,7 @@ public class Item : Movable, EndlessInteractable
 
         // we store our dynamic capacities ids
         dynamic_capacity_ids = CapacityEngine.Instance.GetDynamicItemCapacitiesIDs(idata, out List<string> static_ids);
+        if (CapableEngine.Loader.log_data) { Debug.Log($"(Item - LoadData) {data.id} received dynamic capacitiies ids : {(dynamic_capacity_ids.Count == 0 ? "NONE" : string.Join(", ", dynamic_capacity_ids))}"); }
         
         // readme : this was a great trick i was doing when we were loading the capacities in the Capable.LoadData() method.
         // this is not the case anymore (> subrunner 1.5.3d) because the capacity loading is handled by CapacityLoader ://

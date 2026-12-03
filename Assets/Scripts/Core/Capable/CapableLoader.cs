@@ -7,8 +7,9 @@ using UnityEngine;
 [Serializable] public class CapableLoader : Loader
 {
 
-    public bool log_loading_extended = false;
+    [Header("Capable Loader specific logs")]
     public bool log_visibility = false;
+    public bool log_data = false;
 
     [Header("Loaded Capables data")]
     public Dictionary<string, CapableData> loaded_capables_data = new Dictionary<string, CapableData>();
@@ -67,7 +68,7 @@ using UnityEngine;
                 capacities.Add(ctask.ID);
                 continue;
             }
-            if (task is not CapableLoadTask itask) { continue; }
+            // if (task is not CapableLoadTask itask) { continue; }
             // itask.Cancel();
             // items.Add(itask.ID);
         }
@@ -142,6 +143,7 @@ using UnityEngine;
         }
 
         // we load the capable from the data
+        if (log_data) { Debug.Log($"(CapableLoader) Loading capable '{data.id}' \n{data.GetDetails()}"); }
         Capable capable = CapableBank.Instance.Load(data, ref sub_capacities_tasks);
         if (capable == null)
         {
@@ -163,6 +165,7 @@ using UnityEngine;
         }
 
         CapableData data = loaded_capables_data[id];
+        if (log_data) { Debug.Log($"(CapableLoader) Unloading capable '{data.id}' \n{data.GetDetails()}"); }
         Capable capable = CapableBank.Instance.Unload(data, ref sub_capacities_tasks);
         if (capable == null)
         {
@@ -171,6 +174,7 @@ using UnityEngine;
         }
 
         // no need to check door engine
+        loaded_capables_data.Remove(id);
         return true;
     }
 
@@ -181,14 +185,12 @@ using UnityEngine;
         if (gen_task is CapableLoadTask task) { CapableBank.Instance.FinalizeCapableLoad(task.ID); }
         else if (gen_task is CapableUnloadTask untask)
         {
-
             Capable capable = CapableBank.Instance.FinalizeCapableUnload(untask.ID);
             if (capable == null)
             {
                 Debug.LogError($"(CapableLoader - OnTaskSuccess[Unload]) Capable {untask.ID} was supposed to finalize unloading this frame but it is null ?");
                 return;
             }
-            loaded_capables_data.Remove(untask.ID);
             unloaded_this_frame.Add(capable);
         }
     }
@@ -225,7 +227,7 @@ using UnityEngine;
 
         // we call MovableEngine.UnregisterInBatch to remove all the capable we just disabled
         List<Movable> unloaded_movables = unloaded_this_frame/* .Where(c => c != null) */.OfType<Movable>().ToList();
-        if (log_loading_extended && unloaded_movables.Count > 0) { Debug.Log($"(CapableLoader - AfterRunTask) Calling MovableEngine.UnregisterInBatch for {unloaded_movables.Count} entities : \n  - {(string.Join("\n  - ", unloaded_movables))}"); }
+        if (log_visibility && unloaded_movables.Count > 0) { Debug.Log($"(CapableLoader - AfterRunTask) Calling MovableEngine.UnregisterInBatch for {unloaded_movables.Count} entities : \n  - {(string.Join("\n  - ", unloaded_movables))}"); }
         MovableEngine.Instance.UnregisterInBatch(unloaded_movables);
     }
 
@@ -242,12 +244,12 @@ using UnityEngine;
         if (GameManager.State == GameState.Building)
         {
             capable.AnimPlayer.Show();
-            if (log_loading_extended) { Debug.Log($"(CapableSystem - Load) Game state is {"Building".AddColor(Color.greenYellow)} --> " + " SHOWING CAPABLE ".AddColor(Color.cyan) + data.id); }
+            if (log_visibility) { Debug.Log($"(CapableSystem - Load) Game state is {"Building".AddColor(Color.greenYellow)} --> " + " SHOWING CAPABLE ".AddColor(Color.cyan) + data.id); }
             return;
         }
         if (capable.AnimPlayer == null)
         {
-            if (log_loading_extended) { Debug.LogWarning($"(CapableSystem - Load) Capable {data.id} has no AnimPlayer --> " + " CANT SHOW / HIDE ".AddColor(Color.red)); }
+            if (log_visibility) { Debug.LogWarning($"(CapableSystem - Load) Capable {data.id} has no AnimPlayer --> " + " CANT SHOW / HIDE ".AddColor(Color.red)); }
             return;
         }
 
@@ -259,20 +261,20 @@ using UnityEngine;
             if (RoomEngine.DoorEngine.IsRoomVisible(ddata.room1_id))
             {
                 capable.AnimPlayer.Show();
-                if (log_loading_extended) { Debug.Log($"(CapableSystem - Load) Door {data.id} ({ddata.room1_id} - {ddata.room2_id}) has {"room1 visible".AddColor(Color.greenYellow)} --> " + "SHOWING DOOR".AddColor(Color.cyan)); }
+                if (log_visibility) { Debug.Log($"(CapableSystem - Load) Door {data.id} ({ddata.room1_id} - {ddata.room2_id}) has {"room1 visible".AddColor(Color.greenYellow)} --> " + "SHOWING DOOR".AddColor(Color.cyan)); }
                 return;
             }
             // chunk = ChunkEngine.Instance.GetChunkDataFromID(ddata.room2_id);
             if (RoomEngine.DoorEngine.IsRoomVisible(ddata.room2_id))
             {
                 capable.AnimPlayer.Show();
-                if (log_loading_extended) { Debug.Log($"(CapableSystem - Load) Door {data.id} ({ddata.room1_id} - {ddata.room2_id}) has {"room2 visible".AddColor(Color.greenYellow)} --> " + "SHOWING DOOR".AddColor(Color.cyan)); }
+                if (log_visibility) { Debug.Log($"(CapableSystem - Load) Door {data.id} ({ddata.room1_id} - {ddata.room2_id}) has {"room2 visible".AddColor(Color.greenYellow)} --> " + "SHOWING DOOR".AddColor(Color.cyan)); }
                 return;
             }
 
             // else both rooms are not visible, we hide the door
             capable.AnimPlayer.Hide();
-            if (log_loading_extended) { Debug.Log($"(CapableSystem - Load) Door {data.id} ({ddata.room1_id} - {ddata.room2_id}) has {"BOTH rooms NOT visible".AddColor(Color.yellow)} --> " + "HIDING DOOR".AddColor(Color.magenta)); }
+            if (log_visibility) { Debug.Log($"(CapableSystem - Load) Door {data.id} ({ddata.room1_id} - {ddata.room2_id}) has {"BOTH rooms NOT visible".AddColor(Color.yellow)} --> " + "HIDING DOOR".AddColor(Color.magenta)); }
             return;
         }
 

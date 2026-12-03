@@ -756,6 +756,7 @@ Transform:
   m_Children:
   - {fileID: 4899342639907283396}
   - {fileID: 9044338621143679131}
+  - {fileID: 974405065579556021}
   m_Father: {fileID: 8466870086659227338}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &4808986503200260515
@@ -771,13 +772,15 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   debug: {fileID: 0}
+  ui_debug_prefab: {fileID: 6951148460938806736, guid: 719c057d414a13b46819da954f10329c, type: 3}
+  ui_debugs_parent: {fileID: 0}
   fps: {fileID: 0}
   smoothed_fps: 0
   fps_sample_size: 60
   precision: F0
   show_unscaled_fps: 0
-  log: 0
-  log_debuggables_added: 0
+  log: 1
+  log_debuggables_added: 1
 --- !u!1 &6543235855068364681
 GameObject:
   m_ObjectHideFlags: 0
@@ -5800,6 +5803,53 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 027989e4a2b52944881f858419046318, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+--- !u!1 &8951068432212870926
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 974405065579556021}
+  - component: {fileID: 2386759189138878796}
+  m_Layer: 0
+  m_Name: poolers
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &974405065579556021
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8951068432212870926}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 7239059703818174697}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2386759189138878796
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8951068432212870926}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 022bd26e8f685024c923d2b35970b5a5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PoolersDebug
+  chunks_instanciated: 0
+  chunks_sleeping: 0
+  chunks_loaded: 0
 --- !u!1 &9100533344461853029
 GameObject:
   m_ObjectHideFlags: 0

@@ -477,7 +477,7 @@ public class CapacityEngine : BSOD_System<CapacityEngine>
             string template_id = item_dynamic_required_capacities_templates_per_kinds[required_kind];
             
             // spawn the capacity with the template id
-            CapacityData data = SpawnCapacity(template_id, idata); // we don't have the capable id at this point but it doesn't matter because we will change the owner id later when we assign the capacity to the capable
+            CapacityData data = SpawnCapacity(template_id, idata); // we don't have the capable id at this point but it doesn't matter because we will change the owner id later when we assign the capacity to the capable // todo verify we really do this since > 1.5.3d ??
             dynamically_pooled_ids.Add(data.id);
         }
 
