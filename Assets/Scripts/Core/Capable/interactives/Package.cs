@@ -92,7 +92,6 @@ public class Package : Movable, EndlessInteractable, TurnableIntoItem
         // we cancel the coroutine
         cancel_coroutine();
 
-        // todo HERE WE SHOULD add some random items to the package if it's empty
         if (data.inventory != null && data.inventory.ItemsCount() == 0)
         {
             int random_eggs_to_add = Random.Range(1, 4);
