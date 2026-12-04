@@ -772,13 +772,19 @@ public class CapableEngine : BSOD_System<CapableEngine>
         // 3. we return the spawned capable
         return spawned_capable;
     } */
-    
+
     // DESPAWNING
-    public void DespawnCapableAsync(string id, bool destroy_data = true)
+    public CapableUnloadTask DespawnCapableAsync(string id, bool destroy_data = true)
     {
         CapableData cdata = GetCapableDataFromID(id);
-        if (cdata == null) { return; }
-        DespawnCapableAsync(cdata, destroy_data);
+        if (cdata == null) { return null; }
+        return DespawnCapableAsync(cdata, destroy_data);
+    }
+    public CapableUnloadTask DespawnCapableAsync(Capable capable, bool destroy_data = true)
+    {
+        CapableData cdata = capable.data;
+        if (cdata == null) { return null; }
+        return DespawnCapableAsync(cdata, destroy_data);
     }
     public CapableUnloadTask DespawnCapableAsync(CapableData cdata, bool destroy_data = true)
     {
@@ -940,7 +946,7 @@ public class CapableEngine : BSOD_System<CapableEngine>
     /// This method is NOT firing OnCapableAppear & OnCapableSpawned events, if you
     /// don't know what they means, you should rather use SpawnCapable instead
     /// </summary>
-    public Capable LoadCapableOrTemplate(string id_or_template)
+    /* public Capable LoadCapableOrTemplate(string id_or_template)
     {
         if (id_or_template.IsPrefix())
         {
@@ -958,7 +964,7 @@ public class CapableEngine : BSOD_System<CapableEngine>
             id_or_template = data.id;
         }
         return LoadCapable(id_or_template);
-    }
+    } */
 
 
 

@@ -61,6 +61,7 @@ public class UI_WorldBuilderPool : UI_SlottablePool, Descriptable
 
         // we unregister the WorldBuilder callbacks
         WorldBuilder.LazyInstance.RemoveCallbacks();
+        WorldBuilder.LevelBuilder.gameObject.SetActive(false);
 
     }
 
@@ -69,5 +70,46 @@ public class UI_WorldBuilderPool : UI_SlottablePool, Descriptable
     protected override void after_removed_from_stack()
     {
         GameManager.State = GameState.Paused;
+    }
+
+
+    // BUTTONS CALLING
+    public void OnLevelBuilding(string level)
+    {
+        UI_LevelSlot slot = get_level_slot(level);
+        if (slot == null) { return; }
+        slot.OnLevelBuilding();
+    }
+    public void OnLevelBuiltAndTranslated(string level)
+    {
+        UI_LevelSlot slot = get_level_slot(level);
+        if (slot == null) { return; }
+        slot.OnLevelBuiltAndTranslated();
+        // todo here we set the build button to eye
+        // and re enable the save button with a yellow warning next to it
+        // meaning we need to save
+    }
+    public void OnLevelSaving(string level)
+    {
+        UI_LevelSlot slot = get_level_slot(level);
+        if (slot == null) { return; }
+        slot.OnLevelSaving();
+        // save button is working (disable build button)
+    }
+    public void OnLevelSaved(string level)
+    {
+        UI_LevelSlot slot = get_level_slot(level);
+        if (slot == null) { return; }
+        slot.OnLevelSaved();
+        // save button is done working !
+        // renable things
+    }
+    public UI_LevelSlot get_level_slot(string id)
+    {
+        foreach (UI_LevelSlot slot in level_slots)
+        {
+            if (slot.ID == id) { return slot; }
+        }
+        return null;
     }
 }

@@ -93,13 +93,14 @@ public class LevelTranslator : MonoBehaviour
 
         // get all capables
         List<Capable> old_capables = level.transform.Find("Capables").GetComponentsInChildren<Capable>(includeInactive: true).ToList();
-        List<Door> existing_doors = old_capables.OfType<Door>().ToList();
-        if (log_translate_extended) { Debug.Log($"(LevelTranslator) gathered {old_capables.Count} capables and {existing_doors.Count} doors"); }
+        // List<Door> existing_doors = ;
+        LevelTranslationData ltd = new LevelTranslationData(level.transform.Find("Capables"), old_capables.OfType<Door>().ToList());
+        if (log_translate_extended) { Debug.Log($"(LevelTranslator) gathered {old_capables.Count} capables and {ltd.old_doors.Count} doors"); }
 
         // clear the placed doors
-        Transform capables_parent = level.transform.Find("Capables");
-        doors_placed.Clear();
-        List<Capable> new_capables = new List<Capable>();
+        // doors_placed.Clear();
+        // List<Capable> new_capables = new List<Capable>();
+
 
 
 
@@ -144,7 +145,7 @@ public class LevelTranslator : MonoBehaviour
         //
 
         // we find/create each room in the level and assign tilemaps, collider, doors, lights to them
-        List<Chunk> chunks = translate_chunks(built_level, old_chunks, level, capables_parent, ref existing_doors, ref new_capables);
+        List<Chunk> chunks = await translate_chunks(built_level, old_chunks, level, ltd);
         List<Room> rooms = translate_rooms(built_level, old_rooms, level, ref chunks);
 
 
@@ -169,9 +170,9 @@ public class LevelTranslator : MonoBehaviour
         // we do this before cleaning bcz the specific IDsGenerator method we use here only generates IDs for things that need it.
         // (useless to generate IDs for capables that will die ://)
         if (log_translate_extended) { Debug.Log($"(LevelTranslator) Regenerating IDs for capables and capacities"); }
-        IDsGenerator.Instance.GenerateIDsOnlyForCapablesAndCapacities(old_capables, new_capables);
+        IDsGenerator.Instance.GenerateIDsOnlyForCapablesAndCapacities(old_capables, ltd.new_capables);
 
-        clean_obsolete_chunks_and_doors(existing_doors, old_chunks, chunks);
+        await clean_obsolete_chunks_and_doors(old_chunks, chunks, ltd);
         // await Task.Delay(1000); // we delay a lil bit bcz the colliders were just created
 
 
@@ -224,13 +225,14 @@ public class LevelTranslator : MonoBehaviour
 
 
 
+
     ///
     //
     /// MEDIUM LEVEL METHODS
     //
     ///
 
-    private List<Chunk> translate_chunks(BuiltLevelData built_level, List<Chunk> old_chunks, Level level, Transform capables_parent, ref List<Door> existing_doors, ref List<Capable> new_capables)
+    private async Task<List<Chunk>> translate_chunks(BuiltLevelData built_level, List<Chunk> old_chunks, Level level, LevelTranslationData ltd)
     {
         if (log) { Debug.Log($"(LevelTranslator) Creating chunks and doors"); }
         List<Chunk> chunks = new List<Chunk>();
@@ -249,7 +251,7 @@ public class LevelTranslator : MonoBehaviour
             // we assign the doors and lights to the chunk
             foreach (WorldDoorVisualizer door_visu in chunk_visu.Doors)
             {
-                find_or_create_door(capables_parent, door_visu, ref existing_doors, ref new_capables);
+                await find_or_create_door(door_visu, ltd);
             }
 
             // if add_chunkgraph_neighbour_node is true, we add a node for each neighbour of the chunk in the chunkgraph
@@ -308,22 +310,36 @@ public class LevelTranslator : MonoBehaviour
         return lights;
     }
 
-    private void clean_obsolete_chunks_and_doors(List<Door> existing_doors, List<Chunk> old_chunks, List<Chunk> chunks)
+    private async Task clean_obsolete_chunks_and_doors(List<Chunk> old_chunks, List<Chunk> chunks, LevelTranslationData ltd)
     {
         if (log_translate_extended) { Debug.Log($"(LevelTranslator) Cleaning old things (doors, rooms)"); }
 
         // here we can delete the old doors that were not reused and the rooms that were not reused
-        foreach (Door door in existing_doors)
+        List<Loader.LoadTask> unloadings = new List<Loader.LoadTask>();
+        foreach (Door door in ltd.old_doors)
         {
-            if (doors.ContainsValue(door)) { continue; }
+            if (ltd.new_doors.Contains(door)) { continue; }
             if (log_translate_extended) { Debug.Log($"(LevelTranslator) destroying door {door.name}"); }
-            Destroy(door.gameObject);
+            // Destroy(door.gameObject);
+            CapableUnloadTask task = CapableEngine.Instance.DespawnCapableAsync(door, destroy_data:true);
+            if (task == null) { Debug.LogError($"(LevelTranslator) Could not unload door {door.ID} because door is {door} ? data is {door?.data?.GetDetails()}"); }
+            else { unloadings.Add(task); }
         }
-        foreach (Chunk old_room in old_chunks)
+        foreach (Chunk old_chunk in old_chunks)
         {
-            if (chunks.Contains(old_room)) { continue; }
-            if (log_translate_extended) { Debug.Log($"(LevelTranslator) destroying room {old_room.name}"); }
-            Destroy(old_room.gameObject);
+            if (chunks.Contains(old_chunk)) { continue; }
+            if (log_translate_extended) { Debug.Log($"(LevelTranslator) destroying room {old_chunk.name}"); }
+            Destroy(old_chunk.gameObject);
+            // todo maybe call the CHunkLoader also ???
+        }
+
+        while (unloadings.Count > 0)
+        {
+            for (int i=unloadings.Count-1;i>=0;i--)
+            {
+                if (unloadings[i].IsDone) { unloadings.RemoveAt(i); }
+            }
+            await Task.Yield();
         }
     }
 
@@ -414,9 +430,25 @@ public class LevelTranslator : MonoBehaviour
 
 
     // DOORS & LIGHTS
-    private List<WorldDoorVisualizer> doors_placed = new List<WorldDoorVisualizer>();
-    private Dictionary<WorldDoorVisualizer, Door> doors = new Dictionary<WorldDoorVisualizer, Door>();
-    
+    // private List<WorldDoorVisualizer> doors_placed = new List<WorldDoorVisualizer>();
+    // private Dictionary<WorldDoorVisualizer, Door> doors = new Dictionary<WorldDoorVisualizer, Door>();
+    private class LevelTranslationData
+    {
+        public Transform capables_parent;
+        public List<Capable> new_capables;
+        public List<WorldDoorVisualizer> new_doors_visu;
+        public List<Door> new_doors;
+        public List<Door> old_doors;
+        public LevelTranslationData(Transform parent, List<Door> existing_doors)
+        {
+            this.capables_parent = parent;
+            this.old_doors = existing_doors;
+            new_capables = new List<Capable>();
+            new_doors = new List<Door>();
+            new_doors_visu = new List<WorldDoorVisualizer>();
+        }
+    }
+
     /// <summary>
     /// returns true if we created a new door,
     /// false otherwise (we found an existing door and just assigned the room to it)
@@ -426,10 +458,10 @@ public class LevelTranslator : MonoBehaviour
     /// <param name="door_visu"></param>
     /// <param name="existing_doors"></param>
     /// <param name="new_capables"></param>
-    private bool find_or_create_door(Transform capables_parent, WorldDoorVisualizer door_visu, ref List<Door> existing_doors, ref List<Capable> new_capables)
+    private async Task<bool> find_or_create_door(WorldDoorVisualizer door_visu, LevelTranslationData ltd)
     {
         Door door;
-        if (doors_placed.Contains(door_visu)) { return false; }
+        if (ltd.new_doors_visu.Contains(door_visu)) { return false; }
 
         // get the position 
         Vector2 world_pos = (door_visu.WorldPosition + door_visu.OtherWorldPosition) / 2f;
@@ -437,16 +469,16 @@ public class LevelTranslator : MonoBehaviour
         else { world_pos.y -= 0.5f; } // to adjust the door position a bit (because the door pivot is not centered)
 
         // check if we already have a door at this position
-        door = existing_doors.FirstOrDefault(d => Vector2.Distance(d.transform.position, world_pos) < 0.1f);
+        door = ltd.old_doors.FirstOrDefault(d => Vector2.Distance(d.transform.position, world_pos) < 0.1f);
         bool need_to_be_created = door == null;
         if (need_to_be_created)
         {
             // we create the door
             string template = door_visu.is_vertical ? vertical_door_template : horizontal_door_template;
-            door = (Door) CapableEngine.Instance.LoadCapableOrTemplate(template);
+            door = (Door) await CapableEngine.Instance.SpawnTemplateAsync(template, asap:true);
             door.AnimPlayer.Show();
-            door.transform.SetParent(capables_parent);
-            door.name = $"{template}-{doors_placed.Count}";
+            door.transform.SetParent(ltd.capables_parent);
+            door.name = $"{template}-{ltd.new_doors.Count}";
 
             // apply the position
             door.transform.position = world_pos;
@@ -456,11 +488,12 @@ public class LevelTranslator : MonoBehaviour
         door.room1_id = door_visu.room1_id;
         door.room2_id = door_visu.room2_id;
 
-        doors_placed.Add(door_visu);
-        this.doors[door_visu] = door;
+        // doors_placed.Add(door_visu);
+        // this.doors[door_visu] = door;
+        ltd.new_doors_visu.Add(door_visu);
+        ltd.new_doors.Add(door);
+        ltd.new_capables.Add(door); // and the door as a capable
 
-        // add the door as a capable
-        new_capables.Add(door);
         return need_to_be_created;
     }
     private void find_or_create_lights(Room room, List<WorldLightVisualizer> lights)

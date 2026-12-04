@@ -1,3 +1,4 @@
+using System;
 using TMPro;
 using UnityEngine;
 
@@ -8,8 +9,10 @@ public class UI_LevelSlot : UI_EventButton, Descriptable
 
     [Header("Components")]
     [SerializeField] private TextMeshProUGUI name_text;
-    [SerializeField] private UI_EventButton build_button;
-    [SerializeField] private UI_EventButton save_button;
+    [SerializeField] private UI_CycleButton build_button;
+    [SerializeField] private UI_CycleButton save_button;
+    [SerializeField] private UI_SlotAnimator build_animator;
+    [SerializeField] private UI_SlotAnimator save_animator;
 
     // INITIALIZATION & DESTRUCTION
     public void Initialize(string world_id, LevelData lvl_data)
@@ -19,6 +22,11 @@ public class UI_LevelSlot : UI_EventButton, Descriptable
 
         // we set the level name
         if (lvl_data != null) { name_text.text = lvl_data.id; }
+    }
+    protected override void Start()
+    {
+        base.Start();
+        OnAppeared();
     }
 
     // CLICK HANDLER
@@ -31,6 +39,7 @@ public class UI_LevelSlot : UI_EventButton, Descriptable
     public void SaveLevel() => WorldBuilder.SaveLevel(level_data.id);
 
     // DESCRIPTABLE
+    public string ID => level_data?.id;
     public string Name => level_data != null ? level_data.id : "/!\\ no level data /!\\";
     public string Description => get_description();
     private string get_description()
@@ -49,5 +58,48 @@ public class UI_LevelSlot : UI_EventButton, Descriptable
             description += $"{id}  -\n";
         }
         return description;
+    }
+
+
+    // BUTTONS LOGIC
+    internal void OnAppeared()
+    {
+        build_button.SwitchToCycle(0);
+        build_button.Enable();
+        save_button.SwitchToCycle(0);
+        save_button.Disable();
+    }
+    internal void OnLevelBuilding()
+    {
+        build_button.Disable();
+        save_button.Disable();
+
+        // we set the build button to working
+        build_animator.enabled = true;
+        build_animator.Play("building");
+    }
+    internal void OnLevelBuiltAndTranslated()
+    {
+        build_animator.enabled = false;
+        build_button.SwitchToCycle(1);
+        // build_button.Enable(); // todo : change this when we make an option to check inside the built level
+        build_button.Disable(); // todo : change this when we make an option to check inside the built level
+        save_button.Enable();
+    }
+    internal void OnLevelSaving()
+    {
+        build_button.Disable();
+        save_button.Disable();
+
+        // we set the save button to working
+        save_animator.enabled = true;
+        save_animator.Play("building");
+    }
+    internal void OnLevelSaved()
+    {
+        save_animator.enabled = false;
+        build_button.Disable();
+        save_button.SwitchToCycle(1);
+        save_button.Disable();
     }
 }

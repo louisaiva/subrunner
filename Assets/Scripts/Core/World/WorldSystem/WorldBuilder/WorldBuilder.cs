@@ -100,6 +100,7 @@ public class WorldBuilder : MonoBehaviour
     public static void SaveLevel(string level_id)
     {
         slog?.Log($"SaveLevel called for level '{level_id}'");
+        UI_Manager.Instance.GetPool<UI_WorldBuilderPool>()?.OnLevelSaving(level_id);
 
 
         // we can then make rooms grab their capables
@@ -123,6 +124,7 @@ public class WorldBuilder : MonoBehaviour
         SaveEngine.SaveAIOLevel(level, StaticTargetedWorld);
         SaveEngine.CleanWorldSave(StaticTargetedWorld);
         slog?.Log($"Level '{level_id}' saved & cleaned successfully :D");
+        UI_Manager.Instance.GetPool<UI_WorldBuilderPool>()?.OnLevelSaved(level_id);
     }
 
     // CALLBACKS HANDLERS
@@ -135,23 +137,26 @@ public class WorldBuilder : MonoBehaviour
     {
         if (log_callbacks) { Debug.Log($"(WorldBuilder) Level '{level_id}' started building"); }
         build_status[level_id] = LevelBuildStatus.Building;
+        UI_Manager.Instance.GetPool<UI_WorldBuilderPool>()?.OnLevelBuilding(level_id);
     }
     private async void on_level_built(BuiltLevelData built_data)
     {
         if (log_callbacks) { Debug.Log($"(WorldBuilder) Level '{built_data.level}' built, starting translation"); }
         save_status[built_data.level] = LevelSaveStatus.SaveRequested;
         build_status[built_data.level] = LevelBuildStatus.Translating;
-        await LevelTranslator.Translate(built_data);
+        try { await LevelTranslator.Translate(built_data); }
+        catch (Exception ex) { Debug.LogError($"(WorldBuilder) Error during translation : {ex.Message}"); }
     }
     private void on_level_translated(Level level)
     {
         if (log_callbacks) { Debug.Log($"(WorldBuilder) Level '{level.ID}' translated, marking it as needing save"); }
         build_status[level.ID] = LevelBuildStatus.Built;
         save_status[level.ID] = LevelSaveStatus.SaveRequested;
-        LevelBuilder.gameObject.SetActive(false);
+        /* LevelBuilder.gameObject.SetActive(false); */
 
         // we cache the built level for later use (like when saving the world)
         built_levels_cache[level.ID] = level;
+        UI_Manager.Instance.GetPool<UI_WorldBuilderPool>()?.OnLevelBuiltAndTranslated(level.ID);
     }
 
 
