@@ -149,7 +149,7 @@ public class HealthCapacity : Capacity
             if (CapableBank.Instance.HasCapable(Capable))
             {
                 // CapableSystem.Instance.SwitchToCorpse(Capable);
-                CapableEngine.Instance.TurnToItem(Capable, "corpse", "die");
+                CapableEngine.Instance.TurnToItemAsync(Capable, "corpse", "die");
                 return true;
             }
 

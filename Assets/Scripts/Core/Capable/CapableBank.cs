@@ -128,6 +128,13 @@ public class CapableBank : MonoBehaviour
             sub_tasks.AddRange(capable.Inventory.LoadInventoryAsync(data.inventory, data.id));
         }
 
+        // and if this is a container we also load their sub capables
+        if (data is ContainerData cdata && cdata.contained_capable_ids.Count > 0)
+        {
+            if (log_asking_subtasks) { Debug.Log($"(CapableBank) Loading container {data.id} - Calling CapableEngine loading for contained capables : {string.Join(",", cdata.contained_capable_ids)}"); }
+            sub_tasks.AddRange(CapableEngine.Instance.LoadCapablesAsync(cdata.contained_capable_ids));
+        }
+
         // then we can load the data
         capable.LoadData(data);
         capable.gameObject.SetActive(true);
@@ -210,10 +217,17 @@ public class CapableBank : MonoBehaviour
         }
 
         // unload the inventory
-        if (capable.Inventory != null && capable.Inventory.Count > 0)
+        if (capable.Inventory != null)
         {
             if (log_asking_subtasks) { Debug.Log($"(CapableBank) Unloading {data.id} - Calling CapableEngine unloading for items : {string.Join(",", capable.Inventory.GetAllItems().Select(i=>i.ID))}"); }
             sub_tasks.AddRange(capable.Inventory.UnloadInventoryAsync());
+        }
+
+        // and if this is a container we also unload their sub capables
+        if (data is ContainerData cdata && cdata.contained_capable_ids.Count > 0)
+        {
+            if (log_asking_subtasks) { Debug.Log($"(CapableBank) Unloading container {data.id} - Calling CapableEngine unloading for contained capables : {string.Join(",", cdata.contained_capable_ids)}"); }
+            sub_tasks.AddRange(CapableEngine.Instance.UnloadCapablesAsync(cdata.contained_capable_ids));
         }
 
         return capable;

@@ -38,11 +38,11 @@ public class Sofa : Container, Interactable, Sittable
         // we sit on the sofa
         sit_capacity.Sit(this);
     }
-    public override void LoadCapablesAccordingly(Capable capable)
+    /* public override void LoadCapablesAccordingly(Capable capable)
     {
         // we sit on the sofa
         capable.GetCapacity<SitCapacity>()?.Sit(this, instant: true);
-    }
+    } */
 
 
 
@@ -97,17 +97,27 @@ public class Sofa : Container, Interactable, Sittable
     // DATA MANAGEMENT
     public override void LoadData(CapableData data)
     {
+        base.LoadData(data);
+        sibling_tv = null; // reset the sibling tv so next time we need it it will be the good one !
         if (data is not SofaData sofa_data) { Debug.LogError($"(Sofa) {name} cannot load data because it's not a SofaData"); base.LoadData(data); return; }
 
-        // ! WE WANT TO SET THE LOCAL POSITIONS BEFORE calling base.LoadData()
-        // because load data calls load_capable_accordingly which call SitCapacity and so
-        // we need to have our position set :D
         local_sitting_position = sofa_data.local_sitting_position;
         local_standing_position = sofa_data.local_standing_position;
+    }
+    protected override void FinalizeLoad()
+    {
+        if (data is not SofaData sdata) { return; }
 
-        base.LoadData(data);
-
-        sibling_tv = null; // reset the sibling tv so next time we need it it will be the good one !
+        // here we suppose we have loaded contained capables
+        foreach (string id in sdata.contained_capable_ids)
+        {
+            if (!CapableBank.Instance.TryGetLoadedCapable(id, out Capable capable))
+            {
+                Debug.LogError($"(Sofa) Can't finalize load for contained capable {id} because bank has no corresponding loaded capable ://");
+                continue;
+            }
+            capable.GetCapacity<SitCapacity>()?.Sit(this, instant: true);
+        }
     }
     public override ICapableData GetStaticData()
     {

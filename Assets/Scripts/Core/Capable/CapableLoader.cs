@@ -18,6 +18,7 @@ using UnityEngine;
     // MAIN ENTRY POINTS
     public CapableLoadTask AskLoadCapable(string id, bool asap=false) => AskLoad<CapableLoadTask>(new string[1] {id}, asap:asap).FirstOrDefault();
     // public CapableUnloadTask AskUnloadCapable(string id, bool asap = false) => AskUnload<CapableUnloadTask>(new string[1] {id}, asap:asap).FirstOrDefault();
+    // public CapableLoadTask AskLoadCapable(string id, Action<Loader.LoadTask> on_success_callback = null) => AskLoadCapables(new List<string> {id}, on_success_callback);
     public List<CapableLoadTask> AskLoadCapables(List<string> ids, Action<Loader.LoadTask> on_success_callback = null)
     {
         List<CapableLoadTask> tasks = AskLoad<CapableLoadTask>(ids.ToArray());
@@ -28,6 +29,7 @@ using UnityEngine;
         }
         return tasks;
     }
+    public CapableUnloadTask AskUnloadCapable(string id, bool asap = false) => AskUnload<CapableUnloadTask>(new string[1] {id}, asap: asap).FirstOrDefault();
     public List<CapableUnloadTask> AskUnloadCapables(List<string> ids) => AskUnload<CapableUnloadTask>(ids.ToArray());
 
     // TEMPORAIRE

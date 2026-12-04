@@ -236,7 +236,12 @@ public class Movable : Capable
         AddEffect(Effect.BeingCarried, -888f);
 
         if (FeetCollider != null) { FeetCollider.enabled = false; }
-        if (Rb != null) { Rb.simulated = false; }
+        // if (Rb != null) { Rb.simulated = false; }
+        if (Rb != null)
+        {
+            Rb.constraints = RigidbodyConstraints2D.FreezeAll;
+            Rb.Sleep();
+        }
     }
     public void EnableMovements()
     {
@@ -245,7 +250,12 @@ public class Movable : Capable
         RemoveEffect(Effect.BeingCarried);
 
         if (FeetCollider != null) { FeetCollider.enabled = true; }
-        if (Rb != null) { Rb.simulated = true; }
+        // if (Rb != null) { Rb.simulated = true; }
+        if (Rb != null)
+        {
+            Rb.constraints = RigidbodyConstraints2D.FreezeRotation;
+            Rb.Sleep();
+        }
     }
 
     // gizmos

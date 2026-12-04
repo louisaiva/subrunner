@@ -365,6 +365,7 @@ public class Capable : MonoBehaviour, Debuggable
 
         // we drop all items on the ground
         List<Item> items = Inventory.Items;
+        Debug.Log($"(Capable) Dropping all {items.Count} items : {string.Join(", ",items.Select(i=>i.ID))}");
         for (int i = items.Count - 1; i >= 0; i--)
         {
             // check if we are the controlled capable & if this is shoes item

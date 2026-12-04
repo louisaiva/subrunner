@@ -68,7 +68,7 @@ public class Distributor : Crafter
         
         // we destroy the ticket
         Inventory.Drop(pending_tickets[0], on_ground:false);
-        CapableEngine.Instance.DespawnCapable(pending_tickets[0].data);
+        CapableEngine.Instance.DespawnCapableAsync(pending_tickets[0].data);
         pending_tickets.RemoveAt(0);
         if (pending_tickets.Count > 0) { yield return distribute_pasta(); }
         pasta_coroutine = null;

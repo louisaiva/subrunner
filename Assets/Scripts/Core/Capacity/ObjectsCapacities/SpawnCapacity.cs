@@ -1,5 +1,6 @@
 
 using System;
+using System.Threading.Tasks;
 using UnityEngine;
 
 /// <summary>
@@ -50,7 +51,7 @@ public class SpawnCapacity : Capacity
     {
         if (string.IsNullOrEmpty(id_or_template))
         {
-            if (log) { Debug.LogError("(SpawnCapacity - Spawn) id_or_template is null or empty, canot spawn entity."); }
+            if (log) { Debug.LogWarning("(SpawnCapacity - Spawn) id_or_template is null or empty, canot spawn entity."); }
             return;
         }
         
@@ -81,11 +82,17 @@ public class SpawnCapacity : Capacity
         // // e can have a real world id as parameter, which means we can spawn entities that
         // // ! were in the spawner (you need to figure the spawner as a burrow)
         Capable entity = null;
-        if (CapableEngine.Instance.HasTemplate(id_or_template)) { entity = CapableEngine.Instance.SpawnCapable(id_or_template); }
-        else { entity = CapableEngine.Instance.LoadCapable(id_or_template); }
+        if (CapableEngine.Instance.HasTemplate(id_or_template)) { entity = await CapableEngine.Instance.SpawnTemplateAsync(id_or_template); }
+        else
+        {
+            // entity = CapableEngine.Instance.LoadCapable(id_or_template);
+            CapableLoadTask task = CapableEngine.Instance.LoadCapableAsync(id_or_template, asap:true);
+            while (!task.IsDone) { await Task.Yield(); }
+            entity = CapableBank.Instance.GetLoadedCapable(task.ID);
+        }
         if (entity == null)
         {
-            if (log) { Debug.LogWarning("(SpawnCapacity) Could not spawn entity with id or template " + id_or_template); }
+            Debug.LogError("(SpawnCapacity) Could not spawn entity with id or template " + id_or_template);
             return;
         }
 

@@ -76,7 +76,7 @@ public class Package : Movable, EndlessInteractable, TurnableIntoItem
 
             yield return null;
         }
-        CapableEngine.Instance.TurnToItem(this, "package_leftover", "idle_open");
+        CapableEngine.Instance.TurnToItemAsync(this, "package_leftover", "idle_open");
         is_turning_to_item = false;
     }
     private void cancel_coroutine()

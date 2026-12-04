@@ -85,6 +85,6 @@ public class Burner : Capable, EndlessInteractable
     {
         pending_items_to_burn.Remove(item);
         if (log) { Debug.Log($"(Burner) {ID} Burning item : '{item.id}'"); }
-        CapableEngine.LazyInstance.DespawnCapable(item);
+        CapableEngine.LazyInstance.DespawnCapableAsync(item);
     }
 }

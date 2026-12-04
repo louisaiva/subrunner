@@ -341,6 +341,6 @@ public class UI_TimelineCapableCaller : MonoBehaviour
     public void Despawn()
     {
         if (capable == null) { Debug.LogError("(UI_TimelineCapableCaller) No capable connected"); return; }
-        CapableEngine.Instance.DespawnCapable(Capable.data);
+        CapableEngine.Instance.DespawnCapableAsync(Capable.data);
     }
 }
