@@ -91,18 +91,20 @@ public abstract class Capacity : MonoBehaviour
         FinalizeLoad();
     }
     protected abstract void FinalizeLoad();
-    public virtual void UnloadData()
+    public virtual void BeforeUnloadData()
     {
         // save dynamic data
         SaveInstanceData();
 
+        // stop all coroutines
+        StopAllCoroutines();
+    }
+    public virtual void UnloadData()
+    {
         data.OnUnloaded(this);
         _ready = false;
         this.data = null;
         this._capable = null;
-
-        // stop all coroutines
-        StopAllCoroutines();
     }
 
     // SAVE DYNAMIC DATA

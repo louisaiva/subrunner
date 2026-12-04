@@ -335,24 +335,27 @@ public class CapacityEngine : BSOD_System<CapacityEngine>
     /// use above methods
     /// </summary>
     /// <param name="capacity_id"></param>
-    public void DespawnCapacity(string capacity_id)
+    public CapacityUnloadTask DespawnCapacityAsync(string capacity_id)
     {
-        if (!world_capacities_data.ContainsKey(capacity_id)) { return; }
+        CapacityUnloadTask task = new CapacityUnloadTask();
+        if (!world_capacities_data.ContainsKey(capacity_id)) { return task; }
 
         // unload the capacity if loaded
-        if (loader.loaded_capacities_data.ContainsKey(capacity_id))
+        task = UnloadCapacityAsync(capacity_id);
+        /* if (loader.loaded_capacities_data.ContainsKey(capacity_id))
         {
-            Capacity capacity = CapacityBank.Instance.GetLoadedCapacity(capacity_id);
-            string owner_id = world_capacities_data[capacity_id].owner_id;
-            Capable owner = CapableBank.Instance.GetLoadedCapable(owner_id);
-            UnloadCapacities(new List<string>() { capacity_id }, owner);
-        }
+            // Capacity capacity = CapacityBank.Instance.GetLoadedCapacity(capacity_id);
+            // string owner_id = world_capacities_data[capacity_id].owner_id;
+            // Capable owner = CapableBank.Instance.GetLoadedCapable(owner_id);
+            // UnloadCapacities(new List<string>() { capacity_id }, owner);
+        } */
 
         // now the capacity is unloaded, we remove the data
         OnCapacityDespawned?.Invoke(world_capacities_data[capacity_id]);
         world_capacities_data.Remove(capacity_id);
         World.Instance.UnregisterUniqueID(capacity_id);
         if (log_spawning) { Debug.Log($"(CapacityEngine - Despawn) Capacity '{capacity_id}' WAS DESPAWN VIOLENTLY (not clean)"); }
+        return task;
     }
 
 
@@ -364,7 +367,7 @@ public class CapacityEngine : BSOD_System<CapacityEngine>
 
 
     // LOAD CAPACITIES
-    [Obsolete("Use Async method instead, or write a CapacityLoader.LoadCapacityImmediately() method instead")]
+    [Obsolete("Use Async method instead")]
     public List<Capacity> LoadCapacities(List<string> capacities_ids, Capable capable)
     {
         List<Capacity> capas = new List<Capacity>();
@@ -375,15 +378,17 @@ public class CapacityEngine : BSOD_System<CapacityEngine>
         return capas;
     }
     public List<CapacityLoadTask> LoadCapacitiesAsync(List<string> ids) => loader.AskLoadCapacities(ids);
+    public CapacityLoadTask LoadCapacityAsync(string id, bool asap=true) => loader.AskLoadCapacity(id, asap:asap);
 
 
     // UNLOAD CAPACITIES
-    [Obsolete("Use Async method instead, or write a CapacityLoader.UnloadCapacityImmediately() method instead")]
+    [Obsolete("Use Async method instead")]
     public void UnloadCapacities(List<string> capacities_ids, Capable capable)
     {
         foreach (string id in capacities_ids) { loader.UnloadCapacityImmediately(id, capable); }
     }
     public List<CapacityUnloadTask> UnloadCapacitiesAsync(List<string> ids) => loader.AskUnloadCapacities(ids);
+    public CapacityUnloadTask UnloadCapacityAsync(string id, bool asap = true) => loader.AskUnloadCapacity(id, asap: asap);
     public void UnregisterCapacities(List<string> capacities_ids, Capable capable)
     {
         List<Capacity> capas = CapacityBank.Instance.GetLoadedCapacities(capacities_ids);

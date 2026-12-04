@@ -518,6 +518,11 @@ public class Capable : MonoBehaviour, Debuggable
         FinalizeLoad();
     }
     protected virtual void FinalizeLoad() { }
+    public virtual void BeforeUnload()
+    {
+        // we make all our capacities before unload data
+        foreach (Capacity cap in capacities) { cap.BeforeUnloadData(); }
+    }
     public virtual void UnloadData()
     {
         // we save the dynamic data

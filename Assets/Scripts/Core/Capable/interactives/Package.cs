@@ -87,12 +87,31 @@ public class Package : Movable, EndlessInteractable, TurnableIntoItem
 
 
     // DATA LOADING
+    public static void PopulateEmptyBox(ref CapableData data)
+    {
+        if (data.inventory == null) { return; }
+        if (data.inventory.ItemsCount() > 0) { return; }
+
+        int random_eggs_to_add = Random.Range(1, 4);
+        for (int i = 0; i < random_eggs_to_add; i++)
+        {
+            ItemData egg = CapableEngine.Instance.DuplicateTemplate("spawn_egg") as ItemData;
+            if (!data.inventory.AddItem(egg))
+            {
+                Debug.LogError("(Package - LoadData) Failed to add egg to package inventory.");
+                // don't uncomment this, it will throw when we will rework the ItemPoolData add item with reference check, etc
+                // but if we comment this we will never see that it is broken, soooo leave it like this ehe :D
+                // means fewer future debug time !!!!!!!
+                // edit 03/12 -> omg yeah it was really helpful :3 gj keep going buddy
+            }
+        }
+    }
     public override void LoadData(CapableData data)
     {
         // we cancel the coroutine
         cancel_coroutine();
 
-        if (data.inventory != null && data.inventory.ItemsCount() == 0)
+        /* if (data.inventory != null && data.inventory.ItemsCount() == 0)
         {
             int random_eggs_to_add = Random.Range(1, 4);
             for (int i=0; i<random_eggs_to_add; i++)
@@ -107,7 +126,7 @@ public class Package : Movable, EndlessInteractable, TurnableIntoItem
                     // edit 03/12 -> omg yeah it was really helpful :3 gj keep going buddy
                 }
             }
-        }
+        } */
 
 
         base.LoadData(data);

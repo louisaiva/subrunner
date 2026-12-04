@@ -37,6 +37,23 @@ public class SpawnEgg : Item, TurnableIntoSomething
             return "rat";
         }
     }
+    public static void CreateRandomEgg(ref SpawnEggData sedata)
+    {
+        // if no current spawn egg data, and nothing to do, we add a random default entity or xp to spawn
+        if (!string.IsNullOrEmpty(sedata.entity_to_spawn)) { return; }
+        if (sedata.xp_to_spawn != 0f) { return; }
+
+        if (UnityEngine.Random.value < 0.5f) // 50% to give xp, 50% to give an entity
+        {
+            sedata.entity_to_spawn = RandomDefaultEntity;
+            sedata.xp_to_spawn = 0f;
+        }
+        else
+        {
+            sedata.entity_to_spawn = "";
+            sedata.xp_to_spawn = UnityEngine.Random.Range(0f, 10f); // random xp between 0 and 10
+        }
+    }
     public DropParameters DropParameters => DropParameters.Default;
 
 
@@ -70,25 +87,8 @@ public class SpawnEgg : Item, TurnableIntoSomething
             return;
         }
 
-        // if no current spawn egg data, and nothing to do, we add a random default entity or xp to spawn
-        if (string.IsNullOrEmpty(sedata.entity_to_spawn) && sedata.xp_to_spawn == 0f)
-        {
-            if (UnityEngine.Random.value < 0.5f) // 50% to give xp, 50% to give an entity
-            {
-                entity_to_spawn = RandomDefaultEntity;
-                xp_to_spawn = 0f;
-            }
-            else
-            {
-                entity_to_spawn = "";
-                xp_to_spawn = UnityEngine.Random.Range(0f, 10f); // random xp between 0 and 10
-            }
-        }
-        else
-        {
-            entity_to_spawn = sedata.entity_to_spawn;
-            xp_to_spawn = sedata.xp_to_spawn;
-        }
+        entity_to_spawn = sedata.entity_to_spawn;
+        xp_to_spawn = sedata.xp_to_spawn;
 
         base.LoadData(data);
     }
@@ -143,4 +143,6 @@ public class SpawnEgg : Item, TurnableIntoSomething
         details += $"  - XP to spawn : {xp_to_spawn}\n";
         return details;
     }
+
+    public bool IsEmpty() { return string.IsNullOrEmpty(entity_to_spawn) && xp_to_spawn == 0f; }
 }

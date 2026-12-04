@@ -11,6 +11,9 @@ using UnityEngine;
     public bool log_visibility = false;
     public bool log_data = false;
 
+    [Header("Hiding the already did error")]
+    public bool hide_already_did = false;
+
     [Header("Loaded Capables data")]
     public Dictionary<string, CapableData> loaded_capables_data = new Dictionary<string, CapableData>();
 
@@ -149,7 +152,7 @@ using UnityEngine;
         Capable capable = CapableBank.Instance.Load(data, ref sub_capacities_tasks);
         if (capable == null)
         {
-            Debug.LogError("(CapableLoader) Bank could not load " + data.id + " :/ probably another capable with same ID exists already");
+            if (!hide_already_did) { Debug.LogError("(CapableLoader) Bank could not load " + data.id + " :/ probably another capable with same ID exists already"); }
             return false;
         }
         loaded_capables_data.Add(data.id, data);
@@ -190,7 +193,7 @@ using UnityEngine;
             Capable capable = CapableBank.Instance.FinalizeCapableUnload(untask.ID);
             if (capable == null)
             {
-                Debug.LogError($"(CapableLoader - OnTaskSuccess[Unload]) Capable {untask.ID} was supposed to finalize unloading this frame but it is null ?");
+                if (!hide_already_did) { Debug.LogError($"(CapableLoader - OnTaskSuccess[Unload]) Capable {untask.ID} was supposed to finalize unloading this frame but it is null ?"); }
                 return;
             }
             unloaded_this_frame.Add(capable);
@@ -328,8 +331,7 @@ using UnityEngine;
     public override bool LoadedTheIDWithSuccess(string id, Loader loader)
     {
         if (loader is not CapableLoader cloader) { return false; }
-        if (!Load(id, cloader)) { return false; }
-        return true;
+        return Load(id, cloader);
     }
 }
 [Serializable] public class CapableUnloadTask : Loader.LoadTask
@@ -339,7 +341,6 @@ using UnityEngine;
     public override bool UnloadedTheIDWithSuccess(string id, Loader loader)
     {
         if (loader is not CapableLoader cloader) { return false; }
-        if (!Unload(id, cloader)) { return false; }
-        return true;
+        return Unload(id, cloader);
     }
 }

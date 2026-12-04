@@ -265,7 +265,7 @@ public class AIO_Loader : MonoBehaviour
                 tasks.RemoveAt(i);
             }
         }
-        if (max_frames == frames_waited) { throw new Exception($"(AIO_Loader) was waiting for capables to load, but we waited {max_frames} frames and they are not all loaded yet..."); }
+        if (max_frames == frames_waited) { Debug.LogError($"(AIO_Loader) was waiting for capables to load, but we waited {max_frames} frames and they are not all loaded yet..."); }
     }
 
     // CLEAR CACHE

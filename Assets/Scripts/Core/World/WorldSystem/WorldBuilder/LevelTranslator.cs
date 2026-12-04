@@ -315,15 +315,15 @@ public class LevelTranslator : MonoBehaviour
         if (log_translate_extended) { Debug.Log($"(LevelTranslator) Cleaning old things (doors, rooms)"); }
 
         // here we can delete the old doors that were not reused and the rooms that were not reused
-        List<Loader.LoadTask> unloadings = new List<Loader.LoadTask>();
+        List<Task> unloadings = new List<Task>();
         foreach (Door door in ltd.old_doors)
         {
             if (ltd.new_doors.Contains(door)) { continue; }
             if (log_translate_extended) { Debug.Log($"(LevelTranslator) destroying door {door.name}"); }
             // Destroy(door.gameObject);
-            CapableUnloadTask task = CapableEngine.Instance.DespawnCapableAsync(door, destroy_data:true);
-            if (task == null) { Debug.LogError($"(LevelTranslator) Could not unload door {door.ID} because door is {door} ? data is {door?.data?.GetDetails()}"); }
-            else { unloadings.Add(task); }
+            unloadings.Add(CapableEngine.Instance.DespawnCapableAsync(door, destroy_data:true));
+            // if (task == null) { Debug.LogError($"(LevelTranslator) Could not unload door {door.ID} because door is {door} ? data is {door?.data?.GetDetails()}"); }
+            // else { unloadings.Add(task); }
         }
         foreach (Chunk old_chunk in old_chunks)
         {
@@ -335,10 +335,7 @@ public class LevelTranslator : MonoBehaviour
 
         while (unloadings.Count > 0)
         {
-            for (int i=unloadings.Count-1;i>=0;i--)
-            {
-                if (unloadings[i].IsDone) { unloadings.RemoveAt(i); }
-            }
+            for (int i=unloadings.Count-1;i>=0;i--) { if (unloadings[i].IsCompleted) { unloadings.RemoveAt(i); } }
             await Task.Yield();
         }
     }

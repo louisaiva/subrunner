@@ -83,6 +83,7 @@ public class CapableBank : MonoBehaviour
     public bool log_inventory_build = false;
     public bool log_feet = false;
     public bool log_finalizing = false;
+    public bool hide_already_did = false;
 
     // ACTIONS
     public Action<CapableData> OnCapableLoading = delegate { }; // fired BEFORE the data is loaded
@@ -97,8 +98,8 @@ public class CapableBank : MonoBehaviour
         // first we ensure we don't have a capable like this one already
         if (loaded_capables.ContainsKey(data.id))
         {
-            Debug.LogError("(CapableBank) We already have a loaded capable with id : " + data.id + ". This could mean that the CapableLoader and the bank have dict integrity differences. If this capable was loaded immediately, then you should suppose big breaking issue --> the Loader will think this was just unpooled but it was not pooled, so we may end up with 2 consecutive load finalizing. wtf will happen next ??".Red());
-            return loaded_capables[data.id]; // ? should we return null instead ? (it was returning null before.)
+            if (!hide_already_did) { Debug.LogError("(CapableBank) We already have a loaded capable with id : " + data.id + ". This could mean that the CapableLoader and the bank have dict integrity differences. If this capable was loaded immediately, then you should suppose big breaking issue --> the Loader will think this was just unpooled but it was not pooled, so we may end up with 2 consecutive load finalizing. wtf will happen next ??".Red()); }
+            return null; // ? should we return null instead ? (it was returning null before.)
         }
 
         // we first try to extract a capable of the right kind from the pool
@@ -186,6 +187,13 @@ public class CapableBank : MonoBehaviour
     }
     public Capable Unload(CapableData data, ref List<Loader.LoadTask> sub_tasks)
     {
+        // first we ensure we don't have a capable like this one already
+        if (!loaded_capables.ContainsKey(data.id))
+        {
+            if (!hide_already_did) { Debug.LogError("(CapableBank) We tried unloading but we have no loaded capable with id : " + data.id + ". This could mean that the CapableLoader and the bank have dict integrity differences.".Red()); }
+            return null;
+        }
+
         // get capable
         Capable capable = GetLoadedCapable(data);
         if (capable == null)
@@ -203,6 +211,7 @@ public class CapableBank : MonoBehaviour
 
         // fire the callback
         OnCapableUnloading?.Invoke(capable);
+        capable.BeforeUnload();
         if (log_loading) { Debug.Log("(CapableBank) Unloading capable with id : " + data.id); }
 
         // here we call CapacityEngine.LoadCapacities() to get the subtasks
@@ -236,7 +245,7 @@ public class CapableBank : MonoBehaviour
     {
         if (!TryGetLoadedCapable(id, out Capable capable))
         {
-            Debug.LogError("(CapableBank) Could not finalize unloading for '" + id + "' because bank has no corresponding loaded capable !");
+            if (!hide_already_did) { Debug.LogError("(CapableBank) Could not finalize unloading for '" + id + "' because bank has no corresponding loaded capable !"); }
             return null;
         }
         if (!capable.Loaded)

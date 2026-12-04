@@ -156,10 +156,10 @@ public class ItemPool : MonoBehaviour, ItemStorer
         if (item == null) { Debug.LogError($"(ItemPool) Could not finalize loaded grab of item {item_id} because item is null ??"); return; }
 
         this.log_grab_extended = true;
-        if (!GrabInStack(item, stack))
+        if (!GrabInStack(item, stack) && !Grab(item))
         {
             this.log_grab_extended = false;
-            Debug.LogError($"(ItemPool) Could not finalize loaded grab of item {item_id} because we could not grab it in the {stack} wtf. enable more logs bool to understand what is happening. We unload the item for now.");
+            Debug.LogError($"(ItemPool) Could not finalize loaded grab of item {item_id} because :\n - 1st - we could not grab it in the {stack}\n - 2nd - we could not grab it at all ????");
             CapableEngine.Instance.UnloadCapablesAsync(new List<string> {item_id});
             return;
         }

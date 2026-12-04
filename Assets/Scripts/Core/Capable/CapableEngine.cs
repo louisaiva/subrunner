@@ -414,27 +414,7 @@ public class CapableEngine : BSOD_System<CapableEngine>
         ICapableData base_data = templates_capables_data[template];
         CapableData new_data = base_data.Duplicate() as CapableData;
         new_data.id = World.Instance.GenerateUniqueID(base_data.id);
-
-        // here we check if there also are some templates items in the inventory
-        if (new_data.inventory != null && new_data.inventory.ItemsCount() > 0)
-        {
-            foreach (ItemPoolData pool in new_data.inventory.item_pools_data)
-            {
-                foreach (ItemStackData stack in pool.stacks_data)
-                {
-                    if (stack.Count == 0) { continue; }
-                    if (!stack.items_ids[0].IsPrefix()) { continue; } // this is a real world id !
-                    // else we need to create a template for this item
-                    List<string> world_item_ids = new List<string>();
-                    for (int i=0;i<stack.Count;i++)
-                    {
-                        CapableData item = DuplicateTemplate(stack.items_ids[i]);
-                        world_item_ids.Add(item.id);
-                    }
-                    stack.SetWorldIDs(world_item_ids);
-                }
-            }
-        }
+        populate_data_and_switch_templates_for_ids(ref new_data);
 
         // generate a hash
         generate_runtime_id(new_data.id);
@@ -456,6 +436,44 @@ public class CapableEngine : BSOD_System<CapableEngine>
 
         return new_data;
     }
+
+    private void populate_data_and_switch_templates_for_ids(ref CapableData data)
+    {
+        // todo : maybe make a wrapper virtual method in CapableData so any data can apply some
+        // todo : logic OnCreation or something
+
+        // here we check if we have a SpawnEggData then we can populate it randomly
+        if (data is SpawnEggData sdata && sdata.IsEmpty()) { SpawnEgg.CreateRandomEgg(ref sdata); }
+
+        // empty package needs to be populated
+        if (Type.GetType(data.kind).IsAssignableFrom(typeof(Package)) && data.inventory != null && data.inventory.ItemsCount() == 0)
+        {
+            Package.PopulateEmptyBox(ref data);
+            // ! this needs to be before the template to runtime ids conversion so we populate with templates directly
+        }
+
+        // here we check if there also are some templates items in the inventory
+        if (data.inventory != null && data.inventory.ItemsCount() > 0)
+        {
+            foreach (ItemPoolData pool in data.inventory.item_pools_data)
+            {
+                foreach (ItemStackData stack in pool.stacks_data)
+                {
+                    if (stack.Count == 0) { continue; }
+                    if (!stack.items_ids[0].IsPrefix()) { continue; } // this is a real world id !
+                    // else we need to create a template for this item
+                    List<string> world_item_ids = new List<string>();
+                    for (int i = 0; i < stack.Count; i++)
+                    {
+                        CapableData item = DuplicateTemplate(stack.items_ids[i]);
+                        world_item_ids.Add(item.id);
+                    }
+                    stack.SetWorldIDs(world_item_ids);
+                }
+            }
+        }
+    }
+
     public CapableData DuplicateExistingData(CapableData base_data)
     {
         // 1. we duplicate the data into new data
@@ -774,19 +792,19 @@ public class CapableEngine : BSOD_System<CapableEngine>
     } */
 
     // DESPAWNING
-    public CapableUnloadTask DespawnCapableAsync(string id, bool destroy_data = true)
+    public async Task DespawnCapableAsync(string id, bool destroy_data = true)
     {
         CapableData cdata = GetCapableDataFromID(id);
-        if (cdata == null) { return null; }
-        return DespawnCapableAsync(cdata, destroy_data);
+        if (cdata == null) { return; }
+        await DespawnCapableAsync(cdata, destroy_data);
     }
-    public CapableUnloadTask DespawnCapableAsync(Capable capable, bool destroy_data = true)
+    public async Task DespawnCapableAsync(Capable capable, bool destroy_data = true)
     {
         CapableData cdata = capable.data;
-        if (cdata == null) { return null; }
-        return DespawnCapableAsync(cdata, destroy_data);
+        if (cdata == null) { return; }
+        await DespawnCapableAsync(cdata, destroy_data);
     }
-    public CapableUnloadTask DespawnCapableAsync(CapableData cdata, bool destroy_data = true)
+    public async Task DespawnCapableAsync(CapableData cdata, bool destroy_data = true)
     {
         // fire events (first of all so capable is well removed from chunk engine :D)
         OnCapableDisappear?.Invoke(cdata);
@@ -815,18 +833,18 @@ public class CapableEngine : BSOD_System<CapableEngine>
 
         // then we unload the capable
         CapableUnloadTask task = loader.AskUnloadCapable(cdata.id, asap:true);
-        // UnloadCapable(cdata.id);
+        while (!task.IsDone) { await Task.Yield(); }
         
         WorldLogger.Log("(CapableEngine) Despawned & Unloaded" + cdata.id);
 
-        if (!destroy_data) { return task; }
-
+        if (!destroy_data) { return; }
         // ! HERE WE DESTROY THE DATA -> means the capable is never coming back to life, we don't need the data anymore
+
 
         // ? here we also despawn the capacities ?
         foreach (string capacity_id in cdata.capacities_ids)
         {
-            CapacityEngine.Instance.DespawnCapacity(capacity_id);
+            CapacityEngine.Instance.DespawnCapacityAsync(capacity_id);
             // todo : use async method here also ???
         }
 
@@ -837,7 +855,6 @@ public class CapableEngine : BSOD_System<CapableEngine>
         World.Instance.UnregisterUniqueID(cdata.id);
         OnCapableDestroyed?.Invoke(cdata);
         WorldLogger.Log("(CapableEngine) Destroyed " + cdata.id);
-        return task;
     }
 
     // TURN CAPABLE TO ITEM
@@ -868,11 +885,12 @@ public class CapableEngine : BSOD_System<CapableEngine>
         if (log_item_switching) { Debug.Log($"(CapableSystem - Turning) Switched {capable.ID} to item {item.ID} \n - Capable data : \n{capable_data.GetDetails()} \n - Item data : \n{item_data.GetDetails()}"); }
         item.AnimPlayer.Play(anim_capacity_to_play);
 
-        // 4. DESPAWN THE CAPABLE
-        DespawnCapableAsync(capable_data);
-
         // 6. TRANSFER FORCES
         item.SetForces(forces);
+
+        // 4. DESPAWN THE CAPABLE
+        capable.AnimPlayer.Hide();
+        await DespawnCapableAsync(capable_data);
     }
     public async void TurnToSomethingAsync(Capable capable, string template_for_new_capable)
     {
@@ -888,7 +906,6 @@ public class CapableEngine : BSOD_System<CapableEngine>
 
         // 2. SAVE CAPABLE DATA
         capable.SaveInstanceData();
-        // if (capable.Inventory != null) { capable.Inventory.SaveDynamicInventoryData(); }
         CapableData capable_data = capable.data;
         List<Force> forces = new List<Force>((capable as Movable)?.GetForces() ?? new List<Force>()); // duplicate the forces
 
@@ -904,13 +921,15 @@ public class CapableEngine : BSOD_System<CapableEngine>
         // 4. SPAWN THE SOMETHING
         Capable new_capable = await SpawnCapableAsync(new_capable_data);
         if (new_capable == null) { Debug.LogError($"(CapableSystem - Turning) Switching {capable.ID} to something did not work ??? resulting new_capable is null :/ {new_capable}"); }
-        if (log_item_switching) { Debug.Log($"(CapableSystem - Turning) Switched {capable.ID} to something {new_capable.ID} \n - Capable data : \n{capable_data.GetDetails()} \n - Something data : \n{new_capable_data.GetDetails()}"); }
+        if (log_item_switching) { Debug.Log($"(CapableSystem - Turning) Switched {capable.ID} to something {new_capable?.ID} \n - Capable data : \n{capable_data.GetDetails()} \n - Something data : \n{new_capable_data?.GetDetails()}"); }
 
-        // 5. DESPAWN THE CAPABLE
-        DespawnCapableAsync(capable_data);
 
         // 6. TRANSFER FORCES
         if (new_capable is Movable movable) { movable.SetForces(forces); }
+
+        // 5. DESPAWN THE CAPABLE
+        capable.AnimPlayer.Hide();
+        await DespawnCapableAsync(capable_data);
     }
 
 
@@ -934,6 +953,7 @@ public class CapableEngine : BSOD_System<CapableEngine>
     public CapableLoadTask LoadCapableAsync(string capable_id, bool asap=false) => loader.AskLoadCapable(capable_id, asap:asap);
     public List<CapableLoadTask> LoadCapablesAsync(List<string> capables_ids) => loader.AskLoadCapables(capables_ids);
     public List<CapableLoadTask> LoadCapablesAsync(List<string> capables_ids, Action<Loader.LoadTask> on_success_callback) => loader.AskLoadCapables(capables_ids, on_success_callback);
+    [Obsolete("Use Async method instead")]
     public Capable LoadCapable(string id) => loader.LoadCapableImmediately(id);
     /// <summary>
     /// This method either loads instantly the capable if the

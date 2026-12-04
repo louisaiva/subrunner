@@ -82,15 +82,30 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9edc5e640e48e9e409b5e9129d3e3768, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  cooldown: 0
-  debug: 0
+  data:
+    <id>k__BackingField: 
+    <owner_id>k__BackingField: 
+    kind: 
+    local_position: {x: 0, y: 0}
+    layer: 0
+    tag: 
+  log: 0
   connection:
+    to: 
+    from: 
     type: 0
     state: 0
-    target: {fileID: 0}
+    tree: {fileID: 0}
+    children: []
   connections: []
+  incoming_connections: []
   Radius: 3
+  Tree: {fileID: 0}
   log_connection: 0
+  log_connection_details: 0
+  references:
+    version: 2
+    RefIds: []
 --- !u!114 &5901563302859541997
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -98,14 +113,14 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1038123483365548311}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 7eec115dbdabed94699baa2f8efafa8f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   vulnerabilities:
   - exploit_name: cpu_overheat
-    security_risk: 2
+    selection_priority: 1
     on_hack_started:
       m_PersistentCalls:
         m_Calls: []
@@ -131,7 +146,7 @@ MonoBehaviour:
       m_PersistentCalls:
         m_Calls: []
   - exploit_name: cpu_melt
-    security_risk: 1
+    selection_priority: 1
     on_hack_started:
       m_PersistentCalls:
         m_Calls: []
@@ -157,7 +172,7 @@ MonoBehaviour:
       m_PersistentCalls:
         m_Calls: []
   - exploit_name: cyborg_puppet
-    security_risk: 3
+    selection_priority: 1
     on_hack_started:
       m_PersistentCalls:
         m_Calls: []
@@ -196,9 +211,10 @@ MonoBehaviour:
           m_CallState: 2
   SecurityLevel: 1
   running_hacks: []
-  capable: {fileID: 0}
-  Connector: {fileID: 0}
-  Renderer: {fileID: 0}
   TargetMaterial: {fileID: 0}
-  DefaultMaterial: {fileID: 0}
+  BaseMaterial: {fileID: 0}
   log: 0
+  log_vulnerabilities: 0
+  references:
+    version: 2
+    RefIds: []

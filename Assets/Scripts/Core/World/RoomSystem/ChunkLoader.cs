@@ -45,8 +45,7 @@ using System.Collections.Generic;
     public override bool LoadedTheIDWithSuccess(string id, Loader loader)
     {
         if (loader is not ChunkLoader cloader) { return false; }
-        if (!Load(id, cloader)) { return false; }
-        return true;
+        return Load(id, cloader);
     }
 }
 [Serializable] public class ChunkUnloadTask : Loader.LoadTask
@@ -55,7 +54,6 @@ using System.Collections.Generic;
     public override bool UnloadedTheIDWithSuccess(string id, Loader loader)
     {
         if (loader is not ChunkLoader cloader) { return false; }
-        if (!Unload(id, cloader)) { return false; }
-        return true;
+        return Unload(id, cloader);
     }
 }

@@ -24,7 +24,7 @@ public class Computer : StaticDevice, Interactable, Onnable
         IsMoving = false;
 
         // we subscribe to the hover events
-        GetCapacity<HoverCapacity>().OnHoverLost += OnHoverLost;
+        // GetCapacity<HoverCapacity>().OnHoverLost += OnHoverLost;
     }
 
     // ON INTERACT / HOVER LOST

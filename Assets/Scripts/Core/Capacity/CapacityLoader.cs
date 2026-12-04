@@ -157,8 +157,7 @@ using UnityEngine;
     public override bool LoadedTheIDWithSuccess(string id, Loader loader)
     {
         if (loader is not CapacityLoader cloader) { return false; }
-        if (!Load(id, cloader)) { return false; }
-        return true;
+        return Load(id, cloader);
     }
 }
 [Serializable] public class CapacityUnloadTask : Loader.LoadTask
@@ -167,7 +166,6 @@ using UnityEngine;
     public override bool UnloadedTheIDWithSuccess(string id, Loader loader)
     {
         if (loader is not CapacityLoader cloader) { return false; }
-        if (!Unload(id, cloader)) { return false; }
-        return true;
+        return Unload(id, cloader);
     }
 }

@@ -295,7 +295,7 @@ namespace subrunner.goap
         // GIZMOS
         private void OnDrawGizmos()
         {
-            if (ia == null || ia.transform == null || walker == null) { return; }
+            if (ia == null || ia.transform == null || walker == null || data == null) { return; }
 
 
             // TTCBAS
