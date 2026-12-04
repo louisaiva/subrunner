@@ -549,7 +549,7 @@ public class Capable : MonoBehaviour, Debuggable
         AnimPlayer?.SaveDynamicPlayerData(this.data.anim_data);
 
         // we save the inventory (and so the items)
-        Inventory?.SaveDynamicInventoryData();
+        // Inventory?.SaveDynamicInventoryData();
 
         // we save the effects
         data.effects = new List<Effect>(effects);

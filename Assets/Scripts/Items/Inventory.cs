@@ -450,7 +450,7 @@ public class Inventory : MonoBehaviour, ItemStorer
 
 
     // LOADING / UNLOADING INVENTORY DATA
-    public List<Loader.LoadTask> LoadInventoryAsync(InventoryData data)
+    public List<Loader.LoadTask> LoadInventoryAsync(InventoryData data, string capable_id="anonymous")
     {
         // check if we have data
         if (data == null /* || data.item_pools_data == null */) { return null; }
@@ -458,6 +458,7 @@ public class Inventory : MonoBehaviour, ItemStorer
 
         // we set basic inventory data
         this.ItemType = data.item_type;
+        // Debug.Log($"(Inventory) loading inventory of {capable_id} : {data.GetDetails()}");
 
         // we suppose we already have the right amount of ItemPools (should be built in CapableBank)
 
@@ -471,7 +472,7 @@ public class Inventory : MonoBehaviour, ItemStorer
         // we check if we have the same amount of what the data says
         if (pools_to_fill.Count != data.item_pools_data.Count)
         {
-            Debug.LogWarning($"(Inventory - LoadInventoryData) Inventory data has {data.item_pools_data.Count} pools but we have {pools_to_fill.Count} pools on {Capable.name}");
+            Debug.LogError($"(Inventory - LoadInventoryData) Inventory data has {data.item_pools_data.Count} pools but we have {pools_to_fill.Count} pools on {capable_id}");
         }
 
         // we load the data in the pools
@@ -489,6 +490,7 @@ public class Inventory : MonoBehaviour, ItemStorer
 
             // we add the pool
             pools.Add(pools_to_fill[i]);
+            // Debug.Log($"(Inventory) attached pool {pools_to_fill[i].name} to inventory of {capable_id}");
 
             // we attach the pool
             pools_to_fill[i].AttachToInventory(this);
@@ -506,6 +508,7 @@ public class Inventory : MonoBehaviour, ItemStorer
     }
     public List<Loader.LoadTask> UnloadInventoryAsync()
     {
+        SaveDynamicInventoryData();
         List<Loader.LoadTask> subtasks = new List<Loader.LoadTask>();
         for (int i = 0; i < pools.Count; i++)
         {

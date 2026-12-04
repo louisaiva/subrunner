@@ -122,10 +122,10 @@ public class CapableBank : MonoBehaviour
         OnCapableLoading?.Invoke(data);
 
         // we ask their items to be loaded
-        if (data.inventory != null && data.inventory.ItemsCount() > 0)
+        if (data.inventory != null && data.inventory.PoolsCount > 0)
         {
             if (log_asking_subtasks) { Debug.Log($"(CapableBank) Loading {data.id} - Calling CapableEngine loading for items : {string.Join(",", data.inventory.GetAllItemsIds())}"); }
-            sub_tasks.AddRange(capable.Inventory.LoadInventoryAsync(data.inventory));
+            sub_tasks.AddRange(capable.Inventory.LoadInventoryAsync(data.inventory, data.id));
         }
 
         // then we can load the data

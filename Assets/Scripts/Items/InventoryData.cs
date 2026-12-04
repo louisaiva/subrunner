@@ -4,6 +4,14 @@ using System.Collections.Generic;
 [Serializable] public class InventoryData : DataHolder
 {
     [KindData, InstanceData] public List<ItemPoolData> item_pools_data;
+    public int PoolsCount
+    {
+        get
+        {
+            if (item_pools_data == null)  { return 0; }
+            return item_pools_data.Count;
+        }
+    }
     [KindData] public ItemType item_type;
     public int ItemsCount()
     {

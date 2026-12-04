@@ -841,6 +841,7 @@ public class CapableEngine : BSOD_System<CapableEngine>
 
         // 2. SAVE CAPABLE DATA
         capable.SaveInstanceData();
+        if (capable.Inventory != null) { capable.Inventory.SaveDynamicInventoryData(); }
         CapableData capable_data = capable.data;
         List<Force> forces = new List<Force>((capable as Movable)?.GetForces() ?? new List<Force>()); // duplicate the forces
 
@@ -873,6 +874,7 @@ public class CapableEngine : BSOD_System<CapableEngine>
 
         // 2. SAVE CAPABLE DATA
         capable.SaveInstanceData();
+        if (capable.Inventory != null) { capable.Inventory.SaveDynamicInventoryData(); }
         CapableData capable_data = capable.data;
         List<Force> forces = new List<Force>((capable as Movable)?.GetForces() ?? new List<Force>()); // duplicate the forces
 
@@ -1213,6 +1215,7 @@ public class CapableEngine : BSOD_System<CapableEngine>
         {
             if (capable == null) { continue; }
             capable.SaveInstanceData();
+            if (capable.Inventory != null) { capable.Inventory.SaveDynamicInventoryData(); }
         }
         if (log_saving) { Debug.Log($"(CapableSystem) Saved dynamic data for {capables.Count} loaded capables"); }
     }
