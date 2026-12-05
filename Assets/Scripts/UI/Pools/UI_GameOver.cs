@@ -9,10 +9,6 @@ using System.Threading.Tasks;
 
 public class UI_GameOver : UI_Pool
 {
-    
-    [Header("Perso revive parameters")]
-    [SerializeField] private GameObject perso_prefab;
-
     [Header("Inputs")]
     [SerializeField] private InputActionReference reviveInput;
     private InputAction reviveAction;

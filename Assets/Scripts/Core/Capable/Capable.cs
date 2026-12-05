@@ -15,8 +15,10 @@ public class Capable : MonoBehaviour, Debuggable
     [Header("Capable data")]
     public CapableData data;
     public bool Loaded { get { return data is not null; } }
+    private bool _unloading = false;
+    public bool Unloading => _unloading;
     private bool _ready = false;
-    public bool Ready => _ready;
+    public bool Ready => _ready && !_unloading;
     public string ID => GetStaticID();
 
 
@@ -457,6 +459,7 @@ public class Capable : MonoBehaviour, Debuggable
     public virtual void LoadData(CapableData data)
     {
         // if (CapableBank.LOG_CAPACITY_ASKING) { Debug.Log($"(Capable - LoadData) Loading capable '{data.id}' of type {data.GetType().Name}: \n\n{data.GetDetails()}"); }
+        _unloading = false;
         this.data = data;
         this.name = data.id;
         this.transform.position = data.position;
@@ -519,6 +522,8 @@ public class Capable : MonoBehaviour, Debuggable
     protected virtual void FinalizeLoad() { }
     public virtual void BeforeUnload()
     {
+        _unloading = true;
+
         // we make all our capacities before unload data
         foreach (Capacity cap in capacities) { cap.BeforeUnloadData(); }
     }
@@ -537,6 +542,7 @@ public class Capable : MonoBehaviour, Debuggable
         // we fire the data loaded event
         data.OnUnloaded(this);
         _ready = false;
+        _unloading = false;
         this.data = null;
 
         // ? I think we should move the 2 next lines above this.data = null ?   +1

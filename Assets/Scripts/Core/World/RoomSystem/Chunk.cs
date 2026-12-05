@@ -165,7 +165,8 @@ public class Chunk : MonoBehaviour
         if (Controller.Capable != capable && !CapableBank.Instance.HasCapable(capable)) { return; }
         string id = capable.data.id;
 
-        if (ChunkEngine.Instance.log_colliders) { Debug.Log($"(Room - {this.name}) {id} - IN -"); }
+        if (ChunkEngine.Instance.log_colliders) { Debug.Log($"(Chunk - {this.name}) {id} {(capable.Unloading ? "(unloading)" : "")} - IN -"); }
+        if (capable.Unloading) { return; } // if the capable is being unloaded
         
         // check if we should ignore the trigger bcz the capable just attached to something in the room
         if (ChunkEngine.Instance.ShouldIgnoreRoomTrigger(id)) { return; }
@@ -189,7 +190,8 @@ public class Chunk : MonoBehaviour
 
         if (Controller.Capable != capable && !CapableBank.Instance.HasCapable(capable)) { return; }
         string id = capable.data.id;
-        if (ChunkEngine.Instance.log_colliders) { Debug.Log($"(Room - {this.name}) {id} - OUT -"); }
+        if (ChunkEngine.Instance.log_colliders) { Debug.Log($"(Chunk - {this.name}) {id} {(capable.Unloading ? "(unloading)" : "")} - OUT -"); }
+        if (capable.Unloading) { return; } // if the capable is being unloaded
 
         // ! is data.id null ? if we unload the capable, could be
 

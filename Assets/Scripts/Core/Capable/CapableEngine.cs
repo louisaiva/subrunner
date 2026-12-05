@@ -1119,6 +1119,7 @@ public class CapableEngine : BSOD_System<CapableEngine>
     }
     public bool IsMovable(string id)
     {
+        // todo : optimizable with GameManager.IsKind(id.GetPrefix(),"Movable") <-- needs GameManager/WorldManager to store a dict of type per ids
         if (!world_capables_data.TryGetValue(id, out CapableData data))
         {
             if (!hide_log_no_data_found) { Debug.LogWarning("(CapableSystem - IsMovable) Capable data not found for id: " + id); }

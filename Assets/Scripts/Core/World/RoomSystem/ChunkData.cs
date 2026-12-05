@@ -44,14 +44,23 @@ using UnityEngine;
 
 
     // GETTERS
-    public string GetDetails()
+    public string GetDetails() => GetDetails(false);
+    public string GetDetails(bool extended = false)
     {
         string details = $"Chunk {id} :\n";
         details += $"  - owner room : {room_id}\n";
         details += $"  - position : {position}\n";
         details += $"  - neighbours : {(neighbours_ids != null ? neighbours_ids.Count : 0)} rooms\n";
         details += $"  - capables : {(capables_ids != null ? capables_ids.Count : 0)} capables\n";
+        if (extended && capables_ids != null && capables_ids.Count > 0)
+        {
+            foreach (string id in capables_ids) { details += $"    - {id}\n"; }
+        }
         details += $"  - movables : {(movables_ids != null ? movables_ids.Count : 0)} movables\n";
+        if (extended && movables_ids != null && movables_ids.Count > 0)
+        {
+            foreach (string id in movables_ids) { details += $"    - {id}\n"; }
+        }
         details += $"  - colliders : {(collider_points != null ? collider_points.Count : 0)} points\n";
         // details += $"  - lights : {(lights_data != null ? lights_data.Count : 0)} lights\n";
         return details;

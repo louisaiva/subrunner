@@ -299,22 +299,22 @@ public class ChunkEngine : BSOD_System<ChunkEngine>
     /// method we use to add capables to rooms since it has internal dict management.
     /// </summary>
     /// <param name="entity_id"></param>
-    /// <param name="room"></param>
+    /// <param name="data"></param>
     /// <param name="is_movable"></param>
-    protected void addCapableToChunk(string entity_id, ChunkData room, bool is_movable)
+    protected void addCapableToChunk(string entity_id, ChunkData data, bool is_movable)
     {
         // we add the capable to our dictionaries
-        if (!is_movable) { chunkByCapableID[entity_id] = room.id; }
-        else { chunkByMovableID[entity_id] = room.id; }
-        if (!chunkByCapableIDs.ContainsKey(room.id)) { chunkByCapableIDs[room.id] = new HashSet<string>(); }
-        if (!chunkByCapableIDs[room.id].Contains(entity_id)) { chunkByCapableIDs[room.id].Add(entity_id); }
+        if (!is_movable) { chunkByCapableID[entity_id] = data.id; }
+        else { chunkByMovableID[entity_id] = data.id; }
+        if (!chunkByCapableIDs.ContainsKey(data.id)) { chunkByCapableIDs[data.id] = new HashSet<string>(); }
+        if (!chunkByCapableIDs[data.id].Contains(entity_id)) { chunkByCapableIDs[data.id].Add(entity_id); }
 
         // we add the capable to the room's data
-        if (!is_movable && !room.capables_ids.Contains(entity_id)) { room.capables_ids.Add(entity_id); }
-        else if (is_movable && !room.movables_ids.Contains(entity_id)) { room.movables_ids.Add(entity_id); }
+        if (!is_movable && !data.capables_ids.Contains(entity_id)) { data.capables_ids.Add(entity_id); }
+        else if (is_movable && !data.movables_ids.Contains(entity_id)) { data.movables_ids.Add(entity_id); }
 
         // we invoke the event
-        OnCapableAddedToChunk?.Invoke(entity_id, room);
+        OnCapableAddedToChunk?.Invoke(entity_id, data);
     }
     /// <summary>
     /// this method removes the capable id from the room data and from the room engine dicts.
@@ -322,20 +322,20 @@ public class ChunkEngine : BSOD_System<ChunkEngine>
     /// method we use to free capables from rooms since it has internal dict management.
     /// </summary>
     /// <param name="entity_id"></param>
-    /// <param name="room"></param>
-    protected void removeCapableFromChunk(string entity_id, ChunkData room)
+    /// <param name="data"></param>
+    protected void removeCapableFromChunk(string entity_id, ChunkData data)
     {
         // we remove the capable from our dictionaries
         if (chunkByCapableID.ContainsKey(entity_id)) { chunkByCapableID.Remove(entity_id); }
         if (chunkByMovableID.ContainsKey(entity_id)) { chunkByMovableID.Remove(entity_id); }
-        if (chunkByCapableIDs.ContainsKey(room.id) && chunkByCapableIDs[room.id].Contains(entity_id)) { chunkByCapableIDs[room.id].Remove(entity_id); }
+        if (chunkByCapableIDs.ContainsKey(data.id) && chunkByCapableIDs[data.id].Contains(entity_id)) { chunkByCapableIDs[data.id].Remove(entity_id); }
 
-        // we remove the capable from the room's data
-        if (room.capables_ids.Contains(entity_id)) { room.capables_ids.Remove(entity_id); }
-        if (room.movables_ids.Contains(entity_id)) { room.movables_ids.Remove(entity_id); }
+        // we remove the capable from the chunk's data
+        if (data.capables_ids.Contains(entity_id)) { data.capables_ids.Remove(entity_id); }
+        if (data.movables_ids.Contains(entity_id)) { data.movables_ids.Remove(entity_id); }
 
         // we invoke the event
-        OnCapableRemovedFromChunk?.Invoke(entity_id, room);
+        OnCapableRemovedFromChunk?.Invoke(entity_id, data);
     }
 
 
@@ -437,7 +437,7 @@ public class ChunkEngine : BSOD_System<ChunkEngine>
         capables_attach_times[id] = Time.time;
 
         if (log_chunk_transfers) { Debug.Log($"(ChunkEngine) [{chunk.id}] >> {id} >> [none]         -- was freed !!"); }
-        if (log_loaded_area_transfers) { Debug.Log($"(ChunkEngine) [{chunk.id}] >> {id} >> [none]         -- was freed !!"); }
+        if (log_loaded_area_transfers) { Debug.Log($"(ChunkEngine) [{chunk.id}] >> {id} >> [none]         -- was freed !!\n" /* + chunk.GetDetails(extended:true) */); }
         WorldLogger.Log($"(ChunkEngine) [{chunk.id}] >> {id} >> [none]         -- was freed !!");
     }
     public bool ShouldIgnoreRoomTrigger(string id)
@@ -536,7 +536,7 @@ public class ChunkEngine : BSOD_System<ChunkEngine>
             // we assign the capable to the best room
             string out_chunk_id = current_chunk != null ? current_chunk.id : "none";
             string in_chunk_id = best_chunk != null ? best_chunk.id : "none";
-            if (log_chunk_transfers || (out_chunk_id == "none" && log_loaded_area_transfers)) { Debug.Log($"(ChunkEngine) [{out_chunk_id}] >> {capable_id} >> [{in_chunk_id}]"); }
+            if (log_chunk_transfers || ((out_chunk_id == "none" || in_chunk_id == "none") && log_loaded_area_transfers)) { Debug.Log($"(ChunkEngine) [{out_chunk_id}] >> {capable_id} >> [{in_chunk_id}] " /* + $"{current_chunk?.GetDetails(extended:true)}\n{best_chunk?.GetDetails(extended:true)}"*/ ); }
             WorldLogger.Log($"(ChunkEngine) [{out_chunk_id}] >> {capable_id} >> [{in_chunk_id}]");
             if (current_chunk != null) { removeCapableFromChunk(capable_id, current_chunk); }
             addCapableToChunk(capable_id, best_chunk, CapableEngine.Instance.IsMovable(capable_id));
@@ -793,23 +793,6 @@ public class ChunkEngine : BSOD_System<ChunkEngine>
         }
         return neighbours_ids;
     }
-    /* public void get_neighbours_recursively(ChunkData room, ref List<ChunkData> neighbours, ref List<string> neighbours_ids, int depth = 1)
-    {
-        if (depth < 0) { return; }
-
-        // we add the room to the neighbours list if not already in it
-        if (neighbours.Contains(room)) { return; }
-        neighbours.Add(room);
-        neighbours_ids.Add(room.id);
-
-        // we get the direct neighbours of the room
-        List<ChunkData> direct_neighbours = GetNeighboursData(room);
-        foreach (ChunkData neighbour in direct_neighbours)
-        {
-            // we get the neighbours of the neighbour recursively with depth - 1
-            get_neighbours_recursively(neighbour, ref neighbours, ref neighbours_ids, depth - 1);
-        }
-    } */
     public void get_neighbours_recursively(ChunkData room, ref List<ChunkData> neighbours, ref List<string> neighbours_ids, int depth = 1)
     {
         if (depth < 1) { return; }
