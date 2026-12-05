@@ -1982,6 +1982,15 @@
                     "initialStateCheck": false
                 },
                 {
+                    "name": "shift_press_n_release",
+                    "type": "Button",
+                    "id": "d1484144-f43f-4550-b84f-31d4b7e52645",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "Press(behavior=2)",
+                    "initialStateCheck": false
+                },
+                {
                     "name": "lock_shift",
                     "type": "Button",
                     "id": "d0f6c56b-2016-436e-859e-5a712bb8cba4",
@@ -2328,6 +2337,17 @@
                     "processors": "",
                     "groups": ";keyboard",
                     "action": "shift",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "dbaa21db-de86-4313-a295-3495f5f1066f",
+                    "path": "<Keyboard>/shift",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": ";keyboard",
+                    "action": "shift_press_n_release",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },

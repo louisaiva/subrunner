@@ -33,6 +33,7 @@ public class EventFeedback : InputFeedback
         {
             if (log_callbacks) { Debug.LogError($"(EventFeedback) OnInput was called but the gameObject is destroyed :/ type : {GetType().Name}, callbacks registered ? {callbacks_registered}, action is {action}, error : {e}"); }
             else { Debug.LogWarning($"(EventFeedback) callback error on input for {GetType().Name}. callbacks are ? {(callbacks_registered ? "registered" : "NOT registered")}. Enable 'log_callbacks' to see full error log"); }
+            _ui_button = null;
         }
     }
     public override void OnReset()
@@ -48,6 +49,7 @@ public class EventFeedback : InputFeedback
         {
             if (log_callbacks) { Debug.LogError($"(EventFeedback) OnReset was called but the gameObject is destroyed :/ type : {GetType().Name}, callbacks registered ? {callbacks_registered}, action is {action}, error : {e}"); }
             else { Debug.LogWarning($"(EventFeedback) callback error on input for {GetType().Name}. callbacks are ? {(callbacks_registered ? "registered" : "NOT registered")}. Enable 'log_callbacks' to see full error log"); }
+            _ui_button = null;
         }
     }
 }
