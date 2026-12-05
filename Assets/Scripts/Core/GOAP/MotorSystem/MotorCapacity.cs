@@ -254,11 +254,11 @@ public class MotorCapacity : Capacity
     {
         register_callbacks();
         Provider.enabled = true;
+        Agent.enabled = true;
     }
     public override void BeforeUnloadData()
     {
 
-        Provider.enabled = false;
         unregister_callbacks();
 
         string owner_id = data != null ? data.owner_id : "unknown";
@@ -280,6 +280,8 @@ public class MotorCapacity : Capacity
         Provider.AgentType = MotorEngine.Goap.GetAgentType("none");
         if (log_agent_type) { Debug.Log($"(MotorCapacity) {owner_id} reset GoapActionProvider agent type to 'none' from unload"); }
 
+        Provider.enabled = false;
+        Agent.enabled = false;
         // we unload the data -> will save the Provider's world data to the motor data
         base.BeforeUnloadData();
     }

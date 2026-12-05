@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using UnityEngine;
 
 
@@ -333,6 +334,13 @@ using UnityEngine;
         if (loader is not CapableLoader cloader) { return false; }
         return Load(id, cloader);
     }
+
+    public async Task<Capable> AwaitCapableLoad()
+    {
+        while (!IsDone) { await Task.Yield(); }
+        return CapableBank.Instance.GetLoadedCapable(ID);
+    }
+
 }
 [Serializable] public class CapableUnloadTask : Loader.LoadTask
 {

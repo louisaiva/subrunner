@@ -721,7 +721,12 @@ public class ChunkEngine : BSOD_System<ChunkEngine>
     {
         // ChunkLoadTask task = loader.AskLoadChunks(rooms_ids);
         // while (!task.IsDone) { await Task.Yield(); }
-        loader.AskLoadChunks(rooms_ids);
+        List<ChunkLoadTask> tasks = loader.AskLoadChunks(rooms_ids);
+        while (tasks.Count > 0)
+        {
+            await Task.Yield();
+            for (int i=tasks.Count-1;i>=0;i--) { if (tasks[i].IsDone) { tasks.RemoveAt(i); } }
+        }
     }
 
     // UNLOAD CHUNKS
@@ -730,7 +735,12 @@ public class ChunkEngine : BSOD_System<ChunkEngine>
     {
         // ChunkUnloadTask task = loader.AskUnloadChunks(rooms_ids);
         // while (!task.IsDone) { await Task.Yield(); }
-        loader.AskUnloadChunks(rooms_ids);
+        List<ChunkUnloadTask> tasks = loader.AskUnloadChunks(rooms_ids);
+        while (tasks.Count > 0)
+        {
+            await Task.Yield();
+            for (int i=tasks.Count-1;i>=0;i--) { if (tasks[i].IsDone) { tasks.RemoveAt(i); } }
+        }
     }
     /* private async Task unloadChunks(ICollection<string> rooms_ids)
     {

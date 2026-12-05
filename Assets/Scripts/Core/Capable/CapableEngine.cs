@@ -100,7 +100,7 @@ public class CapableEngine : BSOD_System<CapableEngine>
 
     // EVENTS
     public Action<CapableData> OnCapableSpawned; // only first time a capable appear
-    public Action<CapableData> OnCapableDespawned; // after this we MAY have no capable data stored anymore
+    public Action<CapableData> OnCapableDespawning; // after this we MAY have no capable data stored anymore
     public Action<CapableData> OnCapableDestroyed; // after this we have no capable data stored anymore
     public Action<CapableData> OnCapableAppear; // =/= spawned bcz it works for items too. a dropped item appears BUT is was not spawned !
     public Action<CapableData> OnCapableDisappear; // despawned capables + grabbed items
@@ -428,7 +428,7 @@ public class CapableEngine : BSOD_System<CapableEngine>
         for (int i = 0; i < new_data.capacities_ids.Count; i++)
         {
             string capa_template = new_data.capacities_ids[i];
-            CapacityEngine.Instance.SpawnCapacity(capa_template, new_data); // this replace the capacity id in the entity data
+            CapacityEngine.Instance.CreateCapacity(capa_template, new_data); // this replace the capacity id in the entity data
         }
 
         if (log_duplicating) { Debug.Log($"(CapableEngine) Duplicated {template} data to {new_data.id} \n {new_data.GetDetails()}"); }
@@ -491,7 +491,7 @@ public class CapableEngine : BSOD_System<CapableEngine>
         for (int i = 0; i < new_data.capacities_ids.Count; i++)
         {
             string capa_template = new_data.capacities_ids[i];
-            CapacityEngine.Instance.SpawnCapacityFromExistingOne(capa_template, new_data); // this replace the capacity id in the entity data
+            CapacityEngine.Instance.CreateCapacityFromExistingOne(capa_template, new_data); // this replace the capacity id in the entity data
         }
 
         if (log_duplicating) { Debug.Log($"(CapableEngine) Duplicated existing data for id {base_data.id} to {new_data.id} \n {new_data.GetDetails()}"); }
@@ -808,7 +808,7 @@ public class CapableEngine : BSOD_System<CapableEngine>
     {
         // fire events (first of all so capable is well removed from chunk engine :D)
         OnCapableDisappear?.Invoke(cdata);
-        OnCapableDespawned?.Invoke(cdata);
+        OnCapableDespawning?.Invoke(cdata);
 
         if (cdata is ItemData idata && idata.is_grabbed)
         {

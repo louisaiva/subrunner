@@ -219,7 +219,8 @@ public class AIO_Loader : MonoBehaviour
         foreach (string id in capables_ids)
         {
             if (scheduled_capable_tasks.Contains(id)) { continue; }
-            if (Controller.Capable != null && id == Controller.Capable.ID)
+            if (Controller.IsControlledCapableOrContainer(id))
+            // if (Controller.Capable != null && id == Controller.Capable.ID)
             {
                 log_loading.Warning($"Capable with id '{id}' is the currently controlled capable, skipping it to avoid conflicts");
                 continue;
@@ -241,7 +242,7 @@ public class AIO_Loader : MonoBehaviour
         }
 
         int frames_waited = 0;
-        int max_frames = 1000;
+        int max_frames = 60*5;
         while (tasks.Count > 0 && frames_waited < max_frames)
         {
             await Task.Yield();

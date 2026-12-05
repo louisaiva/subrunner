@@ -102,14 +102,6 @@ namespace subrunner.goap
         public bool unloaded { get; private set; } = false;
         public bool HasTarget => target != null; // check if we have a target to go to
 
-
-        // AWAKE & START
-        private void Start()
-        {
-            // if we are an outsider we manually call Load()
-            if (CapableBank.Instance.HasCapable(ia)) { return; }
-            Load();
-        }
         
         // LOAD / UNLOAD
         public void Load(AvoidanceData avoidance_data = null)

@@ -1,6 +1,8 @@
 #pragma warning disable 1998
 
+using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using UnityEngine;
 
 public class Controller : MonoBehaviour
@@ -108,7 +110,7 @@ public class Controller : MonoBehaviour
 
 
     // STACK MANAGEMENT
-    public bool Control(string capable_id)
+    public async Task<bool> Control(string capable_id)
     {
         if (string.IsNullOrEmpty(capable_id)) { return false; }
         if (controlled_capable != null && controlled_capable.ID == capable_id)
@@ -125,30 +127,33 @@ public class Controller : MonoBehaviour
         }
 
         // else we can control the new capable !
+        string old_controller_id = controlled_capable?.ID ?? "";
 
         // we add the current capable to the stack if there is one
-        if (controlled_capable != null) { stack.Push(controlled_capable.ID); }
-        control(capable_id);
-        OnCapableAddedToStack?.Invoke(controlled_capable.ID);
-
-        return true;
+        bool controlled_new_capable = await control(capable_id);
+        if (controlled_new_capable)
+        {
+            if (!string.IsNullOrEmpty(old_controller_id)) { stack.Push(old_controller_id); }
+            OnCapableAddedToStack?.Invoke(controlled_capable.ID); // we trigger the event for the NEW CONTROLLED CAPABLE --> the "stack" in OnAddedToStack means the stack+current controlled capable, yeah i know it is weird
+        }
+        return controlled_new_capable;
     }
-    public bool Uncontrol(bool control_next_in_stack = true)
+    public async Task<bool> Uncontrol(bool control_next_in_stack = true)
     {
         // we uncontrol the current capable, then we pop the stack and control the new top of the stack if there is one
         if (controlled_capable == null) { return false; }
         OnCapableRemovedFromStack?.Invoke( controlled_capable.ID);
         uncontrol();
-        if (control_next_in_stack && stack.Count > 0) { return control(stack.Pop()); }
+        if (control_next_in_stack && stack.Count > 0) { return await control(stack.Pop()); }
         return true;
     }
-    public bool Uncontrol(string capable_id)
+    public async Task<bool> Uncontrol(string capable_id)
     {
         // here we want to uncontrol the capable with the given id, SO
         // we need to uncontrol the current capable, then pop until we find the capable name
         // and then control the new top of the stack if there is one
         if (controlled_capable == null) { return false; }
-        if (controlled_capable.ID == capable_id) { return Uncontrol(); }
+        if (controlled_capable.ID == capable_id) { return await Uncontrol(); }
         if (!stack.Contains(capable_id))
         {
             // if the capable is not in the stack, we do nothing
@@ -157,7 +162,7 @@ public class Controller : MonoBehaviour
         }
 
         // else we need to pop until we find the capable name
-        Uncontrol(control_next_in_stack : false);
+        await Uncontrol(control_next_in_stack : false);
         bool found_target = false;
         while (stack.Count > 0 && !found_target)
         {
@@ -172,7 +177,7 @@ public class Controller : MonoBehaviour
         }
 
         // then we control the new top of the stack if there is one
-        if (stack.Count > 0) { return control(stack.Pop()); }
+        if (stack.Count > 0) { return await control(stack.Pop()); }
         return true;
     }
     public bool UncontrolAll(bool log = false)
@@ -215,15 +220,17 @@ public class Controller : MonoBehaviour
     ///
 
     // CONTROL / UNCONTROL
-    private bool control(string capable_id)
+    private async Task<bool> control(string capable_id)
     {
         // ensure the capable is loaded
         if (!CapableBank.LazyInstance.TryGetLoadedCapable(capable_id, out Capable capable))
         {
-            capable = CapableEngine.LazyInstance.LoadCapable(capable_id);
+            // capable = CapableEngine.LazyInstance.LoadCapable(capable_id);
+            CapableLoadTask task = CapableEngine.Instance.LoadCapableAsync(capable_id, asap: true);
+            capable = await task.AwaitCapableLoad();
             if (capable == null)
             {
-                Debug.LogError($"(Controller) Could not load instantly capable '{capable_id}' so we won't control it oopsie");
+                Debug.LogError($"(Controller) Could not load capable '{capable_id}' so we won't control it oopsie");
                 return false;
             }
         }
@@ -403,7 +410,7 @@ public class Controller : MonoBehaviour
     public void OnControllerDied(CapableData cdata)
     {
         if (Capable == null) { return; }
-        if (log_callbacks) { Debug.Log($"(Controller) '{cdata.id}' just died !! (controller.capable is '{Capable.ID}')"); }
+        if (log_callbacks) { Debug.Log($"(Controller) '{cdata.id}' just died !! (controller.capable is '{Capable.ID}') and stack is {GetStackDetails()}"); }
 
         // we do the biggest screenshake
         CameraShaker.Instance.Shake(4f);
@@ -421,8 +428,10 @@ public class Controller : MonoBehaviour
         // on switch au game_over panel
         UI_Manager.Instance.SwitchTo("game_over", force: true, override_transition: true);
     }
+
     public void OnControllerHealed(float heal_amount)
     {
+        if (heal_amount == 0f) { return; }
         if (Capable == null) { return; }
         if (log_callbacks) { Debug.Log($"(Controller) '{Capable.ID}' just healed {heal_amount} of life !!"); }
 
@@ -469,7 +478,7 @@ public class Controller : MonoBehaviour
 
     // HANDLE DESPAWN
     private string duplicated_perso_for_respawn = null;
-    public void handle_capable_despawned(CapableData data)
+    public async void handle_capable_despawning(CapableData data)
     {
         if (!IsCapableControlledSomewhere(data.id)) { return; }
         if (Perso.ID == data.id)
@@ -477,15 +486,17 @@ public class Controller : MonoBehaviour
             // we get the controlled capable data so we can modify few things (heal max, apply respawn point, etc)
             // ! important : we duplicate EXISTING DATA so the capable will receive new id otherwise we will have 2 capables
             // ! sharing the same id (and a controlled id which is even worse)
-            CapableData capable = CapableEngine.LazyInstance.DuplicateExistingData(data);
-            if (capable == null)
+            CapableData new_data = CapableEngine.LazyInstance.DuplicateExistingData(data);
+            if (new_data == null)
             {
                 Debug.LogError($"(Controller) There were some errors while duplicating the perso data from the CapableEngine !!");
                 return;
             }
-            duplicated_perso_for_respawn = capable.id;
+            duplicated_perso_for_respawn = new_data.id;
+            if (log_callbacks) { Debug.Log($"(Controller) Controller Despawned. Duplicated existing data of {data.id} inside new data of {new_data.id} : {new_data.GetDetails()}"); }
         }
-        Uncontrol(data.id);
+        try { await Uncontrol(data.id); }
+        catch (Exception e) { Debug.LogError($"(Controller) Handle capable despawned catched an exception during Uncontrol : {e.Message}"); }
     }
 
     // LAST SOFA REGISTRATION
@@ -500,7 +511,7 @@ public class Controller : MonoBehaviour
     }
 
     // RESPAWN
-    public void RespawnPerso()
+    public async Task RespawnPerso()
     {
         if (Perso != null) { return; } // if we already control a perso, we do nothing
 
@@ -540,7 +551,7 @@ public class Controller : MonoBehaviour
         if (log) { Debug.Log($"(Controller) Duplicated existing data for '{capable.id}' & Ready to load data :\n{capable.GetDetails()}"); }
 
         // then we load the controller data again, which will load the capable data we just modified
-        LoadData(new_data, tp: false);
+        await LoadData(new_data, tp: false);
         GameManager.State = GameState.Gaming;
     }
 
@@ -572,7 +583,13 @@ public class Controller : MonoBehaviour
         }
         return false;
     }
-
+    public string GetStackDetails()
+    {
+        string debug = "controller stack details :\n";
+        if (Capable != null) { debug += " - " + controlled_capable.ID + "\n"; }
+        foreach (string id in stack) { debug += " - " + id + "\n"; }
+        return debug;
+    }
     public string GetControllerPosition()
     {
         Capable controller = ControlledCapable;
@@ -582,6 +599,22 @@ public class Controller : MonoBehaviour
         details += $" - position : {controller.transform.position}";
         // details += $" - position : {controller.transform.position}";
         return details;
+    }
+    public static bool IsControlledCapableOrContainer(string id)
+    {
+        if (Capable == null) { return false; }
+        if (Capable.ID == id) { return true; }
+
+        // we have a capable but not with the specified id. we check for a container
+        if (!Capable.TryGetCapacity(out SitCapacity sitter)) { return false; }
+        Container container = sitter.CurrentSofa;
+        if (container == null) { return false; }
+        return container.ID == id;
+
+        // ! this method has 2 flaws
+        // 1. this does not check in the stack
+        // 2. this only allows 1 level of containment.
+        //    what is the container is inside a container ? can this happen ?
     }
 
     // CLEAR STACK
@@ -612,10 +645,10 @@ public class Controller : MonoBehaviour
         if (data == null) { return; }
 
         // load the data & control the initial capable
-        LoadData(data, tp:true);
+        await LoadData(data, tp:true);
 
         // register to CapableEngine despawn event
-        CapableEngine.LazyInstance.OnCapableDespawned += handle_capable_despawned;
+        CapableEngine.LazyInstance.OnCapableDespawning += handle_capable_despawning;
 
         if (log) { Debug.Log($"(Controller) CONTROLLER SUCCESSFULLY LOADED for '{world_id}' !\n{data.GetDetails()}"); }
     }
@@ -624,7 +657,7 @@ public class Controller : MonoBehaviour
         if (log) { Debug.Log($"(Controller) Unloading controller data ..."); }
 
         // unregister to CapableEngine despawn event
-        CapableEngine.LazyInstance.OnCapableDespawned -= handle_capable_despawned;
+        CapableEngine.LazyInstance.OnCapableDespawning -= handle_capable_despawning;
         
         UncontrolAll(log);
 
@@ -635,7 +668,7 @@ public class Controller : MonoBehaviour
     [Header("On Load Data parameters")]
     [Tooltip("If true, the controller will respawn the template capable EACH time the world is loaded ! THIS MEANS YOU LOSE INVENTORY & POSITION, don't enable this if you don't need it")]
     [SerializeField] private bool respawn_template = false;
-    public void LoadData(ControllerData data, bool tp = true)
+    public async Task LoadData(ControllerData data, bool tp = true)
     {
         if (log) { Debug.Log($"(Controller) Controller data ready to be loaded : {data.GetDetails()}"); }
         this.data = data;
@@ -669,7 +702,9 @@ public class Controller : MonoBehaviour
             if (CapableBank.LazyInstance.TryGetLoadedCapable(container.id, out Capable container_capable))
             {
                 // if the container IS loaded, it means we need to first, load the capable, then make it sit on the container
-                Capable capable = CapableEngine.LazyInstance.LoadCapable(capable_id);
+                // Capable capable = CapableEngine.LazyInstance.LoadCapable(capable_id);
+                CapableLoadTask task = CapableEngine.Instance.LoadCapableAsync(capable_id);
+                Capable capable = await task.AwaitCapableLoad();
                 capable_id = capable.ID;
 
                 if (log) { Debug.Log($"(Controller) Making the capable {capable_id} sit on the container : {container_capable.ID}"); }
@@ -693,8 +728,10 @@ public class Controller : MonoBehaviour
                 }
 
                 // then we load the container (since it is not loaded)
-                if (log) { Debug.Log($"(Controller) Loading {capable_id}'s container which is '{container.id}' because it is not loaded. should load instantly the controlled capable as well"); }
-                Capable sofa = CapableEngine.LazyInstance.LoadCapable(container.id);
+                if (log) { Debug.Log($"(Controller) Loading {capable_id}'s container which is '{container.id}' because it is not loaded. this should load the controlled capable as well"); }
+                CapableLoadTask task = CapableEngine.Instance.LoadCapableAsync(container.id);
+                Capable sofa = await task.AwaitCapableLoad();
+                // Capable sofa = CapableEngine.LazyInstance.LoadCapable(container.id);
                 if (sofa == null)
                 {
                     Debug.LogError($"(Controller) Failed to load instantly the container capable : '{container.id}' :\n{container.GetDetails()}");
@@ -706,7 +743,7 @@ public class Controller : MonoBehaviour
 
 
         // load the controlled capable
-        if (!Control(capable_id))
+        if (!await Control(capable_id))
         {
             Debug.LogError($"(Controller) Failed to control controller capable : '{capable_id}'");
             return;
@@ -721,7 +758,9 @@ public class Controller : MonoBehaviour
         {
             foreach (string id in data.stack_capable_ids)
             {
-                if (!string.IsNullOrEmpty(id)) { stack.Push(id); }
+                if (string.IsNullOrEmpty(id)) { continue; }
+                if (controlled_capable?.ID == id) { continue; } // make sure we don't add our controlled capable
+                stack.Push(id);
             }
         }
 
@@ -745,4 +784,4 @@ public class Controller : MonoBehaviour
         if (save == null) { return null; }
         return save.controller;
     }
-}
+    }

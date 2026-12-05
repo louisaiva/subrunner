@@ -148,19 +148,19 @@ public class LevelEngine : BSOD_System<LevelEngine>
         if (string.IsNullOrEmpty(room_id))
         {
             if (log_loading) { Debug.Log($"(LevelEngine) Loading all the rooms of '{level_id}'"); }
-            new_level.Load();
+            await new_level.Load();
         }
         else
         {
             if (log_loading) { Debug.Log($"(LevelEngine) Loading room {room_id} of '{level_id}'"); }
-            RoomEngine.Instance?.LoadRoom(room_id);
+            await RoomEngine.Instance?.LoadRoom(room_id);
         }
 
         if (log_loading) { Debug.Log($"(LevelEngine) Level '{level_id}' loaded"); }
         current_level = new_level;
         OnLevelLoaded?.Invoke(current_level);
         OnLevelChange?.Invoke(current_level.data);
-        load_status = LevelLoadStatus.Loaded; // todo not really, we need to wait until all capables are loaded, but idk how to trigger it
+        load_status = LevelLoadStatus.Loaded;
     }
     public async Task UnloadLevel()
     {

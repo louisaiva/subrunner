@@ -164,9 +164,16 @@ public class HoverCapacity : Capacity
     public override void UnloadData()
     {
         // we tell the hoverers we don't exist anymore
-        while (hoverers.Count > 0)
+        // while (hoverers.Count > 0)
+        for (int i=hoverers.Count-1; i>=0;i--)
         {
-            hoverers[0].GetCapacity<HoverBasedInteractCapacity>()?.HoverLostItself(this);
+            // if (ho)
+            if (!hoverers[i].TryGetCapacity(out HoverBasedInteractCapacity interactor))
+            {
+                Debug.LogWarning($"(HoverCapacity) Could not lost hover properly on {hoverers[i].ID}");
+                continue;
+            }
+            interactor.HoverLostItself(this);
         }
         this.hoverers.Clear();
 

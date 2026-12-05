@@ -74,7 +74,7 @@ public class CapacityEngine : BSOD_System<CapacityEngine>
     //
     ///
 
-    public Action<CapacityData> OnCapacitySpawned;
+    public Action<CapacityData> OnCapacityCreated;
     public Action<CapacityData> OnCapacityDespawned;
 
 
@@ -234,7 +234,7 @@ public class CapacityEngine : BSOD_System<CapacityEngine>
     }
 
     // SPAWN CAPACITIES
-    public CapacityData SpawnCapacity(string template_id, CapableData cdata)
+    public CapacityData CreateCapacity(string template_id, CapableData cdata)
     {
         // we duplicate the data + generate unique id
         CapacityData data = DuplicateTemplate(template_id);
@@ -247,12 +247,12 @@ public class CapacityEngine : BSOD_System<CapacityEngine>
         set_owner_and_capacity_ids(template_id, data, cdata);
         if (log_spawning) { Debug.Log($"(CapacityEngine - Spawn) New Capacity '{data.id}' was created from template '{template_id}' and assigned to '{cdata.id}'"); }
 
-        OnCapacitySpawned?.Invoke(data);
+        OnCapacityCreated?.Invoke(data);
 
         // we return the capacity data
         return data;
     }
-    public CapacityData SpawnCapacityFromExistingOne(string cap_id, CapableData cdata)
+    public CapacityData CreateCapacityFromExistingOne(string cap_id, CapableData cdata)
     {
         // we duplicate the data + generate unique id
         CapacityData data = DuplicateExistingCapacity(cap_id);
@@ -265,7 +265,7 @@ public class CapacityEngine : BSOD_System<CapacityEngine>
         set_owner_and_capacity_ids(cap_id, data, cdata);
         if (log_spawning) { Debug.Log($"(CapacityEngine - Spawn) New Capacity '{data.id}' was created from existing capacity '{cap_id}' and assigned to '{cdata.id}'"); }
 
-        OnCapacitySpawned?.Invoke(data);
+        OnCapacityCreated?.Invoke(data);
 
         // we return the capacity data
         return data;
@@ -288,12 +288,12 @@ public class CapacityEngine : BSOD_System<CapacityEngine>
     }
 
     // DESPAWN CAPACITY
-    public void DespawnCapacityClean(Capacity capacity)
+    public async Task DespawnCapacityCleanAsync(Capacity capacity)
     {
         if (capacity == null) { return; }
-        DespawnCapacityAndCleanOwnerLink(capacity.data.id, capacity.data.owner_id);
+        await DespawnCapacityAndCleanOwnerLink(capacity.data.id, capacity.data.owner_id);
     }
-    public void DespawnCapacityAndCleanOwnerLink(string capacity_id, string capable_id)
+    public async Task DespawnCapacityAndCleanOwnerLink(string capacity_id, string capable_id)
     {
         // we ensure we have the data and that it is unloaded
         if (!world_capacities_data.ContainsKey(capacity_id)) { return; }
@@ -303,7 +303,12 @@ public class CapacityEngine : BSOD_System<CapacityEngine>
             Capable capable = CapableBank.Instance.GetLoadedCapable(capable_id);
             if (capacity != null && capable != null)
             {
-                UnloadCapacities(new List<string>() { capacity_id }, capable);
+                List<CapacityUnloadTask> tasks = UnloadCapacitiesAsync(new List<string>() { capacity_id });
+                while (tasks.Count > 0)
+                {
+                    await Task.Yield();
+                    for (int i=tasks.Count-1;i>=0;i--) { if (tasks[i].IsDone) {tasks.RemoveAt(i); } }
+                }
             }
             else
             {
@@ -482,7 +487,7 @@ public class CapacityEngine : BSOD_System<CapacityEngine>
             string template_id = item_dynamic_required_capacities_templates_per_kinds[required_kind];
             
             // spawn the capacity with the template id
-            CapacityData data = SpawnCapacity(template_id, idata); // we don't have the capable id at this point but it doesn't matter because we will change the owner id later when we assign the capacity to the capable // todo verify we really do this since > 1.5.3d ??
+            CapacityData data = CreateCapacity(template_id, idata); // we don't have the capable id at this point but it doesn't matter because we will change the owner id later when we assign the capacity to the capable // todo verify we really do this since > 1.5.3d ??
             dynamically_pooled_ids.Add(data.id);
         }
 

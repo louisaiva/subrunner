@@ -21708,7 +21708,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::World
   load_status: 0
-  world_to_load: trans
+  world_to_load: ld
   save:
     world:
       game_version: 1.5.1c
@@ -66838,15 +66838,15 @@ MonoBehaviour:
     tasks_per_run: 6
     load_tasks: []
     unload_tasks: []
-    log_ask: 0
+    log_ask: 1
     log_ask_extended: 0
     log_run: 0
     log_loading: 0
-    log_success: 0
-    log_cancels: 0
-    log_fails: 0
+    log_success: 1
+    log_cancels: 1
+    log_fails: 1
     log_visibility: 0
-    log_data: 0
+    log_data: 1
     hide_already_did: 1
   log_templates_data_loading: 1
   log_world_data_loading: 1
@@ -86732,14 +86732,14 @@ MonoBehaviour:
     tasks_per_run: 20
     load_tasks: []
     unload_tasks: []
-    log_ask: 0
+    log_ask: 1
     log_ask_extended: 0
     log_run: 0
     log_loading: 0
-    log_success: 0
-    log_cancels: 0
-    log_fails: 0
-    log_data: 0
+    log_success: 1
+    log_cancels: 1
+    log_fails: 1
+    log_data: 1
   worlddata_loaded_done: 0
   auto_repair_owner_links_on_load: 0
   log_templates_data_loading: 1
@@ -255282,7 +255282,7 @@ MonoBehaviour:
   MADI: {fileID: 1313837727}
   log: 1
   log_perso: 1
-  log_callbacks: 0
+  log_callbacks: 1
   enable_controller_animplayer_logs: 0
   respawn_template: 0
 --- !u!114 &1409124454

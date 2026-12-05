@@ -5,6 +5,7 @@ using UnityEngine.UI;
 using TMPro;
 using System.Collections.Generic;
 using System.Collections;
+using System.Threading.Tasks;
 
 public class UI_GameOver : UI_Pool
 {
@@ -70,7 +71,8 @@ public class UI_GameOver : UI_Pool
 
         // we respawn the perso
         if (Controller.LazyInstance == null) { yield break; } // if there is no controller, we do nothing
-        Controller.LazyInstance.RespawnPerso();
+        Task task = Controller.LazyInstance.RespawnPerso();
+        while (!task.IsCompleted) { yield return null; }
     }
 
 }

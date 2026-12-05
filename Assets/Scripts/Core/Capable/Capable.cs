@@ -274,7 +274,6 @@ public class Capable : MonoBehaviour, Debuggable
 
     // CAPACITIES GETTERS
     public bool HasCapacity(string name) { return capacityByName.ContainsKey(name); }
-    public Capacity GetCapacity(string name) { return capacityByName.TryGetValue(name, out var capacity) ? capacity : null; }
     public bool TryGetCapacity<T>(out T capacity) where T : Capacity
     {
         var type = typeof(T);
@@ -282,13 +281,13 @@ public class Capable : MonoBehaviour, Debuggable
         if (capacityByExactType.TryGetValue(type, out var exact))
         {
             capacity = (T)exact;
-            return true;
+            return capacity.Ready;
         }
 
         if (capacityByAssignableTypeCache.TryGetValue(type, out var cached))
         {
             capacity = (T)cached;
-            return true;
+            return capacity.Ready;
         }
 
         foreach (var entry in capacities)
@@ -297,7 +296,7 @@ public class Capable : MonoBehaviour, Debuggable
             {
                 capacityByAssignableTypeCache[type] = found;
                 capacity = found;
-                return true;
+                return capacity.Ready;
             }
         }
 
@@ -383,11 +382,11 @@ public class Capable : MonoBehaviour, Debuggable
             DropEngine.Instance.Drop(this, items[i], parameters);
         }
     }
-    public void DropItem(Item item, DropParameters parameters = null)
+    /* public void DropItem(Item item, DropParameters parameters = null)
     {
         if (Inventory == null || !Inventory.Items.Contains(item)) { return; }
         DropEngine.Instance.Drop(this, item, parameters);
-    }
+    } */
 
 
     ///
