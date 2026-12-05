@@ -484,6 +484,11 @@ public class Controller : MonoBehaviour
         if (Perso.ID == data.id)
         {
             // we get the controlled capable data so we can modify few things (heal max, apply respawn point, etc)
+
+            // first we update its inventory so its data is fresh :)
+            if (log_callbacks) { Debug.Log($"(Controller) Controller Despawned. Old data of {data.id} is : {data.GetDetails()}"); }
+            Perso.Inventory.SaveDynamicInventoryData();
+
             // ! important : we duplicate EXISTING DATA so the capable will receive new id otherwise we will have 2 capables
             // ! sharing the same id (and a controlled id which is even worse)
             CapableData new_data = CapableEngine.LazyInstance.DuplicateExistingData(data);

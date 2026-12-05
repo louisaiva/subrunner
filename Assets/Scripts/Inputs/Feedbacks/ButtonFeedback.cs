@@ -12,9 +12,9 @@ public class ButtonFeedback : InputImageFeedback
 
 
     // START
-    public override void InitializeWithAction(InputAction action)
+    public override void InitializeWithAction(InputAction action, bool apply_callbacks_instantly=true)
     {
-        base.InitializeWithAction(action);
+        base.InitializeWithAction(action, apply_callbacks_instantly);
 
         // we get the sprite from the bank
         Sprite sprite = bank.GetInputFeedbackSprite(button_reference, !always_full);

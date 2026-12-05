@@ -29,14 +29,23 @@ public class InputFeedback : MonoBehaviour
         // we get the input manager & input
         input_manager = InputManager.LazyInstance;
         if (input == null) { return; }
+        if (callbacks_registered)
+        {
+            if (this.action == null) { return; } // we can't unregister the callbacks ???
+            unregister_callbacks(this.action); // unregister the callbacks so we can get it from the new input
+        }
         this.action = input_manager.GetAction(input);
         defineCallbacks();
     }
-    public virtual void InitializeWithAction(InputAction action)
+    public virtual void InitializeWithAction(InputAction action, bool apply_callbacks = true)
     {
+        if (apply_callbacks && callbacks_registered && this.action != null) { unregister_callbacks(this.action); }
+
+        // we set the action and define the callbacks
         this.action = action;
         defineCallbacks();
-        register_callbacks(action);
+        
+        if (apply_callbacks) { register_callbacks(action); }
         OnReset();
     }
 
@@ -97,7 +106,11 @@ public class InputFeedback : MonoBehaviour
     }
     protected virtual void OnDisable()
     {
-        if (action == null) { return; }
+        if (action == null)
+        {
+            if (callbacks_registered) { Debug.LogError($"(InputFeedback) OnDisable called but with have no action. callbacks are registered sadly :///"); }
+            return;
+        }
         unregister_callbacks(this.action);
     }
 

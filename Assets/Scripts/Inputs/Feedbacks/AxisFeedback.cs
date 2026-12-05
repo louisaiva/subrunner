@@ -18,9 +18,9 @@ public class AxisFeedback : ManualImageFeedback
     // minimal input value to consider the input as valid : 5f for mouse is good, -7f to get min threshold for joystick from input manager
     [SerializeField] protected float reset_delay = 0.1f;
 
-    public override void InitializeWithAction(InputAction action)
+    public override void InitializeWithAction(InputAction action, bool apply_callbacks_instantly=true)
     {
-        base.InitializeWithAction(action);
+        base.InitializeWithAction(action, apply_callbacks_instantly);
 
         // if input_threshold is -7f it means we wants joystick input
         if (input_threshold == -7f)

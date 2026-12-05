@@ -13,9 +13,9 @@ public class JoystickEndlessFeedback : JoystickFeedback
     private Color saved_clicked_color;
     protected System.Action<Vector2> endless_callback;
 
-    public override void InitializeWithAction(InputAction action)
+    public override void InitializeWithAction(InputAction action, bool apply_callbacks_instantly=true)
     {
-        base.InitializeWithAction(action);
+        base.InitializeWithAction(action, apply_callbacks_instantly);
 
         // we save the clicked color
         saved_clicked_color = clicked_color;

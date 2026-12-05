@@ -435,6 +435,7 @@ public class WorldManager : MonoBehaviour
         if (string.IsNullOrEmpty(world_name))
         {
             if (log_create) { Debug.LogWarning("(WorldManager) Failed to create new world because the world name is null or empty."); }
+            UI_Manager.Instance.CloseInputPopup();
             return;
         }
         else if (world_name == "_____//-!!-_o_o__") { world_name = get_first_not_existing_world_name_with_prefix(world_template); }

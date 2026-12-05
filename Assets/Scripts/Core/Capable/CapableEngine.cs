@@ -808,7 +808,6 @@ public class CapableEngine : BSOD_System<CapableEngine>
     {
         // fire events (first of all so capable is well removed from chunk engine :D)
         OnCapableDisappear?.Invoke(cdata);
-        OnCapableDespawning?.Invoke(cdata);
 
         if (cdata is ItemData idata && idata.is_grabbed)
         {
@@ -818,7 +817,7 @@ public class CapableEngine : BSOD_System<CapableEngine>
             else { Debug.LogError($"(CapableEngine) will {(destroy_data ? "destroy" : "despawn")} item {idata.id} which is grabbed but we could not make it be dropped because either its capable was not loaded either we could not acces ItemHolder."); }
         }
 
-        if (cdata.kind != "Perso")
+        if (cdata is not PersoData)
         {
             // we also need to despawn all their inventory
             List<string> items_ids = new List<string>();
@@ -830,11 +829,11 @@ public class CapableEngine : BSOD_System<CapableEngine>
             for (int i=0; i<items_ids.Count; i++) { DespawnCapableAsync(items_ids[i], destroy_data); }
             if (log_spawning) { Debug.Log($"(CapableEngine) Despawned {cdata.id} and its inventory of {items_ids.Count} items : {string.Join(", ", items_ids)}"); }
         }
+        OnCapableDespawning?.Invoke(cdata);
 
         // then we unload the capable
         CapableUnloadTask task = loader.AskUnloadCapable(cdata.id, asap:true);
         while (!task.IsDone) { await Task.Yield(); }
-        
         WorldLogger.Log("(CapableEngine) Despawned & Unloaded" + cdata.id);
 
         if (!destroy_data) { return; }

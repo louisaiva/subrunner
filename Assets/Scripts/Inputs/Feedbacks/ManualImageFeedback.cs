@@ -26,7 +26,7 @@ public class ManualImageFeedback : InputFeedback, Colorant
     [SerializeField] protected Sprite base_sprite;
     // only has base sprite, please inherit the class to add sprites
 
-    public override void InitializeWithAction(InputAction action)
+    public override void InitializeWithAction(InputAction action, bool apply_callbacks_instantly = true)
     {
         // we verify the image & the input
         if (log)
@@ -34,7 +34,7 @@ public class ManualImageFeedback : InputFeedback, Colorant
             if (image == null) { Debug.LogWarning("(InputImageFeedback : " + name + " ) image is not set ! you should assign it in the inspector"); }
         }
 
-        base.InitializeWithAction(action);
+        base.InitializeWithAction(action, apply_callbacks_instantly);
     }
 
     public override void OnInput()
