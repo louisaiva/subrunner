@@ -66838,15 +66838,15 @@ MonoBehaviour:
     tasks_per_run: 6
     load_tasks: []
     unload_tasks: []
-    log_ask: 1
+    log_ask: 0
     log_ask_extended: 0
     log_run: 0
     log_loading: 0
-    log_success: 1
-    log_cancels: 1
-    log_fails: 1
+    log_success: 0
+    log_cancels: 0
+    log_fails: 0
     log_visibility: 0
-    log_data: 1
+    log_data: 0
     hide_already_did: 1
   log_templates_data_loading: 1
   log_world_data_loading: 1
@@ -66882,7 +66882,7 @@ MonoBehaviour:
   log_asking_subtasks: 0
   log_inventory_build: 0
   log_feet: 0
-  log_finalizing: 1
+  log_finalizing: 0
   hide_already_did: 1
 --- !u!114 &313120231
 MonoBehaviour:
@@ -86732,14 +86732,14 @@ MonoBehaviour:
     tasks_per_run: 20
     load_tasks: []
     unload_tasks: []
-    log_ask: 1
+    log_ask: 0
     log_ask_extended: 0
     log_run: 0
     log_loading: 0
-    log_success: 1
-    log_cancels: 1
-    log_fails: 1
-    log_data: 1
+    log_success: 0
+    log_cancels: 0
+    log_fails: 0
+    log_data: 0
   worlddata_loaded_done: 0
   auto_repair_owner_links_on_load: 0
   log_templates_data_loading: 1

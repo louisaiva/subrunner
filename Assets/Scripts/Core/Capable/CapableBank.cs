@@ -563,7 +563,7 @@ public class CapableBank : MonoBehaviour
                 if (kvp.Value.Loaded) { debug += "loaded ".Green(); }
                 else { debug += "------ ".Red(); total_problems++; }
                 if (kvp.Value.Ready) { debug += "ready".Green(); }
-                else { debug += "-----".Yellow(); }
+                else { debug += "-----".Yellow(); total_problems++; }
             }
             debug += " " + kvp.Key;
             if (kvp.Value == null) { continue; }
