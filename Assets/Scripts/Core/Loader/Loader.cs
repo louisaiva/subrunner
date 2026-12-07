@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using NUnit.Framework.Interfaces;
 using UnityEngine;
 
 
@@ -58,7 +59,7 @@ using UnityEngine;
     }
 
     // ASK LOAD & ASK UNLOAD
-    protected virtual List<T> AskLoad<T>(string[] ids, bool asap=false) where T : LoadTask, new()
+    protected virtual List<T> AskLoad<T>(string[] ids, bool asap = false, TaskCallbacks cb = null) where T : LoadTask, new()
     {
         if (ids.Length == 0) { return null; }
         List<T> new_loads = new List<T>();
@@ -98,10 +99,13 @@ using UnityEngine;
             
             if (log_ask_extended) { Debug.Log($"({this.GetType().Name}) created load_task for {id}" + (asap ? " [asap]" : "")); }
         }
-
+        
+        // sets potential callbacks
+        if (cb == null) { return new_loads; }
+        foreach (T task in new_loads) { task.SetCallbacks(cb); }
         return new_loads;
     }
-    protected virtual List<T> AskUnload<T>(string[] ids, bool asap = false) where T : LoadTask, new()
+    protected virtual List<T> AskUnload<T>(string[] ids, bool asap = false, TaskCallbacks cb = null) where T : LoadTask, new()
     {
         if (ids.Length == 0) { return null; }
         List<T> new_unloads = new List<T>();
@@ -142,8 +146,12 @@ using UnityEngine;
             if (log_ask_extended) { Debug.Log($"({this.GetType().Name}) created unload_task for {id}" + (asap ? " [asap]" : "")); }
         }
 
+        // sets potential callbacks
+        if (cb == null) { return new_unloads; }
+        foreach (T task in new_unloads) { task.SetCallbacks(cb); }
         return new_unloads;
     }
+
 
     // ON CANCEL / ON FAILED CALLBACKS
     private void TaskSuccess(LoadTask task)
@@ -395,7 +403,7 @@ using UnityEngine;
         public bool IsRunCompleted => run_completed;
         public bool IsSuccessful => state == TaskState.Successful;
         public bool IsCanceled => state == TaskState.Canceled;
-        protected virtual bool cancel_when_sub_tasks_are_canceled => false;
+        // protected virtual bool cancel_when_sub_tasks_are_canceled => false;
         public bool IsFailed => state == TaskState.Failed;
         public bool IsDone => IsSuccessful || IsCanceled || IsFailed;
         public System.Action<LoadTask> OnSuccess;
@@ -420,32 +428,60 @@ using UnityEngine;
         {
             state = TaskState.Successful;
             OnSuccess?.Invoke(this);
+            ClearCallbacks();
         }
+        // public void Cancel()
+        // {
+        //     if (IsDone) { return; }
+        //     try_to_succeed_task_if_almost_successful();
+
+        //     state = TaskState.Canceled;
+        //     OnCanceled?.Invoke(this);
+
+        //     // here we need to propagate cancel to sub task
+        //     for (int i = sub_tasks.Count - 1; i >= 0; i--)
+        //     {
+        //         sub_tasks[i].Cancel();
+        //     }
+
+        //     // ! we don't want to clear the id flag here !! some methods (CapableLoader.LoadImmediatley()) 
+        //     // are using the id flag to immediately load the capacities just after Canceleing
+        // }
         public void Cancel()
         {
             if (IsDone) { return; }
-
-            state = TaskState.Canceled;
-            OnCanceled?.Invoke(this);
 
             // here we need to propagate cancel to sub task
             for (int i = sub_tasks.Count - 1; i >= 0; i--)
             {
                 sub_tasks[i].Cancel();
+                if (!sub_tasks[i].IsRunCompleted) { sub_tasks.RemoveAt(i); }
+                if (sub_tasks[i].IsSuccessful) { sub_tasks.RemoveAt(i); }
             }
 
-            // ! we don't want to clear the id flag here !! some methods (CapableLoader.LoadImmediatley()) 
-            // are using the id flag to immediately load the capacities just after Canceleing
+            // here, only the subtasks that ran but could not finalize - and went cancel -
+            // are still in the sub_tasks list.
+
+            // then we have 3 choices :
+            //  - if did not ran : Cancel
+            //  - if ran and still have sub tasks (means some could not finalize), then we cancel
+            //  - if ran and have no sub tasks (means every one could finalize), we succeed
+            if (IsRunCompleted && sub_tasks.Count == 0) { Succeed(); return; }
+            
+            state = TaskState.Canceled;
+            OnCanceled?.Invoke(this);
+            ClearCallbacks();
         }
         public void Fail()
         {
             if (IsDone) { return; }
 
-            state = TaskState.Failed;
-            OnFailed?.Invoke(this);
-
             // here we need to propagate fail to sub task
             for (int i = sub_tasks.Count - 1; i >= 0; i--) { sub_tasks[i].Cancel(); }
+
+            state = TaskState.Failed;
+            OnFailed?.Invoke(this);
+            ClearCallbacks();
         }
         public void Clear()
         {
@@ -454,7 +490,46 @@ using UnityEngine;
             run_completed = false;
             times_this_task_ran = 0;
             state = TaskState.Waiting;
+            ClearCallbacks();
         }
+
+        // cleaning cancel
+        private static Stack<LoadTask> tasks_to_succeed = new Stack<LoadTask>();
+        private static bool log_cleaning = true;
+        protected void try_to_succeed_task_if_almost_successful()
+        {
+            // this method is a temp fix for the precises edge-cases when
+            // we have a fully ran task but we cancel it before the finalization.
+            // this edge-case bug can produce integrity errors between the bank and the loader
+            // so, if this task AND ALL THEIR SUBTASKS completed their ran, we call Success() on it
+            // so it fires the events, and so finalize everything properly before canceling it
+
+            tasks_to_succeed.Clear(); // we build a stack so we know which tasks to succeed in which order
+            bool all_subtasks_ran = check_if_subtasks_are_almost_successful_recursively(this, ref tasks_to_succeed);
+            if (!all_subtasks_ran) { return; } // no need to do extra work, a sub task did not ran so blah
+
+            if (log_cleaning) { Debug.Log($"(LoadTask - Cancel) Specific edge-case where the task {ID} should be finalized before being canceled : {GetDetails()}"); }
+
+            // here, all the subtasks ran successfully !
+            // we can now update their state from bottom to top
+            // which will trigger success or fail (or cancel in some cases)
+            while (tasks_to_succeed.Count > 0) { tasks_to_succeed.Pop().UpdateState(); }
+        }
+        protected bool check_if_subtasks_are_almost_successful_recursively(LoadTask task, ref Stack<LoadTask> stack)
+        {
+            // returns false if the task did not ran or canceled or failed, true otherwise
+            if (!task.IsRunCompleted) { return false; }
+            if (/* task.IsCanceled ||  */task.IsFailed) { return false; }
+            stack.Push(task);
+            foreach (LoadTask subtask in task.sub_tasks)
+            {
+                if (!check_if_subtasks_are_almost_successful_recursively(subtask, ref stack)) { return false; } // a leaf somewhere did not ran
+            }
+            return true;
+        }
+
+
+
 
         // run
         private int max_run_fails = 2;
@@ -482,7 +557,7 @@ using UnityEngine;
                 // ?? do we need to cancel the sub tasks here ? if we gathered some but finally we won't need them cause maybe we will recreate them ?
                 // -> maybe we don't need to because the Loader returns existing tasks instead of re creating one if one is found ? idk
                 state = TaskState.Waiting;
-                if (times_this_task_ran >= max_run_fails) { Fail(); }
+                if (times_this_task_ran >= max_run_fails) { Cancel(); }
                 return;
             }
 
@@ -499,13 +574,13 @@ using UnityEngine;
         public void UpdateState()
         {
             if (state == TaskState.Waiting) { return; } // did not ran yet
-            if (IsCanceled || IsFailed) { return; } // we are canceled / failed so no need to update the state anymore
+            if (IsDone) { return; } // we are canceled / failed so no need to update the state anymore
 
             // we clear the done sub tasks
             for (int i = sub_tasks.Count - 1; i >= 0; i--)
             {
                 if (sub_tasks[i].IsFailed) { Fail(); return; }
-                if (cancel_when_sub_tasks_are_canceled && sub_tasks[i].IsCanceled) { Cancel(); return; }
+                // if (cancel_when_sub_tasks_are_canceled && sub_tasks[i].IsCanceled) { Cancel(); return; }
                 if (!sub_tasks[i].IsDone) { continue; }
                 
                 // here we need to remember which sub tasks were fully done (successful ?) so we can reverse them later ?
@@ -545,6 +620,24 @@ using UnityEngine;
             }
             return debug;
         }
+
+        // CALLBACKS
+        private TaskCallbacks callbacks = null;
+        public void SetCallbacks(TaskCallbacks cb)
+        {
+            if (cb.on_success_callback != null) { OnSuccess += cb.on_success_callback; }
+            if (cb.on_cancel_callback != null) { OnCanceled += cb.on_cancel_callback; }
+            if (cb.on_success_callback != null) { OnFailed += cb.on_success_callback; }
+            callbacks = cb;
+        }
+        public void ClearCallbacks()
+        {
+            if (callbacks == null) { return; }
+            if (callbacks.on_success_callback != null) { OnSuccess -= callbacks.on_success_callback; }
+            if (callbacks.on_cancel_callback != null) { OnCanceled -= callbacks.on_cancel_callback; }
+            if (callbacks.on_success_callback != null) { OnFailed -= callbacks.on_success_callback; }
+            callbacks = null;
+        }
     }
 
 }
@@ -562,4 +655,10 @@ public enum TaskType
     Default,
     Load,
     Unload
+}
+public class TaskCallbacks
+{
+    public Action<Loader.LoadTask> on_success_callback = null;
+    public Action<Loader.LoadTask> on_cancel_callback = null;
+    public Action<Loader.LoadTask> on_fail_callback = null;
 }

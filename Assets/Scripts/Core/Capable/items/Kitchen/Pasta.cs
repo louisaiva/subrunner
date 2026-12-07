@@ -13,6 +13,11 @@ public class Pasta : Item
         if (interactor != Controller.Capable) { base.OnInteract(interactor); return; }
         
         Debug.Log($"(Pasta) {ID} was interact by {interactor.ID} :D");
+
+        // we check if we find a container above us
+        Container container = GetComponentInParent<Container>();
+        if (container != null) { container.FreeCapable(ID); }
+
         outro_cutscene();
     }
     private void outro_cutscene()

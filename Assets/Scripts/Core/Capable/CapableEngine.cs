@@ -951,9 +951,11 @@ public class CapableEngine : BSOD_System<CapableEngine>
     /// <param name="capables_ids">the IDs of the capables to load</param>
     public CapableLoadTask LoadCapableAsync(string capable_id, bool asap=false) => loader.AskLoadCapable(capable_id, asap:asap);
     public List<CapableLoadTask> LoadCapablesAsync(List<string> capables_ids) => loader.AskLoadCapables(capables_ids);
-    public List<CapableLoadTask> LoadCapablesAsync(List<string> capables_ids, Action<Loader.LoadTask> on_success_callback) => loader.AskLoadCapables(capables_ids, on_success_callback);
-    [Obsolete("Use Async method instead")]
-    public Capable LoadCapable(string id) => loader.LoadCapableImmediately(id);
+    public List<CapableLoadTask> LoadCapablesAsync(List<string> capables_ids, TaskCallbacks callbacks) => loader.AskLoadCapables(capables_ids, callbacks);
+
+
+    /* [Obsolete("Use Async method instead")]
+    public Capable LoadCapable(string id) => loader.LoadCapableImmediately(id); */
     /// <summary>
     /// This method either loads instantly the capable if the
     /// id corresponds to a valid world CapableData ; either

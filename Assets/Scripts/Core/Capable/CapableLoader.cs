@@ -23,16 +23,7 @@ using UnityEngine;
     public CapableLoadTask AskLoadCapable(string id, bool asap=false) => AskLoad<CapableLoadTask>(new string[1] {id}, asap:asap).FirstOrDefault();
     // public CapableUnloadTask AskUnloadCapable(string id, bool asap = false) => AskUnload<CapableUnloadTask>(new string[1] {id}, asap:asap).FirstOrDefault();
     // public CapableLoadTask AskLoadCapable(string id, Action<Loader.LoadTask> on_success_callback = null) => AskLoadCapables(new List<string> {id}, on_success_callback);
-    public List<CapableLoadTask> AskLoadCapables(List<string> ids, Action<Loader.LoadTask> on_success_callback = null)
-    {
-        List<CapableLoadTask> tasks = AskLoad<CapableLoadTask>(ids.ToArray());
-        if (on_success_callback == null) { return tasks; }
-        foreach (CapableLoadTask task in tasks)
-        {
-            task.OnSuccess += on_success_callback;
-        }
-        return tasks;
-    }
+    public List<CapableLoadTask> AskLoadCapables(List<string> ids, TaskCallbacks callbacks = null) => AskLoad<CapableLoadTask>(ids.ToArray(), cb: callbacks);
     public CapableUnloadTask AskUnloadCapable(string id, bool asap = false) => AskUnload<CapableUnloadTask>(new string[1] {id}, asap: asap).FirstOrDefault();
     public List<CapableUnloadTask> AskUnloadCapables(List<string> ids) => AskUnload<CapableUnloadTask>(ids.ToArray());
 
@@ -40,7 +31,7 @@ using UnityEngine;
     // todo : PLEASE NEVER CALL THESE 4 FOLLOWING METHODS AGAIN - Use the good other async task method AskLoadCapables() etc because
     // todo : it is better for long-term
     // todo : this is just as a temp fix for migrating from old capable engine LoadCapableInstantly() method
-    public Capable LoadCapableImmediately(string id)
+    /* public Capable LoadCapableImmediately(string id)
     {
         if (TryGetActiveLoadTask(id, out LoadTask load_task)) { load_task.Cancel(); }
         if (TryGetActiveUnloadTask(id, out LoadTask unload_task)) { unload_task.Cancel(); }
@@ -134,7 +125,7 @@ using UnityEngine;
         unloaded_this_frame.Add(capable);
         if (capable != null && capable is Movable movable) { MovableEngine.Instance.Unregister(movable); }
         return capable;
-    }
+    } */
 
 
     // CAPABLE LOADING / UNLOADING

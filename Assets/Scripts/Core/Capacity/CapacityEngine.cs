@@ -372,7 +372,7 @@ public class CapacityEngine : BSOD_System<CapacityEngine>
 
 
     // LOAD CAPACITIES
-    [Obsolete("Use Async method instead")]
+    /* [Obsolete("Use Async method instead")]
     public List<Capacity> LoadCapacities(List<string> capacities_ids, Capable capable)
     {
         List<Capacity> capas = new List<Capacity>();
@@ -381,17 +381,17 @@ public class CapacityEngine : BSOD_System<CapacityEngine>
             capas.Add(loader.LoadCapacityImmediately(id, capable));
         }
         return capas;
-    }
+    } */
     public List<CapacityLoadTask> LoadCapacitiesAsync(List<string> ids) => loader.AskLoadCapacities(ids);
     public CapacityLoadTask LoadCapacityAsync(string id, bool asap=true) => loader.AskLoadCapacity(id, asap:asap);
 
 
     // UNLOAD CAPACITIES
-    [Obsolete("Use Async method instead")]
+    /*[Obsolete("Use Async method instead")]
     public void UnloadCapacities(List<string> capacities_ids, Capable capable)
     {
         foreach (string id in capacities_ids) { loader.UnloadCapacityImmediately(id, capable); }
-    }
+    } */
     public List<CapacityUnloadTask> UnloadCapacitiesAsync(List<string> ids) => loader.AskUnloadCapacities(ids);
     public CapacityUnloadTask UnloadCapacityAsync(string id, bool asap = true) => loader.AskUnloadCapacity(id, asap: asap);
     public void UnregisterCapacities(List<string> capacities_ids, Capable capable)

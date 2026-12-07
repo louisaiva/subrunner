@@ -473,6 +473,7 @@ public class Inventory : MonoBehaviour, ItemStorer
         if (pools_to_fill.Count != data.item_pools_data.Count)
         {
             Debug.LogError($"(Inventory - LoadInventoryData) Inventory data has {data.item_pools_data.Count} pools but we have {pools_to_fill.Count} pools on {capable_id}");
+            return null;
         }
 
         // we load the data in the pools

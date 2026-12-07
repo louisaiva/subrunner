@@ -122,7 +122,12 @@ public class ItemPool : MonoBehaviour, ItemStorer
             } */
 
             loading_items_stacks.Add(new_stack, stack_data.items_ids);
-            subtasks.AddRange(CapableEngine.Instance.LoadCapablesAsync(stack_data.items_ids, finalize_loaded_grab));
+            TaskCallbacks callbacks = new TaskCallbacks
+            {
+                on_success_callback = finalize_loaded_grab,
+                on_cancel_callback = cancel_loaded_grab,
+            };
+            subtasks.AddRange(CapableEngine.Instance.LoadCapablesAsync(stack_data.items_ids, callbacks));
         }
         
         // finally we create potential missing stacks to reach minimum stack count
@@ -131,14 +136,23 @@ public class ItemPool : MonoBehaviour, ItemStorer
 
         return subtasks;
     }
+    private readonly Dictionary<ItemStack, List<string>> loading_items_stacks = new Dictionary<ItemStack, List<string>>();
+    private void cancel_loaded_grab(Loader.LoadTask task)
+    {
+        string item_id = task.ID;
+        ItemStack stack = null;
+        foreach (var kvp in loading_items_stacks)
+        {
+            if (!kvp.Value.Contains(item_id)) { continue; }
+            stack = kvp.Key;
+            kvp.Value.Remove(item_id);
+        }
+        if (stack == null) { Debug.LogError($"(ItemPool) Could not cancel loaded grab of item {item_id} because no corresponding ItemStack was found"); return; }
+        if (loading_items_stacks[stack].Count == 0) { loading_items_stacks.Remove(stack); }
+    }
     private void finalize_loaded_grab(Loader.LoadTask task)
     {
-        task.OnSuccess -= finalize_loaded_grab; // first thing we unsubscribe
-        FinalizeLoadedGrab(task.ID);
-    }
-    private readonly Dictionary<ItemStack, List<string>> loading_items_stacks = new Dictionary<ItemStack, List<string>>();
-    public void FinalizeLoadedGrab(string item_id)
-    {
+        string item_id = task.ID;
         // Debug.Log($"(ItemPool) Item {item_id} is ready to be finalized grabbed in {this.name}".Yellow());
 
         // check if we have a remaining item_stacks for this id

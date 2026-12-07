@@ -22,7 +22,7 @@ using UnityEngine;
 
     // SYNC ENTRY POINTS
     // todo : PLEASE NEVER CALL THESE 4 FOLLOWING METHODS AGAIN - Use the good other async task method above
-    public Capacity LoadCapacityImmediately(string id, Capable capable)
+    /* public Capacity LoadCapacityImmediately(string id, Capable capable)
     {
         if (TryGetActiveLoadTask(id, out LoadTask load_task)) { load_task.Cancel(); }
         if (TryGetActiveUnloadTask(id, out LoadTask unload_task)) { unload_task.Cancel(); }
@@ -85,7 +85,7 @@ using UnityEngine;
         // we unregister the capacity in the capable
         capable.UnregisterCapacity(capacity);
         return capacity;
-    }
+    } */
 
 
     // LOADING / UNLOADING
