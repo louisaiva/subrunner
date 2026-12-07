@@ -493,44 +493,6 @@ using UnityEngine;
             ClearCallbacks();
         }
 
-        // cleaning cancel
-        private static Stack<LoadTask> tasks_to_succeed = new Stack<LoadTask>();
-        private static bool log_cleaning = true;
-        protected void try_to_succeed_task_if_almost_successful()
-        {
-            // this method is a temp fix for the precises edge-cases when
-            // we have a fully ran task but we cancel it before the finalization.
-            // this edge-case bug can produce integrity errors between the bank and the loader
-            // so, if this task AND ALL THEIR SUBTASKS completed their ran, we call Success() on it
-            // so it fires the events, and so finalize everything properly before canceling it
-
-            tasks_to_succeed.Clear(); // we build a stack so we know which tasks to succeed in which order
-            bool all_subtasks_ran = check_if_subtasks_are_almost_successful_recursively(this, ref tasks_to_succeed);
-            if (!all_subtasks_ran) { return; } // no need to do extra work, a sub task did not ran so blah
-
-            if (log_cleaning) { Debug.Log($"(LoadTask - Cancel) Specific edge-case where the task {ID} should be finalized before being canceled : {GetDetails()}"); }
-
-            // here, all the subtasks ran successfully !
-            // we can now update their state from bottom to top
-            // which will trigger success or fail (or cancel in some cases)
-            while (tasks_to_succeed.Count > 0) { tasks_to_succeed.Pop().UpdateState(); }
-        }
-        protected bool check_if_subtasks_are_almost_successful_recursively(LoadTask task, ref Stack<LoadTask> stack)
-        {
-            // returns false if the task did not ran or canceled or failed, true otherwise
-            if (!task.IsRunCompleted) { return false; }
-            if (/* task.IsCanceled ||  */task.IsFailed) { return false; }
-            stack.Push(task);
-            foreach (LoadTask subtask in task.sub_tasks)
-            {
-                if (!check_if_subtasks_are_almost_successful_recursively(subtask, ref stack)) { return false; } // a leaf somewhere did not ran
-            }
-            return true;
-        }
-
-
-
-
         // run
         private int max_run_fails = 2;
         private int times_this_task_ran = 0;
