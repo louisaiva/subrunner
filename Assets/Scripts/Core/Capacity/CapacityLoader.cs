@@ -14,9 +14,9 @@ using UnityEngine;
 
 
     // ASYNC MAIN ENTRY POINTS
-    public CapacityLoadTask AskLoadCapacity(string id, bool asap = false) => AskLoad<CapacityLoadTask>(new string[1] { id }, asap: asap).FirstOrDefault();
+    public CapacityLoadTask AskLoadCapacity(string id, bool asap = false, TaskCallbacks callbacks = null) => AskLoad<CapacityLoadTask>(new string[1] { id }, asap: asap, cb:callbacks).FirstOrDefault();
     public CapacityUnloadTask AskUnloadCapacity(string id, bool asap = false) => AskUnload<CapacityUnloadTask>(new string[1] { id }, asap: asap).FirstOrDefault();
-    public List<CapacityLoadTask> AskLoadCapacities(List<string> ids) => AskLoad<CapacityLoadTask>(ids.ToArray());
+    public List<CapacityLoadTask> AskLoadCapacities(List<string> ids, bool asap = false, TaskCallbacks callbacks = null) => AskLoad<CapacityLoadTask>(ids.ToArray(), asap: asap, cb: callbacks);
     public List<CapacityUnloadTask> AskUnloadCapacities(List<string> ids) => AskUnload<CapacityUnloadTask>(ids.ToArray());
 
 

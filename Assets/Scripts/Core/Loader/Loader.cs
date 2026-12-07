@@ -456,7 +456,7 @@ using UnityEngine;
             {
                 sub_tasks[i].Cancel();
                 if (!sub_tasks[i].IsRunCompleted) { sub_tasks.RemoveAt(i); }
-                if (sub_tasks[i].IsSuccessful) { sub_tasks.RemoveAt(i); }
+                else if (sub_tasks[i].IsSuccessful) { sub_tasks.RemoveAt(i); }
             }
 
             // here, only the subtasks that ran but could not finalize - and went cancel -

@@ -382,8 +382,8 @@ public class CapacityEngine : BSOD_System<CapacityEngine>
         }
         return capas;
     } */
-    public List<CapacityLoadTask> LoadCapacitiesAsync(List<string> ids) => loader.AskLoadCapacities(ids);
-    public CapacityLoadTask LoadCapacityAsync(string id, bool asap=true) => loader.AskLoadCapacity(id, asap:asap);
+    public List<CapacityLoadTask> LoadCapacitiesAsync(List<string> ids, bool asap = true, TaskCallbacks callbacks = null) => loader.AskLoadCapacities(ids, asap: asap, callbacks: callbacks);
+    public CapacityLoadTask LoadCapacityAsync(string id, bool asap=true, TaskCallbacks callbacks=null) => loader.AskLoadCapacity(id, asap:asap, callbacks: callbacks);
 
 
     // UNLOAD CAPACITIES

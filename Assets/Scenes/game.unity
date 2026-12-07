@@ -86696,6 +86696,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   capacities_prefabs_path: prefabs/pooling_prefabs/capacities/
   log_prefabs_loading: 0
+  log_finalizing: 1
   sleeping_capacities_parent: {fileID: 429068024}
 --- !u!4 &429068024
 Transform:
@@ -86732,12 +86733,12 @@ MonoBehaviour:
     tasks_per_run: 20
     load_tasks: []
     unload_tasks: []
-    log_ask: 0
+    log_ask: 1
     log_ask_extended: 0
     log_run: 0
-    log_loading: 0
-    log_success: 0
-    log_cancels: 0
+    log_loading: 1
+    log_success: 1
+    log_cancels: 1
     log_fails: 0
     log_data: 0
   worlddata_loaded_done: 0

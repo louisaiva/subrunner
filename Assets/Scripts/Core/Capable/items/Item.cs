@@ -210,17 +210,13 @@ public class Item : Movable, EndlessInteractable
         grabbed = false;
         idata.is_grabbed = false; // we set this to false before calling on_dropped so the events are triggered with the correct value
         on_dropped();
-
-        // we load the capacities and get a room
-        /* if (CapableBank.LOG_CAPACITY_ASKING) { Debug.Log($"(Item - OnDropped) {data.id} loading capacities : {string.Join(" ", dynamic_capacity_ids)}"); }
-        CapacityEngine.Instance?.LoadCapacitiesAsync(dynamic_capacity_ids); */
         
         // we load the capacities we have not load yet & remove the room
         if (CapacityEngine.Instance != null)
         {
             if (CapableBank.LOG_CAPACITY_ASKING) { Debug.Log($"(Item - OnDropped) {data.id} loading capacities : {string.Join(" ", dynamic_capacity_ids)}"); }
-            List<CapacityLoadTask> tasks = CapacityEngine.Instance.LoadCapacitiesAsync(dynamic_capacity_ids);
-            if (tasks != null) { tasks.ForEach(t => t.OnSuccess += on_capacity_done_loading); }
+            TaskCallbacks callbacks = new TaskCallbacks { on_success_callback = on_capacity_done_loading };
+            List<CapacityLoadTask> tasks = CapacityEngine.Instance.LoadCapacitiesAsync(dynamic_capacity_ids, asap:true, callbacks: callbacks);
         }
 
         CapableEngine.Instance?.OnItemDropped(this);
@@ -233,10 +229,9 @@ public class Item : Movable, EndlessInteractable
     // CAPACITIES LOADING ON GRABBED/DROPPED CALLBACK
     private void on_capacity_done_loading(Loader.LoadTask task)
     {
-        task.OnSuccess -= on_capacity_done_loading;
-
         if (task is not CapacityLoadTask) { return; }
-        Capacity capa = CapacityBank.Instance.GetLoadedCapacity(task.ID);
+        CapacityBank.Instance.FinalizeCapacityLoad(task.ID, this);
+        /* Capacity capa = CapacityBank.Instance.GetLoadedCapacity(task.ID);
         if (capa == null) { Debug.LogError($"(Item) Dynamic capacity {task.ID} is done loading but it is null ??"); return; }
         RegisterCapacity(capa);
 
@@ -244,7 +239,7 @@ public class Item : Movable, EndlessInteractable
         capa.transform.SetParent(transform);
         capa.transform.localPosition = capa.data.local_position;
 
-        if (!capa.Ready) { capa.BeReady(); }
+        if (!capa.Ready) { capa.BeReady(); } */
     }
 
 

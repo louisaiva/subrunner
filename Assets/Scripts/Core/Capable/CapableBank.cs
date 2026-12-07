@@ -166,21 +166,10 @@ public class CapableBank : MonoBehaviour
             return false;
         }
 
-        // we register the capacities
+        // we finalize the capacities & the capable
         capable.ClearCapacities();
         List<Capacity> capacities = CapacityBank.Instance.GetLoadedCapacities(capable.CapacitiesToLoad);
-
-        foreach (Capacity capa in capacities)
-        {
-            capable.RegisterCapacity(capa);
-
-            // we set the parent & local pos
-            capa.transform.SetParent(capable.transform);
-            capa.transform.localPosition = capa.data.local_position;
-
-            // and finalize capacities as well
-            capa.BeReady();
-        }
+        foreach (Capacity capa in capacities) { CapacityBank.Instance.FinalizeCapacityLoad(capa, capable); }
         capable.BeReady();
         if (log_finalizing) { Debug.Log($"(CapableBank) Finalized loading of {capable.ID} !! Now ur free to live your life little capable"); }
         return true;

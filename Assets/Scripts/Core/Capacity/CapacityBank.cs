@@ -41,6 +41,7 @@ public class CapacityBank : MonoBehaviour
 
     [Header("Logs")]
     public bool log_prefabs_loading = false;
+    public bool log_finalizing = false;
 
     // PREFABS LOADING
     private void load_capacities_prefabs()
@@ -136,6 +137,24 @@ public class CapacityBank : MonoBehaviour
         // add a capacity to it
         Capacity capacity = (Capacity)empty_capacity_prefab.AddComponent(capacityType);
         return capacity;
+    }
+    public void FinalizeCapacityLoad(string capa_id, Capable capable)
+    {
+        Capacity capacity = GetLoadedCapacity(capa_id);
+        if (capacity == null) { Debug.LogError($"(CapacityBank) Could not finalize capacity {capa_id} : Capacity not found in loaded dict"); return; }
+        FinalizeCapacityLoad(capacity,capable);
+    }
+    public void FinalizeCapacityLoad(Capacity capa, Capable capable)
+    {
+        capable.RegisterCapacity(capa);
+
+        // we set the parent & local pos
+        capa.transform.SetParent(capable.transform);
+        capa.transform.localPosition = capa.data.local_position;
+
+        // and finalize the capacity
+        capa.BeReady();
+        if (log_finalizing) { Debug.Log($"(CapacityBank) Finalized loading of {capa.ID} !! \n -- was registered in {capable.ID} capacities\n -- and parent set and position set\n -- and capacity.BeReady() was called !"); }
     }
 
     // UNLOAD CAPACITIES

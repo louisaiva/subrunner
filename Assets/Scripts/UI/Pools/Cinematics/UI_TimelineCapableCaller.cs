@@ -34,11 +34,27 @@ public class UI_TimelineCapableCaller : MonoBehaviour
         {
             CapacityData move_data = CapacityEngine.Instance.CreateCapacity("move", capable.data);
             // CapacityEngine.Instance.LoadCapacities(new List<string>() { move_data.id }, capable);
-            CapacityEngine.Instance.LoadCapacityAsync(move_data.id);
+            TaskCallbacks callbacks = new TaskCallbacks
+            {
+                on_success_callback = register_move_capacity,
+                on_cancel_callback = cancel_move_capacity,
+            };
+            CapacityLoadTask task = CapacityEngine.Instance.LoadCapacityAsync(move_data.id, asap:true, callbacks:callbacks);
         }
 
         Debug.Log("(UI_TimelineCapableCaller) Connected capable with id '" + capable.ID + "', and found " + move_positions.Count + " move positions");
     }
+    private void register_move_capacity(Loader.LoadTask task)
+    {
+        if (capable == null) { return; }
+        CapacityBank.Instance.FinalizeCapacityLoad(task.ID, capable);
+    }
+    private void cancel_move_capacity(Loader.LoadTask task)
+    {
+        if (capable == null) { return; }
+        Debug.LogError($"(UI_TimelineCapableCaller) Could not register move capacity {task.ID} in {capable.ID} because the task was canceled ://");
+    }
+
     public async void ConnectCapable()
     {
         try { await TryConnectCapable(); }
