@@ -179,6 +179,11 @@ public class CapacityEngine : BSOD_System<CapacityEngine>
         List<CapacityData> world_capacities = world_save.capacities;
         foreach (CapacityData data in world_capacities)
         {
+            if (world_capacities_data.ContainsKey(data.id))
+            {
+                Debug.LogWarning($"(CapacityEngine) '{data.id}' of type {data.GetType().Name} was already added ! we skip it : \n{data.GetDetails()}");
+                continue;
+            }
             if (log_awake_data_extended) { Debug.Log($"(CapacityEngine) Loading world capacity data for '{data.id}' of type {data.GetType().Name}: \n{data.GetDetails()}"); }
             world_capacities_data.Add(data.id, data);
             log_capacities_details += data.GetDetails() + "\n";

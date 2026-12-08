@@ -1162,6 +1162,13 @@ MonoBehaviour:
     - beings/units/usb/usb_base
     - beings/units/usb/usb_shoot_base
     keep_base_anim_if_spritesheet_not_found: 0
+  - variant_name: bg_game_saved
+    variant_spritesheets:
+    - ui/anims/bg_game_saved
+    base_skin: game_saved
+    base_spritesheets:
+    - ui/anims/anim_game_saved
+    keep_base_anim_if_spritesheet_not_found: 0
   log: 0
   log_LAFAC: 0
   log_variant_awake: 0

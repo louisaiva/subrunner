@@ -1,7 +1,7 @@
 using System.Collections;
 using UnityEngine;
 
-public class Package : Movable, EndlessInteractable, TurnableIntoItem
+public class Package : Movable, EndlessInteractable, TurnableIntoItem, Breakable
 {
     public InteractCapacity Interactor => null;
     public InteractType InteractionType => InteractType.Other;
@@ -26,30 +26,36 @@ public class Package : Movable, EndlessInteractable, TurnableIntoItem
     };
     public DropParameters DropParameters { get => PackageDropParameters; }
 
-    private bool is_turning_to_item = false;
 
     // ON INTERACT
+    public void OnEndlessInteract(Capable interactor) => OnInteract(interactor);
+    public void OnInteract(Capable interactor) => OpenPackage("interact");
+    public void Break() => OpenPackage("interact");
+
+    // open package
+    private bool is_turning_to_item = false;
     private float drop_animation_percentage = 0.4f; // the percentage of the animation duration at which we drop the items
-    public void OnInteract(Capable interactor)
+    private string opening_animation = "";
+    public void OpenPackage(string animation_name)
     {
         if (is_turning_to_item) { return; }
-        AnimPlayer.AddToPile("idle_open");
+        opening_animation = animation_name;
         StartCoroutine(turn_into_leftover());
     }
-    public void OnEndlessInteract(Capable interactor) => OnInteract(interactor);
     private IEnumerator turn_into_leftover()
     {
         is_turning_to_item = true;
+        AnimPlayer.AddToPile("idle_open");
 
         // disable the hover & feet
         if (TryGetCapacity(out HoverCapacity hover)) { hover.gameObject.SetActive(false); }
         AddEffect(Effect.SemiGhost, timetolive:15f);
 
         // we play anim
-        AnimPlayer.Play("interact");
+        AnimPlayer.Play(opening_animation);
         float percentage = 0f;
         bool dropped_items = false;
-        while (AnimPlayer.IsShowing("interact"))
+        while (AnimPlayer.IsShowing(opening_animation))
         {
             if (dropped_items) { yield return null; continue; }
 
@@ -110,25 +116,6 @@ public class Package : Movable, EndlessInteractable, TurnableIntoItem
     {
         // we cancel the coroutine
         cancel_coroutine();
-
-        /* if (data.inventory != null && data.inventory.ItemsCount() == 0)
-        {
-            int random_eggs_to_add = Random.Range(1, 4);
-            for (int i=0; i<random_eggs_to_add; i++)
-            {
-                ItemData egg = CapableEngine.Instance.DuplicateTemplate("spawn_egg") as ItemData;
-                if (!data.inventory.AddItem(egg))
-                {
-                    Debug.LogError("(Package - LoadData) Failed to add egg to package inventory.");
-                    // don't uncomment this, it will throw when we will rework the ItemPoolData add item with reference check, etc
-                    // but if we comment this we will never see that it is broken, soooo leave it like this ehe :D
-                    // means fewer future debug time !!!!!!!
-                    // edit 03/12 -> omg yeah it was really helpful :3 gj keep going buddy
-                }
-            }
-        } */
-
-
         base.LoadData(data);
     }
     public override void UnloadData()

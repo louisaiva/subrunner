@@ -156,6 +156,7 @@ namespace subrunner.goap
         }
         private void on_target_in_range(ITarget target)
         {
+            
             // we stop moving
             this.target = null;
             stop_following_path();
@@ -175,9 +176,10 @@ namespace subrunner.goap
                 else if (target is CapableTarget capable_target) { target_info = "capable of " + capable_target.CapableData.id + " (currently positionned at " + capable_target.Position + ")   ---- loaded ? " + (capable_target.Capable != null && capable_target.Capable.Loaded); }
                 else if (target is TransformTarget transform_target) { target_info = "transform of " + transform_target.Transform.name + " (currently positionned at " + transform_target.Transform.position + ")"; }
                 else { target_info = "position " + target.Position; }
-                Debug.Log("(GoToBehaviour) " + ia.name + " target just changed : " + target_info);
+                Debug.Log("(GoToBehaviour) " + ia.name + " target just changed : " + target_info + (walker == null ? " (but has no walker !!!)" : ""));
             }
 
+            if (walker == null) { this.target = null; this.path = null; return; }
             this.target = target;
             CalculatePath();
         }
@@ -216,12 +218,11 @@ namespace subrunner.goap
             walker.walk_percentage_target = 1f;
             if (log_path_calculation) { Debug.Log("(GoToBehaviour) " + ia.name + " found a path to target with " + path.Count + " waypoints."); }
         }
-
         private void stop_following_path()
         {
             path = null;
             current_waypoint_index = -1;
-            walker.walk_percentage_target = 0f;
+            if (walker != null) { walker.walk_percentage_target = 0f; }
         }
         private void reset_ttcbas()
         {

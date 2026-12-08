@@ -84,6 +84,8 @@ public class SaveEngine : MonoBehaviour
     [SerializeField] private Loggable<SaveEngine> log_clean;
     private static Loggable<SaveEngine> slog_clean => LazyInstance != null ? LazyInstance.log_clean : null;
 
+    public static event Action OnWorldSaved = delegate {};
+
     [Header("GetStaticData Logs")]
     public Loggable<Capable> log_gsd_capable;
 
@@ -117,6 +119,7 @@ public class SaveEngine : MonoBehaviour
 
         // notif
         UI_Manager.Instance.GetPool<UI_HUD>()?.Notifier?.Notify("game saved !");
+        OnWorldSaved?.Invoke();
     }
     private static WorldSaveData generate_save_from_dynamic_world()
     {
@@ -674,24 +677,32 @@ public class SaveEngine : MonoBehaviour
         // gather the kind of the capacity from the json
         string kind = JsonUtility.FromJson<CapacityData>(json).kind;
         Type type = Type.GetType(kind + "Data");
-        if (type == null) { type = Type.GetType(kind.Replace("Capacity", "Data").Replace("HoverBased","")); }
-        if (type == null)
-        {
-            type = typeof(CapacityData);
+        if (type != null) { return JsonUtility.FromJson(json, type) as CapacityData; }
 
-            // we calculate the type distance between Capacity & kind
-            try
+        type = Type.GetType(kind.Replace("Capacity", "Data").Replace("HoverBased",""));
+        if (type != null) { return JsonUtility.FromJson(json, type) as CapacityData; }
+
+        // then we have specific exceptions
+        if (Type.GetType(kind) == typeof(BreakCapacity)) { return JsonUtility.FromJson(json, typeof(HealthData)) as CapacityData; }
+        
+
+
+
+        // finally if the type is still null we assume this is the base type of data CapacityData
+        type = typeof(CapacityData);
+
+        // we calculate the type distance between Capacity & kind
+        try
+        {
+            int distance = GameManager.CalculateTypeDistance(Type.GetType(kind), typeof(Capacity));    
+            if (distance > 1) // if the intermediate class has a equivalent data class with fields, these will be lost
             {
-                int distance = GameManager.CalculateTypeDistance(Type.GetType(kind), typeof(Capacity));    
-                if (distance > 1) // if the intermediate class has a equivalent data class with fields, these will be lost
-                {
-                    Debug.LogError($"(SaveEngine) No precise data found for '{kind}', using default CapacityData but distance is {distance}. " + "THIS CAN CAUSE DATA LOSS EVEN ON RESPAWN TEMPLATE !!".Red());
-                }
+                Debug.LogError($"(SaveEngine) No precise data found for '{kind}', using default CapacityData but distance is {distance}. " + "THIS CAN CAUSE DATA LOSS EVEN ON RESPAWN TEMPLATE !!".Red());
             }
-            catch (Exception e)
-            {
-                Debug.LogError($"(SaveEngine) Could not find type distance between {kind} & Capacity. type was not found. You probably need to remove all the templates in Assets/Resources/data/templates/capacities with this kind {kind}. exception :\n{e}");
-            }
+        }
+        catch (Exception e)
+        {
+            Debug.LogError($"(SaveEngine) Could not find type distance between {kind} & Capacity. type was not found. You probably need to remove all the templates in Assets/Resources/data/templates/capacities with this kind {kind}. exception :\n{e}");
         }
         return JsonUtility.FromJson(json, type) as CapacityData;
     }

@@ -39,11 +39,11 @@ public class HealthCapacity : Capacity
 
 
     [Header("Hurted")]
-    private string hurted_animation = "hurted";
+    [SerializeField] protected string hurted_animation = "hurted";
 
 
     [Header("Logs")]
-    [SerializeField] private bool log_taking_dmg = false;
+    [SerializeField] protected bool log_taking_dmg = false;
 
     // EVENTS
     public event Action<float, Force> OnTakeDamage; // damage, knockback
@@ -112,13 +112,13 @@ public class HealthCapacity : Capacity
         health -= damage;
         if (log_taking_dmg) { Debug.Log($"(HealthCapacity - TakeDamage) {name} took {damage} damage, life left: {health}"); }
 
-        // knockback
-        if (knockback != null && Capable is Movable movable) { movable.AddForce(knockback); }
-        Vector2 knockback_inverse_direction = knockback != null ? -1f * knockback.direction : Vector2.zero;
-
         // play hurt animation
+        Vector2 knockback_inverse_direction = knockback != null ? -1f * knockback.direction : Vector2.zero;
         if (!Capable.HasEffect(Effect.Unstoppable)) { Capable.AnimPlayer.PlayWithOrientation(hurted_animation, knockback_inverse_direction); }
         else if (knockback != null) { knockback.magnitude *= 0.125f; } // reduce knockback magnitude by 8
+
+        // knockback
+        if (knockback != null && Capable is Movable movable) { movable.AddForce(knockback); }
 
         // floating dmg
         FloatingDmgProvider.Instance.AddFloatingDmg(Capable, -1f * damage);

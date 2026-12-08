@@ -107,13 +107,13 @@ MonoBehaviour:
   skin: pckg_back
   leader: {fileID: 3322422496389033047}
   current_anim:
-    name: 
+    skin: 
+    capacity: 
+    orientation: 
     sprites_paths: []
     sprites: []
     sprites_durations: []
-    loop: 1
     speed: 1
-    flipX: 0
   follow_duration: 0
   never_flip: 0
   log: 0
@@ -433,6 +433,7 @@ MonoBehaviour:
   capacity_template_id: hover
   capacity_template_ids:
   - box_iic
+  - box_break
 --- !u!114 &247167393365260463
 MonoBehaviour:
   m_ObjectHideFlags: 0

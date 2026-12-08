@@ -34,6 +34,9 @@ public class DieEngine : MonoBehaviour
             }
         }
 
+        // here we filter some capable type that does not need a smiley (objects, breakable)
+        if (dying_capable is Breakable) { return; }
+
         // on donne un floating dmg
         if (show_smiley)
         {
