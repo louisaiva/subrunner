@@ -2414,6 +2414,15 @@
                     "processors": "",
                     "interactions": "",
                     "initialStateCheck": false
+                },
+                {
+                    "name": "F8",
+                    "type": "Button",
+                    "id": "ecbe4ebf-64c7-4572-8e6a-3ccf3744f2ec",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
                 }
             ],
             "bindings": [
@@ -2458,6 +2467,17 @@
                     "processors": "",
                     "groups": ";keyboard",
                     "action": "F1",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "8912da21-585a-472b-96fe-149d92dde3e1",
+                    "path": "<Keyboard>/f8",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": ";keyboard",
+                    "action": "F8",
                     "isComposite": false,
                     "isPartOfComposite": false
                 }

@@ -2500,6 +2500,15 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
                     ""processors"": """",
                     ""interactions"": """",
                     ""initialStateCheck"": false
+                },
+                {
+                    ""name"": ""F8"",
+                    ""type"": ""Button"",
+                    ""id"": ""ecbe4ebf-64c7-4572-8e6a-3ccf3744f2ec"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
                 }
             ],
             ""bindings"": [
@@ -2544,6 +2553,17 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
                     ""processors"": """",
                     ""groups"": "";keyboard"",
                     ""action"": ""F1"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""8912da21-585a-472b-96fe-149d92dde3e1"",
+                    ""path"": ""<Keyboard>/f8"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": "";keyboard"",
+                    ""action"": ""F8"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 }
@@ -2761,6 +2781,7 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         m_settings_F3 = m_settings.FindAction("F3", throwIfNotFound: true);
         m_settings_F5 = m_settings.FindAction("F5", throwIfNotFound: true);
         m_settings_F1 = m_settings.FindAction("F1", throwIfNotFound: true);
+        m_settings_F8 = m_settings.FindAction("F8", throwIfNotFound: true);
         // camera
         m_camera = asset.FindActionMap("camera", throwIfNotFound: true);
         m_camera_move = m_camera.FindAction("move", throwIfNotFound: true);
@@ -4190,6 +4211,7 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
     private readonly InputAction m_settings_F3;
     private readonly InputAction m_settings_F5;
     private readonly InputAction m_settings_F1;
+    private readonly InputAction m_settings_F8;
     /// <summary>
     /// Provides access to input actions defined in input action map "settings".
     /// </summary>
@@ -4217,6 +4239,10 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         /// Provides access to the underlying input action "settings/F1".
         /// </summary>
         public InputAction @F1 => m_Wrapper.m_settings_F1;
+        /// <summary>
+        /// Provides access to the underlying input action "settings/F8".
+        /// </summary>
+        public InputAction @F8 => m_Wrapper.m_settings_F8;
         /// <summary>
         /// Provides access to the underlying input action map instance.
         /// </summary>
@@ -4255,6 +4281,9 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
             @F1.started += instance.OnF1;
             @F1.performed += instance.OnF1;
             @F1.canceled += instance.OnF1;
+            @F8.started += instance.OnF8;
+            @F8.performed += instance.OnF8;
+            @F8.canceled += instance.OnF8;
         }
 
         /// <summary>
@@ -4278,6 +4307,9 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
             @F1.started -= instance.OnF1;
             @F1.performed -= instance.OnF1;
             @F1.canceled -= instance.OnF1;
+            @F8.started -= instance.OnF8;
+            @F8.performed -= instance.OnF8;
+            @F8.canceled -= instance.OnF8;
         }
 
         /// <summary>
@@ -5041,6 +5073,13 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
         void OnF1(InputAction.CallbackContext context);
+        /// <summary>
+        /// Method invoked when associated input action "F8" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// </summary>
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+        void OnF8(InputAction.CallbackContext context);
     }
     /// <summary>
     /// Interface to implement callback methods for all input action callbacks associated with input actions defined by "camera" which allows adding and removing callbacks.

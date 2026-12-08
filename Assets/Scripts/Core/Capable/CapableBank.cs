@@ -511,10 +511,12 @@ public class CapableBank : MonoBehaviour
             DrawDefaultInspector();
         }
     }
+#endif
 
-    private void DebugBankDetails()
+
+    public string DebugBankDetails()
     {
-        if (pooled_capables == null) { Debug.LogWarning("(CapableBank) OMG try this at runtime you fool !"); return; }
+        if (pooled_capables == null) { Debug.LogWarning("(CapableBank) OMG try this at runtime you fool !"); return ""; }
 
         string debug = "";
         Dictionary<string, (int, int, int, int)> pools_stats = new Dictionary<string, (int, int, int, int)>();
@@ -559,8 +561,9 @@ public class CapableBank : MonoBehaviour
             if (kvp.Value.GetCapacities().Count == 0) { continue; }
             debug += $" (connected to capacities {kvp.Value.GetCapacitiesIDsList()})";
         }
-
-        Debug.Log($"(CapableBank) POOLER DETAILS : {total_problems} problems\n\n".AddColor(total_problems > 0 ? Color.red : Color.green) + debug + "\n\n");
+        string final_debug = $"(CapableBank) POOLER DETAILS : {total_problems} problems\n\n".AddColor(total_problems > 0 ? Color.red : Color.green) + debug + "\n\n";
+        Debug.Log(final_debug);
+        return final_debug;
     }
     private (int, int, int, int) GetPooledCapablesStatsOfStack(string stack)
     {
@@ -577,5 +580,5 @@ public class CapableBank : MonoBehaviour
         }
         return (count, loaded, ready, nulls);
     }
-#endif
+
 }

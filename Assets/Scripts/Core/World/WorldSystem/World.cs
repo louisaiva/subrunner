@@ -565,7 +565,7 @@ public class World : BSOD_System<World>
             this.icon_name = icon_name;
         }
     }
-    public int CompareTime(WorldData other)
+    public int CompareLastSaveTime(WorldData other)
     {
         return CompareTime(this.last_update_date, other.last_update_date);
     }

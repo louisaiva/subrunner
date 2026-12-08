@@ -261,10 +261,11 @@ public class CapacityBank : MonoBehaviour
             DrawDefaultInspector();
         }
     }
+#endif
 
-    private void DebugBankDetails()
+    public string DebugBankDetails()
     {
-        if (pooled_capacities == null) { Debug.LogWarning("(CapacityBank) OMG try this at runtime you fool !"); return; }
+        if (pooled_capacities == null) { Debug.LogWarning("(CapacityBank) OMG try this at runtime you fool !"); return ""; }
 
         string debug = "";
         Dictionary<string, (int, int, int, int)> pools_stats = new Dictionary<string, (int, int, int, int)>();
@@ -302,18 +303,19 @@ public class CapacityBank : MonoBehaviour
                 if (kvp.Value.Loaded) { debug += "loaded ".Green(); }
                 else { debug += "------ ".Red(); total_problems++; }
                 if (kvp.Value.Ready) { debug += "ready".Green(); }
-                else { debug += "-----".Yellow(); }
+                else { debug += "-----".Yellow(); total_problems++; }
             }
             debug += " " + kvp.Key;
         }
-
-        Debug.Log($"(CapacityBank) POOLER DETAILS : {total_problems} problems\n\n".AddColor(total_problems > 0 ? Color.red : Color.green) + debug + "\n\n");
+        string final_debug = $"(CapacityBank) POOLER DETAILS : {total_problems} problems\n\n".AddColor(total_problems > 0 ? Color.red : Color.green) + debug + "\n\n";
+        Debug.Log(final_debug);
+        return final_debug;
     }
-    private (int, int, int,int) GetPooledCapacityStatsOfStack(string stack)
+    private (int, int, int, int) GetPooledCapacityStatsOfStack(string stack)
     {
         // [SerializeField] protected Dictionary<string, Stack<Capacity>> pooled_capacities;
         Stack<Capacity> capas;
-        if (!pooled_capacities.TryGetValue(stack, out capas)) { Debug.LogError($"(CapacityBank) Has no pooled stack of capacities with type {stack}"); return (0,0,0,0); }
+        if (!pooled_capacities.TryGetValue(stack, out capas)) { Debug.LogError($"(CapacityBank) Has no pooled stack of capacities with type {stack}"); return (0, 0, 0, 0); }
         int count = 0, loaded = 0, ready = 0, nulls = 0;
         foreach (Capacity cap in capas)
         {
@@ -322,8 +324,7 @@ public class CapacityBank : MonoBehaviour
             if (cap.Loaded) { loaded++; }
             if (cap.Ready) { ready++; }
         }
-        return (count,loaded,ready,nulls);
+        return (count, loaded, ready, nulls);
     }
-#endif
 
 }

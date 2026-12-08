@@ -43,54 +43,6 @@ public class UI_Text : UI_Slot
     }
 
 
-    // MAIN CLICK FUNCTIONS
-    /* public void play()
-    {
-        // transform.parent.parent.GetComponent<UI_PauseMenu>().hide();
-        UI_Manager.Instance.SwitchToHUD();
-    }
-    public void exit()
-    {
-        #if UNITY_EDITOR
-                Debug.Log("exiting playmode...");
-                UnityEditor.EditorApplication.ExitPlaymode();
-        #endif
-        Application.Quit();
-    }
-    public void fullscreen()
-    {
-        #if UNITY_EDITOR
-                EditorWindow window = EditorWindow.focusedWindow;
-                // Assume the game view is focused.
-                window.maximized = !window.maximized;
-        #else
-                Screen.fullScreen = !Screen.fullScreen;
-        #endif
-    }
-    public void ghost_mode()
-    {
-        if (Controller.Perso == null) { return; }
-        Controller.Perso.ToggleGhost();
-    }
-    public void metamorph()
-    {
-        if (Controller.Perso == null) { return; }
-        Controller.Perso.Metamorph();
-    }
-    public void heal()
-    {
-        if (Controller.Perso == null) { return; }
-        Controller.Perso.GetCapacity<HealthCapacity>().HealMax();
-    }
-    public void toggle_vsync()
-    {
-        AppManager.Instance.UseVSync = !AppManager.Instance.UseVSync;
-    }
-    public void credits()
-    {
-        UI_Manager.Instance.SwitchTo("credits");
-    } */
-
     // interface functions
     public override void OnPointerEnter(PointerEventData eventData)
     {
