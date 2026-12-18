@@ -57,7 +57,7 @@ public class WalkCapacity : Capacity
     } */
 
     // UPDATE
-    protected void Update()
+    protected override void UpdateCapacity()
     {
         
         // update particles
@@ -203,6 +203,9 @@ public class WalkCapacity : Capacity
 
         // apply run state
         is_running = !wdata.is_running; // we set the opposite so we can call the enable/disable run methods
+    }
+    protected override void FinalizeLoad()
+    {
         if (wdata.is_running) { EnableRun(); } else { DisableRun(); } // will handle the sound parameters accordingly
     }
     public override void UnloadData()

@@ -113,6 +113,7 @@ public class InputManager : MonoBehaviour
         // inputs.settings.F2.performed += ctx => SettingsManager.Instance.Toggle();
         inputs.settings.F3.performed += ctx => handle_f3();
         inputs.settings.F5.performed += ctx => WorldPlacer.LazyInstance?.AskAndThenStartPlacingObject();
+        inputs.settings.F8.performed += ctx => handle_f8();
         inputs.settings.F11.performed += ctx => SettingsManager.Instance.Toggle("fullscreen");
     }
     private void handle_f3()
@@ -120,6 +121,15 @@ public class InputManager : MonoBehaviour
         StepSetting debug_setting = SettingsManager.Instance.GetSetting("debug") as StepSetting;
         // Debug.Log("(InputManager) F3 pressed, debug setting: " + debug_setting);
         debug_setting.ScrollLooping();
+    }
+    private void handle_f8()
+    {
+        if (GameManager.State != GameState.Gaming
+         && GameManager.State != GameState.Paused
+         && GameManager.State != GameState.Building
+        ) { return; }
+        if (UI_Manager.Instance.IsStacked("dev_terminal")) { UI_Manager.Instance.UnstackPool("dev_terminal"); }
+        else { UI_Manager.Instance.StackPool("dev_terminal"); }
     }
 
     void Update()
@@ -263,6 +273,22 @@ public class InputManager : MonoBehaviour
         inputs.perso.Disable();
 
         OnPersoInputsToggled?.Invoke(false);
+    }
+    public void EnableMenuInputs()
+    {
+        inputs.settings.F1.Enable();
+        inputs.settings.F3.Enable();
+        inputs.settings.F5.Enable();
+        inputs.settings.F8.Enable();
+        inputs.menus.Enable();
+    }
+    public void DisableMenuInputs()
+    {
+        inputs.settings.F1.Disable();
+        inputs.settings.F3.Disable();
+        inputs.settings.F5.Disable();
+        inputs.settings.F8.Disable();
+        inputs.menus.Disable();
     }
 
 

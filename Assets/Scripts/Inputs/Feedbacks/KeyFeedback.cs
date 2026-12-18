@@ -26,9 +26,9 @@ public class KeyFeedback : InputImageFeedback
 
 
     // START
-    public override void InitializeWithAction(InputAction action)
+    public override void InitializeWithAction(InputAction action, bool apply_callbacks_instantly=true)
     {
-        base.InitializeWithAction(action);
+        base.InitializeWithAction(action, apply_callbacks_instantly);
 
         // we get the sprite from the bank
         Sprite sprite = bank.GetInputFeedbackSprite(dark ? "key_dark" : "key_light");

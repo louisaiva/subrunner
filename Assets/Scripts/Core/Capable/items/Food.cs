@@ -27,7 +27,7 @@ public class Food : Item, Usable
         if (portions > 0) { return; }
 
         // if there is no more portions, we despawn the food
-        CapableEngine.Instance.DespawnCapable(this.data);
+        CapableEngine.Instance.DespawnCapableAsync(this.data);
         if (Holder != null) { Holder.Inventory.Remove(this); } // we remove the item from the holder's inventory
     }
     public string UseLabel { get; } = "eat";

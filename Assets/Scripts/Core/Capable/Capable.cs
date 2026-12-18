@@ -15,6 +15,10 @@ public class Capable : MonoBehaviour, Debuggable
     [Header("Capable data")]
     public CapableData data;
     public bool Loaded { get { return data is not null; } }
+    private bool _unloading = false;
+    public bool Unloading => _unloading;
+    private bool _ready = false;
+    public bool Ready => _ready && !_unloading;
     public string ID => GetStaticID();
 
 
@@ -185,6 +189,13 @@ public class Capable : MonoBehaviour, Debuggable
 
 
     // CAPACITIES REGISTERING
+    public void ClearCapacities()
+    {
+        this.capacities.Clear();
+        this.capacityByName.Clear();
+        this.capacityByExactType.Clear();
+        this.capacityByAssignableTypeCache.Clear();
+    }
     public void RegisterCapacity(Capacity capa)
     {
         if (capacities.Contains(capa)) { return; }
@@ -205,6 +216,10 @@ public class Capable : MonoBehaviour, Debuggable
         capacityByAssignableTypeCache.Clear();
 
         if (log) { Debug.Log($"(Capable - {this.name}) Unregistered capacity {capa.name}"); }
+    }
+    public void UnregisterCapacities(List<Capacity> capas)
+    {
+        for (int i = 0; i < capas.Count; i++) { UnregisterCapacity(capas[i]); }
     }
 
     // UPDATES
@@ -261,7 +276,6 @@ public class Capable : MonoBehaviour, Debuggable
 
     // CAPACITIES GETTERS
     public bool HasCapacity(string name) { return capacityByName.ContainsKey(name); }
-    public Capacity GetCapacity(string name) { return capacityByName.TryGetValue(name, out var capacity) ? capacity : null; }
     public bool TryGetCapacity<T>(out T capacity) where T : Capacity
     {
         var type = typeof(T);
@@ -269,13 +283,13 @@ public class Capable : MonoBehaviour, Debuggable
         if (capacityByExactType.TryGetValue(type, out var exact))
         {
             capacity = (T)exact;
-            return true;
+            return capacity.Ready;
         }
 
         if (capacityByAssignableTypeCache.TryGetValue(type, out var cached))
         {
             capacity = (T)cached;
-            return true;
+            return capacity.Ready;
         }
 
         foreach (var entry in capacities)
@@ -284,7 +298,7 @@ public class Capable : MonoBehaviour, Debuggable
             {
                 capacityByAssignableTypeCache[type] = found;
                 capacity = found;
-                return true;
+                return capacity.Ready;
             }
         }
 
@@ -293,10 +307,8 @@ public class Capable : MonoBehaviour, Debuggable
     }
     public T GetCapacity<T>() where T : Capacity { return TryGetCapacity<T>(out var capacity) ? capacity : null; }
     public bool HasCapacity<T>() where T : Capacity { return TryGetCapacity<T>(out _); }
-    public List<Capacity> GetCapacities()
-    {
-        return capacities;
-    }
+    public List<Capacity> GetCapacities() => new List<Capacity>(capacities);
+    public string GetCapacitiesIDsList() => string.Join(", ", capacities.Select(c=>c.ID));
 
     // EFFECTS
 
@@ -333,6 +345,7 @@ public class Capable : MonoBehaviour, Debuggable
 
 
     // ITEMS MANAGEMENT
+    [Obsolete("Never use again, destroying Capables MUST be routed through the CapableBank")]
     public void DestroyAllItems()
     {
         if (Inventory == null || Inventory.Count == 0) { return; }
@@ -353,6 +366,7 @@ public class Capable : MonoBehaviour, Debuggable
 
         // we drop all items on the ground
         List<Item> items = Inventory.Items;
+        Debug.Log($"(Capable) Dropping all {items.Count} items : {string.Join(", ",items.Select(i=>i.ID))}");
         for (int i = items.Count - 1; i >= 0; i--)
         {
             // check if we are the controlled capable & if this is shoes item
@@ -370,11 +384,11 @@ public class Capable : MonoBehaviour, Debuggable
             DropEngine.Instance.Drop(this, items[i], parameters);
         }
     }
-    public void DropItem(Item item, DropParameters parameters = null)
+    /* public void DropItem(Item item, DropParameters parameters = null)
     {
         if (Inventory == null || !Inventory.Items.Contains(item)) { return; }
         DropEngine.Instance.Drop(this, item, parameters);
-    }
+    } */
 
 
     ///
@@ -444,7 +458,8 @@ public class Capable : MonoBehaviour, Debuggable
     // LOAD / UNLOAD
     public virtual void LoadData(CapableData data)
     {
-        if (CapableEngine.Instance.log_loading_extended) { Debug.Log($"(Capable - LoadData) Loading capable '{data.id}' of type {data.GetType().Name}: \n\n{data.GetDetails()}"); }
+        // if (CapableBank.LOG_CAPACITY_ASKING) { Debug.Log($"(Capable - LoadData) Loading capable '{data.id}' of type {data.GetType().Name}: \n\n{data.GetDetails()}"); }
+        _unloading = false;
         this.data = data;
         this.name = data.id;
         this.transform.position = data.position;
@@ -459,11 +474,11 @@ public class Capable : MonoBehaviour, Debuggable
         // ! the colliders & anim data are loaded directly from CapableBank since we pool them
 
         // we load the inventory (and so the items)
-        if (Inventory != null)
+        /* if (Inventory != null)
         {
             // _inventory.Capable = this;
             _inventory.LoadInventoryData(data.inventory);
-        }
+        } */
 
         // we add the effects
         for (int i = 0; i < data.effects.Count; i++)
@@ -478,17 +493,39 @@ public class Capable : MonoBehaviour, Debuggable
         data.OnLoaded(this);
 
         // we load the capacities (they can't access sibling capacities for now)
-        if (CapableEngine.Instance.log_loading_extended) { Debug.Log($"(Capable - LoadData) Calling CapacitySystem loading for capacities : {string.Join(" ", data.capacities_ids)}"); }
+        /* if (CapableBank.LOG_CAPACITY_ASKING) { Debug.Log($"(Capable - LoadData) Calling CapacitySystem loading for capacities : {string.Join(" ", data.capacities_ids)}"); }
         this.capacities.Clear();
         this.capacityByName.Clear();
         this.capacityByExactType.Clear();
         this.capacityByAssignableTypeCache.Clear();
-        CapacityEngine.Instance.LoadCapacities(data.capacities_ids, this);
+        CapacityEngine.Instance.LoadCapacities(data.capacities_ids, this); */
 
-        // todo : here we could potentially do a second pass on all capacities, because now they all are loaded
-        // ? so if a capacity needs to access/modify another one, we could NOT do it in Capacity.LoadData() since
-        // ? we could not access Capable.TryGetCapacity<>() from Capacity.LoadData()
-        // ? potentially we could do it here :D
+        // // todo : here we could potentially do a second pass on all capacities, because now they all are loaded
+        // // ? so if a capacity needs to access/modify another one, we could NOT do it in Capacity.LoadData() since
+        // // ? we could not access Capable.TryGetCapacity<>() from Capacity.LoadData()
+        // // ? potentially we could do it here :D
+        // TOO LATE MUAHAHAH we do it in FinalizeLoad() after all :)
+    }
+    public virtual List<string> CapacitiesToLoad
+    {
+        get
+        {
+            if (!Loaded) { Debug.LogError($"(Capable) {ID} Can't get Capacities to load list when capable is null or not loaded !"); }
+            return data.capacities_ids;
+        }
+    }
+    public virtual void BeReady()
+    {
+        _ready = true;
+        FinalizeLoad();
+    }
+    protected virtual void FinalizeLoad() { }
+    public virtual void BeforeUnload()
+    {
+        _unloading = true;
+
+        // we make all our capacities before unload data
+        foreach (Capacity cap in capacities) { cap.BeforeUnloadData(); }
     }
     public virtual void UnloadData()
     {
@@ -496,14 +533,16 @@ public class Capable : MonoBehaviour, Debuggable
         SaveInstanceData();
 
         // here we need to unload all the capacities that we hold
-        if (CapableEngine.Instance.log_loading_extended) { Debug.Log($"(Capable - UnloadData) Calling CapacitySystem unloading for capacities : {string.Join(" ", data.capacities_ids)}"); }
-        CapacityEngine.Instance.UnloadCapacities(data.capacities_ids, this);
+        // if (CapableBank.LOG_CAPACITY_ASKING) { Debug.Log($"(Capable - UnloadData) Calling CapacitySystem unloading for capacities : {string.Join(" ", data.capacities_ids)}"); }
+        // CapacityEngine.Instance.UnloadCapacities(data.capacities_ids, this);
 
         // we unload the inventory (and so the items)
-        Inventory?.UnloadInventoryData();
+        // Inventory?.UnloadInventoryAsync();
 
         // we fire the data loaded event
         data.OnUnloaded(this);
+        _ready = false;
+        _unloading = false;
         this.data = null;
 
         // ? I think we should move the 2 next lines above this.data = null ?   +1
@@ -521,7 +560,7 @@ public class Capable : MonoBehaviour, Debuggable
         AnimPlayer?.SaveDynamicPlayerData(this.data.anim_data);
 
         // we save the inventory (and so the items)
-        Inventory?.SaveDynamicInventoryData();
+        // Inventory?.SaveDynamicInventoryData();
 
         // we save the effects
         data.effects = new List<Effect>(effects);

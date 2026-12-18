@@ -26,7 +26,7 @@ public class UI_InputsController : InputController, UI_Controller
     // ALWAYS ACTIVATED CALLBACKS
     private Action<InputAction.CallbackContext> ui_exploit_selectionCallback = delegate { };
     private Action<InputAction.CallbackContext> ui_cancelPoolCallback = delegate { };
-    private Action<InputAction.CallbackContext> ui_rollPanelCallback = delegate { };
+    // private Action<InputAction.CallbackContext> ui_rollPanelCallback = delegate { };
     private Action<InputAction.CallbackContext> ui_inventoryCallback = delegate { };
     private Action<InputAction.CallbackContext> ui_pauseCallback = delegate { };
 
@@ -98,7 +98,7 @@ public class UI_InputsController : InputController, UI_Controller
         // on crée les always active callbacks
         ui_exploit_selectionCallback = handle_right_navigation_input;
         ui_cancelPoolCallback = ctx => { handle_cancel_pool_input(ctx.ReadValue<float>()); };
-        ui_rollPanelCallback = ctx => { handle_roll_panel_input(ctx.ReadValue<float>()); };
+        // ui_rollPanelCallback = ctx => { handle_roll_panel_input(ctx.ReadValue<float>()); };
         ui_inventoryCallback = ctx => { UI_Manager.Instance.TogglePool("inventory"); };
         ui_pauseCallback = ctx => { UI_Manager.Instance.TogglePool("pause"); };
 
@@ -106,7 +106,7 @@ public class UI_InputsController : InputController, UI_Controller
         // on met en place certains callbacks qu'on veut tout le temps actifs
         ui_inputs.navigate_exploits.performed += ui_exploit_selectionCallback;
         ui_inputs.cancel.performed += ui_cancelPoolCallback;
-        ui_inputs.roll_panel.performed += ui_rollPanelCallback;
+        // ui_inputs.roll_panel.performed += ui_rollPanelCallback;
         // notamment les inputs de menus
         ui_menus.inventory.performed += ui_inventoryCallback;
         ui_menus.pause.performed += ui_pauseCallback;
@@ -355,7 +355,7 @@ public class UI_InputsController : InputController, UI_Controller
     }
 
     // ROLL PANEL INPUT
-    private void handle_roll_panel_input(float input)
+    /* private void handle_roll_panel_input(float input)
     {
         if (input == 0f) { return; } // no input
 
@@ -365,7 +365,7 @@ public class UI_InputsController : InputController, UI_Controller
 
         // Debug.Log($"(UI_InputsController) rolling panel with input {input}");
         panelable.PanelManager.RollPanel((int)input);
-    }
+    } */
 
     // SCROLL INPUT
     private void handle_scroll(InputAction.CallbackContext context)
@@ -373,12 +373,17 @@ public class UI_InputsController : InputController, UI_Controller
         float scroll_value = context.ReadValue<float>();
         if (scroll_value == 0f) { return; }
 
+        // on check si le current pool est un panelable (si non, ça sert a r de scroll)
+        UI_Pool current_pool = UI_Manager.Instance.GetCurrentPool();
+        if (current_pool == null) { return; }
+        if (current_pool is Panelable panelable) { panelable.PanelManager.RollPanel((int)scroll_value); }
+        else if (current_pool is Scrollable scrollable) { scrollable.Scroller.Scroll(scroll_value); }
+        
         // si on est sur la devmap on scroll pour zoomer/dézoomer
-        if (UI_Manager.Instance.IsStacked("dev_map"))
+        else if (current_pool is UI_DevMap dev_map_pool)
         {
-            UI_Manager.Instance.GetPool<UI_DevMap>().OnScroll(scroll_value);
+            dev_map_pool.OnScroll(scroll_value);
         }
-
     }
 
     // OnDestroy
@@ -389,7 +394,7 @@ public class UI_InputsController : InputController, UI_Controller
         // on désactive les callbacks tout le temps actifs
         ui_inputs.navigate_exploits.performed -= ui_exploit_selectionCallback;
         ui_inputs.cancel.performed -= ui_cancelPoolCallback;
-        ui_inputs.roll_panel.performed -= ui_rollPanelCallback;
+        // ui_inputs.roll_panel.performed -= ui_rollPanelCallback;
         // notamment les inputs de menus
         ui_menus.inventory.performed -= ui_inventoryCallback;
         ui_menus.pause.performed -= ui_pauseCallback;

@@ -18,9 +18,13 @@ public class TempCapacity : Capacity
     [SerializeField] private float variation = 0.1f;
     [SerializeField] private float frequency = 0.5f;
 
-    protected void Update()
+    protected override void UpdateCapacity()
     {
         Temp = variation * Mathf.Sin(Time.unscaledTime * frequency) + blind_temp;
+    }
+    protected override void FinalizeLoad()
+    {
+
     }
 }
 

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -15,17 +16,16 @@ public class Level : MonoBehaviour
     public bool IsAIO { get { return is_aio; } set { is_aio = value; } }
 
     // LOAD UNLOAD
-    public void Load()
+    public async Task Load()
     {
         // for now we are a dummy we only tell the RoomSystem to
         // load all the rooms based on their data ids
-        RoomEngine.Instance?.LoadRooms(data.rooms_ids.ToArray());
-
+        await RoomEngine.Instance.LoadRooms(data.rooms_ids.ToArray());
     }
-    public void Unload()
+    public async Task Unload()
     {
         // same shit
-        RoomEngine.Instance?.UnloadRooms(data.rooms_ids.ToArray());
+        await RoomEngine.Instance.UnloadRooms(data.rooms_ids.ToArray());
     }
 
     // GET STATIC DATA

@@ -212,9 +212,12 @@ public class Door : Capable, Interactable, Openable
         // on met à jour la position du kf d'interaction
         this.if_switcher = door_data.if_switcher;
         updateOrientation();
-
+    }
+    protected override void FinalizeLoad()
+    {
+        if (data is not DoorData ddata) { return; }
         // on ouvre / ferme la porte en fonction des données
-        if (door_data.is_open) { OpenInstantly(); }
+        if (ddata.is_open) { OpenInstantly(); }
         else { CloseInstantly(); }
     }
     public override void UnloadData()

@@ -4,6 +4,14 @@ using System.Collections.Generic;
 [Serializable] public class InventoryData : DataHolder
 {
     [KindData, InstanceData] public List<ItemPoolData> item_pools_data;
+    public int PoolsCount
+    {
+        get
+        {
+            if (item_pools_data == null)  { return 0; }
+            return item_pools_data.Count;
+        }
+    }
     [KindData] public ItemType item_type;
     public int ItemsCount()
     {
@@ -126,7 +134,14 @@ using System.Collections.Generic;
 {
     [InstanceData] public string item_ref;
     [InstanceData] public List<string> items_ids;
-    
+    [RuntimeOnly] public int Count => items_ids?.Count ?? 0;
+
+    public void SetWorldIDs(List<string> ids)
+    {
+        if (ids.Count == 0) { return; }
+        items_ids = ids;
+        item_ref = ids[0].GetPrefix();
+    }
     public ItemStackData Duplicate()
     {
         return new ItemStackData

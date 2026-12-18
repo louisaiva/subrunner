@@ -11,28 +11,28 @@ using System.Collections.Generic;
 
 
     // CHUNK LOADING / UNLOADING
-    protected override bool Load(string chunk_id /*, ref List<LoadTask> sub_capable_tasks*/) // for later
+    protected override bool Load(string chunk_id, ref List<LoadTask> sub_capable_tasks) // for later
     {
         // we get the chunk data
         ChunkData data = ChunkEngine.Instance.GetChunkDataFromID(chunk_id);
         if (data == null) { return false; }
 
         // load the chunk from bank
-        ChunkBank.Instance.Load(data);
+        ChunkBank.Instance.Load(data, ref sub_capable_tasks);
 
         // hide the room (and so the just loaded chunk's capables) if the room is not visible, otherwise show it
         if (!RoomEngine.DoorEngine.IsRoomVisible(data.room_id)) { RoomEngine.DoorEngine.HideRoom(data.room_id); }
         else { RoomEngine.DoorEngine.ShowRoom(data.room_id); }
         return true;
     }
-    protected override bool Unload(string chunk_id /*, ref List<UnloadTask> sub_capable_tasks*/) // for later
+    protected override bool Unload(string chunk_id, ref List<LoadTask> sub_capable_tasks) // for later
     {
         // we get the chunk data
         ChunkData data = ChunkEngine.Instance.GetChunkDataFromID(chunk_id);
         if (data == null) { return false; }
 
         // unload the chunk from bank
-        ChunkBank.Instance.Unload(data);
+        ChunkBank.Instance.Unload(data, ref sub_capable_tasks);
 
         // no need to check door engine
         return true;
@@ -45,8 +45,7 @@ using System.Collections.Generic;
     public override bool LoadedTheIDWithSuccess(string id, Loader loader)
     {
         if (loader is not ChunkLoader cloader) { return false; }
-        if (!Load(id, cloader)) { return false; }
-        return true;
+        return Load(id, cloader);
     }
 }
 [Serializable] public class ChunkUnloadTask : Loader.LoadTask
@@ -55,7 +54,6 @@ using System.Collections.Generic;
     public override bool UnloadedTheIDWithSuccess(string id, Loader loader)
     {
         if (loader is not ChunkLoader cloader) { return false; }
-        if (!Unload(id, cloader)) { return false; }
-        return true;
+        return Unload(id, cloader);
     }
 }

@@ -209,17 +209,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   skin: blue_chest
   <orientation>k__BackingField: D
-  current_anim:
-    name: blue_chest.idle.D
-    sprites_paths:
-    - objects/interactives/chests/blue_chest.blue_chest_0
-    sprites:
-    - {fileID: -1768996122, guid: aec2946880ff3d74682b04f7091281a0, type: 3}
-    sprites_durations:
-    - 0
-    loop: 1
-    speed: 1
-    flipX: 0
+  current_capacity: 
   update_each_frame: 0
   anim_capacity_priorities:
   - priority: 0
@@ -274,6 +264,7 @@ MonoBehaviour:
     orientation: {x: 0, y: 0}
     layer: 0
     tag: 
+    capacities_ids: []
     anim_data:
       skin_kind: 
       skin: 
@@ -291,7 +282,6 @@ MonoBehaviour:
     feet_data:
       box_colliders: []
       circle_colliders: []
-    capacities_ids: []
     effects: 
     effects_ttl: []
   inputs: {x: 0, y: -1}
@@ -305,8 +295,6 @@ MonoBehaviour:
   log: 0
   activate_all_capacities_logs_on_awake: 0
   log_static_data: 0
-  log_interact_kf: 0
-  log_buttons_registering: 0
   interactors: []
 --- !u!114 &4377250325364095127
 MonoBehaviour:
@@ -321,6 +309,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TemplateCapacityReference
   capacity_template_id: chest_open
+  capacity_template_ids: []
 --- !u!114 &4061436434248241938
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -334,6 +323,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TemplateCapacityReference
   capacity_template_id: chest_close
+  capacity_template_ids: []
 --- !u!114 &1590868522181584201
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -347,6 +337,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TemplateCapacityReference
   capacity_template_id: hover
+  capacity_template_ids: []
 --- !u!114 &7354214104889650310
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -372,7 +363,7 @@ MonoBehaviour:
   - item_id: katana
     quantity: 1
   - item_id: bone
-    quantity: 16
+    quantity: 8
 --- !u!114 &5185740924811290538
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -386,6 +377,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TemplateCapacityReference
   capacity_template_id: chest_iic
+  capacity_template_ids: []
 --- !u!1 &6399019400784557793
 GameObject:
   m_ObjectHideFlags: 0

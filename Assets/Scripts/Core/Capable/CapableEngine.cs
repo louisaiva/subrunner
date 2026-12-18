@@ -2,9 +2,14 @@
 
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Threading.Tasks;
 using UnityEngine;
+using Unity.VisualScripting;
+
+
+#if UNITY_EDITOR
+using UnityEditor;
+#endif
 
 public class CapableEngine : BSOD_System<CapableEngine>
 {
@@ -20,8 +25,6 @@ public class CapableEngine : BSOD_System<CapableEngine>
             return _trash_engine;
         }
     }
-
-
     private static EcoEngine _eco_engine;
     public static EcoEngine EcoEngine
     {
@@ -32,10 +35,12 @@ public class CapableEngine : BSOD_System<CapableEngine>
             return _eco_engine;
         }
     }
+    [SerializeField] private CapableLoader loader = new CapableLoader();
+    public static CapableLoader Loader => Instance.loader;
 
 
 
-
+    // CLASS VARIABLES
     [Header("Templates Capables data")]
     public Dictionary<string, CapableData> templates_capables_data = new Dictionary<string, CapableData>();
     public static void LoadTemplatesCapablesData()
@@ -55,7 +60,6 @@ public class CapableEngine : BSOD_System<CapableEngine>
     }
 
     [Header("World Capables data")]
-    // private string world_data_path = "data/capables/";
     public Dictionary<string, CapableData> world_capables_data = new Dictionary<string, CapableData>();
     private Dictionary<Type, List<CapableData>> cached_data_by_kind = new Dictionary<Type, List<CapableData>>();
 
@@ -69,13 +73,6 @@ public class CapableEngine : BSOD_System<CapableEngine>
     private Dictionary<int, string> capables_ids_by_hash = new Dictionary<int, string>();
     private int next_capable_hash = 1; // we start at 1 because 0 is the default value for non hashables (null, empty id, etc)
 
-    [Header("Loaded Capables data")]
-    public Dictionary<string,CapableData> loaded_capables_data = new Dictionary<string,CapableData>();
-    public List<string> loading_queue = new List<string>();
-    public List<string> unloading_queue = new List<string>();
-
-    [Header("System parameters")]
-    public int load_x_capables_per_frame = 1;
 
     [Header("State")]
     private bool world_data_loaded = false;
@@ -93,19 +90,17 @@ public class CapableEngine : BSOD_System<CapableEngine>
     public bool hide_log_ownership_validation = true;
 
     [Header("Logs Loading / Unloading")]
-    public bool log_loading = false;
-    public bool log_loading_extended = false;
-    public bool log_visibility = false;
     public bool hide_log_no_data_found = false;
 
     [Header("Logs Saving")]
     public bool log_saving = false;
-    
+
+
 
 
     // EVENTS
     public Action<CapableData> OnCapableSpawned; // only first time a capable appear
-    public Action<CapableData> OnCapableDespawned; // after this we MAY have no capable data stored anymore
+    public Action<CapableData> OnCapableDespawning; // after this we MAY have no capable data stored anymore
     public Action<CapableData> OnCapableDestroyed; // after this we have no capable data stored anymore
     public Action<CapableData> OnCapableAppear; // =/= spawned bcz it works for items too. a dropped item appears BUT is was not spawned !
     public Action<CapableData> OnCapableDisappear; // despawned capables + grabbed items
@@ -116,6 +111,18 @@ public class CapableEngine : BSOD_System<CapableEngine>
     /// 1. AWAKE & DATA LOADING
     //
     ///
+    protected void Start()
+    {
+        SettingsManager.Instance.RegisterCallback("load_capables_per_frame", SetTasksPerFrame);
+    }
+    public override void OnDestroy()
+    {
+        SettingsManager.Instance.UnregisterCallback("load_capables_per_frame", SetTasksPerFrame);
+        base.OnDestroy();
+    }
+
+    // SETTINGS CALLBACK
+    private void SetTasksPerFrame(Setting setting) { loader.SetTaskPerRun((int)setting.Value); }
 
 
     // LOAD / UNLOAD WORLD DATA
@@ -170,7 +177,8 @@ public class CapableEngine : BSOD_System<CapableEngine>
 
         // we unload all loaded capables
         if (log) { Debug.Log($"(CapableEngine) clearing loaded capables data"); }
-        loaded_capables_data.Clear();
+        // loaded_capables_data.Clear();
+        loader.Clear();
 
         if (log) { Debug.Log($"(CapableEngine) destroying all loaded capables"); }
         CapableBank.Instance.DestroyAllCapablesInstantly(log);
@@ -380,17 +388,13 @@ public class CapableEngine : BSOD_System<CapableEngine>
 
 
 
-
-
     ///
     //
-    /// 2. SPAWNING / SWITCHING / DROPPING / GRABBING CAPABLES
+    /// 2. TEMPLATES & LINKS VALIDATION
     //
     ///
 
-
-    // DATA MANAGMENT
-
+    // TEMPLATES
     /// <summary>
     /// duplicates a data from a template
     /// (useful for spawning capables)
@@ -400,7 +404,7 @@ public class CapableEngine : BSOD_System<CapableEngine>
     public CapableData DuplicateTemplate(string template)
     {
         // we get the base data
-        if (!templates_capables_data.ContainsKey(template))
+        if (!HasTemplate(template))
         {
             if (!hide_log_no_data_found || log_duplicating) { Debug.LogWarning("(CapableSystem - DuplicateTemplate) Template capable data not found for id: " + template); }
             return null;
@@ -410,6 +414,7 @@ public class CapableEngine : BSOD_System<CapableEngine>
         ICapableData base_data = templates_capables_data[template];
         CapableData new_data = base_data.Duplicate() as CapableData;
         new_data.id = World.Instance.GenerateUniqueID(base_data.id);
+        populate_data_and_switch_templates_for_ids(ref new_data);
 
         // generate a hash
         generate_runtime_id(new_data.id);
@@ -423,7 +428,7 @@ public class CapableEngine : BSOD_System<CapableEngine>
         for (int i = 0; i < new_data.capacities_ids.Count; i++)
         {
             string capa_template = new_data.capacities_ids[i];
-            CapacityEngine.Instance.SpawnCapacity(capa_template, new_data); // this replace the capacity id in the entity data
+            CapacityEngine.Instance.CreateCapacity(capa_template, new_data); // this replace the capacity id in the entity data
         }
 
         if (log_duplicating) { Debug.Log($"(CapableEngine) Duplicated {template} data to {new_data.id} \n {new_data.GetDetails()}"); }
@@ -431,16 +436,44 @@ public class CapableEngine : BSOD_System<CapableEngine>
 
         return new_data;
     }
-    public CapableData DuplicateExistingData(string existing_id)
+
+    private void populate_data_and_switch_templates_for_ids(ref CapableData data)
     {
-        // we get the base data
-        if (!world_capables_data.ContainsKey(existing_id))
+        // todo : maybe make a wrapper virtual method in CapableData so any data can apply some
+        // todo : logic OnCreation or something
+
+        // here we check if we have a SpawnEggData then we can populate it randomly
+        if (data is SpawnEggData sdata && sdata.IsEmpty()) { SpawnEgg.CreateRandomEgg(ref sdata); }
+
+        // empty package needs to be populated
+        if (Type.GetType(data.kind).IsAssignableFrom(typeof(Package)) && data.inventory != null && data.inventory.ItemsCount() == 0)
         {
-            if (!hide_log_no_data_found || log_duplicating) { Debug.LogWarning("(CapableSystem - DuplicateExistingData) Existing capable data not found for id: " + existing_id); }
-            return null;
+            Package.PopulateEmptyBox(ref data);
+            // ! this needs to be before the template to runtime ids conversion so we populate with templates directly
         }
-        return DuplicateExistingData(world_capables_data[existing_id]);
+
+        // here we check if there also are some templates items in the inventory
+        if (data.inventory != null && data.inventory.ItemsCount() > 0)
+        {
+            foreach (ItemPoolData pool in data.inventory.item_pools_data)
+            {
+                foreach (ItemStackData stack in pool.stacks_data)
+                {
+                    if (stack.Count == 0) { continue; }
+                    if (!stack.items_ids[0].IsPrefix()) { continue; } // this is a real world id !
+                    // else we need to create a template for this item
+                    List<string> world_item_ids = new List<string>();
+                    for (int i = 0; i < stack.Count; i++)
+                    {
+                        CapableData item = DuplicateTemplate(stack.items_ids[i]);
+                        world_item_ids.Add(item.id);
+                    }
+                    stack.SetWorldIDs(world_item_ids);
+                }
+            }
+        }
     }
+
     public CapableData DuplicateExistingData(CapableData base_data)
     {
         // 1. we duplicate the data into new data
@@ -458,7 +491,7 @@ public class CapableEngine : BSOD_System<CapableEngine>
         for (int i = 0; i < new_data.capacities_ids.Count; i++)
         {
             string capa_template = new_data.capacities_ids[i];
-            CapacityEngine.Instance.SpawnCapacityFromExistingOne(capa_template, new_data); // this replace the capacity id in the entity data
+            CapacityEngine.Instance.CreateCapacityFromExistingOne(capa_template, new_data); // this replace the capacity id in the entity data
         }
 
         if (log_duplicating) { Debug.Log($"(CapableEngine) Duplicated existing data for id {base_data.id} to {new_data.id} \n {new_data.GetDetails()}"); }
@@ -484,9 +517,11 @@ public class CapableEngine : BSOD_System<CapableEngine>
 
         // we duplicate the data into new data
         ICapableData base_data = templates_capables_data[template];
-        return (CapableData) base_data.Duplicate();
+        return (CapableData)base_data.Duplicate();
     }
 
+
+    // LINKS VALIDATION
     /// <summary>
     /// verifies that the capable data and capacity data are correctly linked together
     /// (ex : the capacity data has the right capable_id,
@@ -541,7 +576,7 @@ public class CapableEngine : BSOD_System<CapableEngine>
         if (cap_data.owner_id != entity_data.id) { cap_data.owner_id = entity_data.id; }
 
         // remove duplicate ownership from other capables
-        if (repair_removes_duplicates) { for(int i = 0; i < duplicate_owners.Count; i++) { duplicate_owners[i].capacities_ids.Remove(cap_data.id); } }
+        if (repair_removes_duplicates) { for (int i = 0; i < duplicate_owners.Count; i++) { duplicate_owners[i].capacities_ids.Remove(cap_data.id); } }
 
         // final check after repair
         bool is_fixed = ValidateOwnershipLinks(entity_data, cap_data, repair: false); // repair is false so no infinite loop !
@@ -576,7 +611,7 @@ public class CapableEngine : BSOD_System<CapableEngine>
 
                 // try to get the data
                 string cap_id = capable_data.capacities_ids[i];
-                CapacityData cap_data = CapacityEngine.Instance.GetCapacityData(cap_id);
+                CapacityData cap_data = CapacityEngine.Instance.GetCapacityDataFromID(cap_id);
                 if (cap_data == null)
                 {
                     // no capacity data found, so it's a broken link
@@ -598,7 +633,7 @@ public class CapableEngine : BSOD_System<CapableEngine>
                     log_summary += $"\n  - (broken) {entity_id} -> {cap_id} : forward_ok={forward_ok}, reverse_ok={reverse_ok}{((forward_ok && reverse_ok) ? ", DUPLICATES FOUND !!! " : "")} - (not fixed since repair is disabled)";
                     continue;
                 }
-                
+
                 // we try to repair the link
                 bool is_fixed = ValidateOwnershipLinks(capable_data, cap_data, repair: true);
                 forward_ok = capable_data.capacities_ids.Contains(cap_id);
@@ -635,15 +670,15 @@ public class CapableEngine : BSOD_System<CapableEngine>
         // we log the summary
         int broken_percentage = (total_links > 0) ? (broken_links * 100 / total_links) : 0;
         int final_broken_links = broken_links - fixed_links; // we count the fixed links as valid for the summary
-        
-        if (log_start_capacity_ownership) { Debug.Log($"(CapableEngine){get_links_details(broken_links,total_links,broken_percentage,fixed_links,orphan_capacities)}\n{log_summary}"); }
+
+        if (log_start_capacity_ownership) { Debug.Log($"(CapableEngine){get_links_details(broken_links, total_links, broken_percentage, fixed_links, orphan_capacities)}\n{log_summary}"); }
         if (log_start_capacity_ownership) { Debug.Log($"(CapableEngine) Ownership links validation check done for loaded world data. Total links={capables_hashs_by_ids.Count}, outsiders={outsiders_data.Count}"); }
 
         return final_broken_links == 0;
     }
     private string get_links_details(int broken_links, int total_links, int broken_percentage, int fixed_links, int orphan_capacities)
     {
-        Color broken =  broken_percentage == 0 ? Color.green :
+        Color broken = broken_percentage == 0 ? Color.green :
                         broken_percentage < 25 ? Color.lightGreen :
                         broken_percentage < 50 ? Color.yellow :
                         broken_percentage < 75 ? Color.orange :
@@ -651,7 +686,7 @@ public class CapableEngine : BSOD_System<CapableEngine>
                         Color.red;
 
         int fixed_perc = (broken_links > 0) ? (fixed_links * 100 / broken_links) : 0;
-        Color fixed_ =  fixed_perc < 10 ? Color.red :
+        Color fixed_ = fixed_perc < 10 ? Color.red :
                         fixed_perc < 25 ? Color.orangeRed :
                         fixed_perc < 50 ? Color.orange :
                         fixed_perc < 75 ? Color.yellow :
@@ -669,48 +704,110 @@ public class CapableEngine : BSOD_System<CapableEngine>
         return debug;
     }
 
+
+
+
+
+
+    ///
+    //
+    /// 3. SPAWNING & METAMORPHOSING
+    //
+    ///
+
     // SPAWNING CAPABLES
-    public Capable SpawnCapable(string template)
+    // ? should we rather return a CapableLoadTask (more consistent with other methods)
+    public async Task<Capable> SpawnTemplateAsync(string template, bool asap = false, Action<Capable> on_spawned_callback = null)
     {
-        if (!templates_capables_data.ContainsKey(template))
+        // duplicating template
+        CapableData data = DuplicateTemplate(template);
+        if (data == null)
+        {
+            Debug.LogError($"(CapableSystem - SpawnCapableAsync) Failed to spawn capable '{template}'. Data is null.");
+            return null;
+        }
+        return await SpawnCapableAsync(data,asap, on_spawned_callback);
+    }
+    public async Task<Capable> SpawnCapableAsync(CapableData data, bool asap = false, Action<Capable> on_spawned_callback = null)
+    {
+        if (log_spawning) { Debug.Log($"(CapableEngine) Spawning {data.id} entity"); }
+        CapableLoadTask task = loader.AskLoadCapable(data.id, asap);
+        while (!task.IsDone) { await Task.Yield(); }
+        if (!task.IsSuccessful)
+        {
+            Debug.LogError($"(CapableSystem - SpawnCapableAsync) Task did not success for spawning '{data.id}' : {task.GetDetails()}");
+            return null;
+        }
+
+        Capable capable = CapableBank.Instance.GetLoadedCapable(task.ID);
+        if (capable == null)
+        {
+            Debug.LogError($"(CapableSystem - SpawnCapableAsync) Task was successful for spawning '{data.id}' but capable is null wtf ? : {task.GetDetails()}");
+            return null;
+        }
+
+        // now we can fire the events for spawning
+        OnCapableAppear?.Invoke(data);
+        OnCapableSpawned?.Invoke(data);
+        WorldLogger.Log("(CapableEngine) Async Spawned " + data.id);
+        if (log_spawning) { Debug.Log($"(CapableEngine) Async Spawned {data.id}"); }
+        
+        if (on_spawned_callback != null) { on_spawned_callback(capable); }
+        
+        return capable;
+    }
+    /* public Capable SpawnCapable(string template)
+    {
+        if (!HasTemplate(template))
         {
             if (log_spawning) { Debug.LogError($"(CapableSystem - SpawnCapable) '{template}' is not a valid template for entity spawning."); }
             return null;
         }
         return SpawnCapable(DuplicateTemplate(template));
-    }
-    public Capable SpawnCapable(CapableData data)
+    } */
+    /* public Capable SpawnCapable(CapableData data)
     {
         if (data == null)
         {
             if (log_spawning) { Debug.LogError($"(CapableSystem - SpawnCapable) Failed to spawn capable. Data is null."); }
             return null;
         }
-        // if (log_spawning) { Debug.Log($"(CapableEngine) Spawning {data.id} entity"); }
 
         // 1. we load the new spawned capable & set position
-        Capable spawned_capable = load_capable(data);
+        Capable spawned_capable = LoadCapable(data.id);
+        if (spawned_capable == null)
+        {
+            Debug.LogError($"(CapableSystem - SpawnCapable) Spawned capable is null for data : {data}");
+            return null;
+        }
 
         // 2. we fire events
         OnCapableAppear?.Invoke(data);
         OnCapableSpawned?.Invoke(data);
-        WorldLogger.Log("(CapableEngine) Spawned & Loaded " + data.id);
-
+        WorldLogger.Log("(CapableEngine) Spawned " + data.id);
         if (log_spawning) { Debug.Log($"(CapableEngine) Spawned {data.id}"); }
 
         // 3. we return the spawned capable
         return spawned_capable;
-    }
-    public void DespawnCapable(string id, bool destroy_data = true)
+    } */
+
+    // DESPAWNING
+    public async Task DespawnCapableAsync(string id, bool destroy_data = true)
     {
         CapableData cdata = GetCapableDataFromID(id);
-        DespawnCapable(cdata, destroy_data);
+        if (cdata == null) { return; }
+        await DespawnCapableAsync(cdata, destroy_data);
     }
-    public void DespawnCapable(CapableData cdata, bool destroy_data = true)
+    public async Task DespawnCapableAsync(Capable capable, bool destroy_data = true)
+    {
+        CapableData cdata = capable.data;
+        if (cdata == null) { return; }
+        await DespawnCapableAsync(cdata, destroy_data);
+    }
+    public async Task DespawnCapableAsync(CapableData cdata, bool destroy_data = true)
     {
         // fire events (first of all so capable is well removed from chunk engine :D)
         OnCapableDisappear?.Invoke(cdata);
-        OnCapableDespawned?.Invoke(cdata);
 
         if (cdata is ItemData idata && idata.is_grabbed)
         {
@@ -720,7 +817,7 @@ public class CapableEngine : BSOD_System<CapableEngine>
             else { Debug.LogError($"(CapableEngine) will {(destroy_data ? "destroy" : "despawn")} item {idata.id} which is grabbed but we could not make it be dropped because either its capable was not loaded either we could not acces ItemHolder."); }
         }
 
-        if (cdata.kind != "Perso")
+        if (cdata is not PersoData)
         {
             // we also need to despawn all their inventory
             List<string> items_ids = new List<string>();
@@ -729,22 +826,25 @@ public class CapableEngine : BSOD_System<CapableEngine>
                 items_ids.AddRange(cdata.Capable.Inventory.GetAllItems().ConvertAll(i => i.data.id));
             }
             else if (cdata.inventory != null) { items_ids.AddRange(cdata.inventory.GetAllItemsIds()); }
-            for (int i=0; i<items_ids.Count; i++) { DespawnCapable(items_ids[i], destroy_data); }
+            for (int i=0; i<items_ids.Count; i++) { DespawnCapableAsync(items_ids[i], destroy_data); }
             if (log_spawning) { Debug.Log($"(CapableEngine) Despawned {cdata.id} and its inventory of {items_ids.Count} items : {string.Join(", ", items_ids)}"); }
         }
+        OnCapableDespawning?.Invoke(cdata);
 
         // then we unload the capable
-        unload_capable(cdata.id);
+        CapableUnloadTask task = loader.AskUnloadCapable(cdata.id, asap:true);
+        while (!task.IsDone) { await Task.Yield(); }
         WorldLogger.Log("(CapableEngine) Despawned & Unloaded" + cdata.id);
 
         if (!destroy_data) { return; }
-
         // ! HERE WE DESTROY THE DATA -> means the capable is never coming back to life, we don't need the data anymore
+
 
         // ? here we also despawn the capacities ?
         foreach (string capacity_id in cdata.capacities_ids)
         {
-            CapacityEngine.Instance.DespawnCapacity(capacity_id);
+            CapacityEngine.Instance.DespawnCapacityAsync(capacity_id);
+            // todo : use async method here also ???
         }
 
         // remove it from the world_data dict
@@ -756,12 +856,8 @@ public class CapableEngine : BSOD_System<CapableEngine>
         WorldLogger.Log("(CapableEngine) Destroyed " + cdata.id);
     }
 
-    // ITEMS EVENTS
-    public void OnItemDropped(Item item) { OnCapableAppear?.Invoke(item.data); }
-    public void OnItemGrabbed(Item item) { OnCapableDisappear?.Invoke(item.data); }
-
     // TURN CAPABLE TO ITEM
-    public void TurnToItem(Capable capable, string item_template, string anim_capacity_to_play="idle")
+    public async void TurnToItemAsync(Capable capable, string item_template, string anim_capacity_to_play="idle")
     {
         // we check that this is a TurnableIntoItem capable
         TurnableIntoItem turnable = capable as TurnableIntoItem;
@@ -783,17 +879,19 @@ public class CapableEngine : BSOD_System<CapableEngine>
         item_data.InitFromCapable(capable_data, turnable?.ItemDataInfo); // we transfer some of the capable data to the item data (ex : position, orientation, tag, skin if we have anim_data, etc)
 
         // 5. SPAWN THE ITEM
-        Item item = SpawnCapable(item_data) as Item;
+        Item item = await SpawnCapableAsync(item_data) as Item;
+        if (item == null) { Debug.LogError($"(CapableSystem - Turning) Switching {capable.ID} to item did not work ??? resulting item is null :/ {item}"); }
         if (log_item_switching) { Debug.Log($"(CapableSystem - Turning) Switched {capable.ID} to item {item.ID} \n - Capable data : \n{capable_data.GetDetails()} \n - Item data : \n{item_data.GetDetails()}"); }
         item.AnimPlayer.Play(anim_capacity_to_play);
 
-        // 4. DESPAWN THE CAPABLE
-        DespawnCapable(capable_data);
-
         // 6. TRANSFER FORCES
         item.SetForces(forces);
+
+        // 4. DESPAWN THE CAPABLE
+        capable.AnimPlayer.Hide();
+        await DespawnCapableAsync(capable_data);
     }
-    public void TurnToSomething(Capable capable, string template_for_new_capable)
+    public async void TurnToSomethingAsync(Capable capable, string template_for_new_capable)
     {
         // we check that this is a TurnableIntoSomething capable
         TurnableIntoSomething turnable = capable as TurnableIntoSomething;
@@ -820,14 +918,17 @@ public class CapableEngine : BSOD_System<CapableEngine>
         new_capable_data.position = capable_data.Position;
 
         // 4. SPAWN THE SOMETHING
-        Capable new_capable = SpawnCapable(new_capable_data);
-        if (log_item_switching) { Debug.Log($"(CapableSystem - Turning) Switched {capable.ID} to something {new_capable.ID} \n - Capable data : \n{capable_data.GetDetails()} \n - Something data : \n{new_capable_data.GetDetails()}"); }
+        Capable new_capable = await SpawnCapableAsync(new_capable_data);
+        if (new_capable == null) { Debug.LogError($"(CapableSystem - Turning) Switching {capable.ID} to something did not work ??? resulting new_capable is null :/ {new_capable}"); }
+        if (log_item_switching) { Debug.Log($"(CapableSystem - Turning) Switched {capable.ID} to something {new_capable?.ID} \n - Capable data : \n{capable_data.GetDetails()} \n - Something data : \n{new_capable_data?.GetDetails()}"); }
 
-        // 5. DESPAWN THE CAPABLE
-        DespawnCapable(capable_data);
 
         // 6. TRANSFER FORCES
         if (new_capable is Movable movable) { movable.SetForces(forces); }
+
+        // 5. DESPAWN THE CAPABLE
+        capable.AnimPlayer.Hide();
+        await DespawnCapableAsync(capable_data);
     }
 
 
@@ -836,309 +937,92 @@ public class CapableEngine : BSOD_System<CapableEngine>
 
     ///
     //
-    /// 3. DYNAMIC LOADING & UNLOADING OF CAPABLES
+    /// 4. LOADING
     //
     ///
 
 
     // LOAD CAPABLES
-    
+    /// <summary>
+    /// This method is not loading the capables directly, but asks the
+    /// loader to load them. Then the loader will do its job and load
+    /// them in a near future (or far one, depends on your specs)
+    /// </summary>
+    /// <param name="capables_ids">the IDs of the capables to load</param>
+    public CapableLoadTask LoadCapableAsync(string capable_id, bool asap=false) => loader.AskLoadCapable(capable_id, asap:asap);
+    public List<CapableLoadTask> LoadCapablesAsync(List<string> capables_ids) => loader.AskLoadCapables(capables_ids);
+    public List<CapableLoadTask> LoadCapablesAsync(List<string> capables_ids, TaskCallbacks callbacks) => loader.AskLoadCapables(capables_ids, callbacks);
+
+
+    /* [Obsolete("Use Async method instead")]
+    public Capable LoadCapable(string id) => loader.LoadCapableImmediately(id); */
     /// <summary>
     /// This method either loads instantly the capable if the
     /// id corresponds to a valid world CapableData ; either
-    /// instantly spawn an entity corresponding to the
+    /// instantly duplicates and load an entity corresponding to the
     /// template. If the parameter is not a template and not valid world id,
     /// then it will break and return null I mean wtf are you even doing
     /// at this point please
-    /// check YOUR code it is not MY problem ye dude it works on my machine
+    /// check YOUR code it is not MY problem ye dude it works on my machine.
+    /// This method is NOT firing OnCapableAppear & OnCapableSpawned events, if you
+    /// don't know what they means, you should rather use SpawnCapable instead
     /// </summary>
-    public Capable LoadCapableInstantly(string id_or_template)
+    /* public Capable LoadCapableOrTemplate(string id_or_template)
     {
-        // if the capable is in the unloading queue, it means it is already loaded,
-        // so we remove it from unloading queue and simply return it
-        if (unloading_queue.Contains(id_or_template))
+        if (id_or_template.IsPrefix())
         {
-            unloading_queue.Remove(id_or_template);
-            Capable capable = CapableBank.Instance.GetLoadedCapable(id_or_template);
-
-            if (log_loading) { Debug.Log("(CapableEngine) Already loaded " + id_or_template); }
-            return capable;
-        }
-
-        // we remove the capable from loading queue
-        if (loading_queue.Contains(id_or_template)) { loading_queue.Remove(id_or_template); }
-
-        // and we finally load it
-        WorldLogger.Log("(CapableData) Loading instantly " + id_or_template);
-        return load_capable(id_or_template, duplicate_if_template: true);
-    }
-
-    /// <summary>
-    /// this method is not loading the capables directly, but it adds them to
-    /// the loading queue. then, update will cycle through the loading queue and load
-    /// the capables :D
-    /// </summary>
-    /// <param name="capables_ids">the IDs of the capables to load</param>
-    public void LoadCapables(List<string> capables_ids)
-    {
-
-        for (int i = 0; i < capables_ids.Count; i++)
-        {
-            string id = capables_ids[i];
-
-            // if already in loading queue, we do nothing
-            if (loading_queue.Contains(id)) { continue; }
-
-            // we remove them from the unloading_queue if they are inside it (so no need for loading them, already loaded)
-            if (unloading_queue.Contains(id)) { unloading_queue.Remove(id); }
-
-            // else we add them to loading queue
-            else { loading_queue.Add(id); }
-        }
-    }
-    private readonly List<string> loaded_this_frame = new List<string>();
-    private void load_in_queue(int count)
-    {
-        if (loading_queue.Count <= 0) { return; }
-        loaded_this_frame.Clear();
-        for (int i = 0; i < count; i++)
-        {
-            if (loading_queue.Count <= 0) { break; }
-            string capable_id = loading_queue[0];
-            if (load_capable(capable_id) == null) { continue; }
-            
-            // here we successfully loaded the capable :)
-            loaded_this_frame.Add(capable_id);
-            loading_queue.RemoveAt(0);
-        }
-        
-        // world log for the loaded entities
-        if (loaded_this_frame.Count == 0) { return; }
-        string details = $"(CapableEngine) Loaded {loaded_this_frame.Count} Capable this frame :\n";
-        foreach (string id in loaded_this_frame) { details += "  " + id + "\n"; }
-        WorldLogger.Log(details);
-    }
-    private Capable load_capable(string id, bool duplicate_if_template = false)
-    {
-        if (!world_capables_data.ContainsKey(id))
-        {
-            if (duplicate_if_template) { return SpawnCapable(id); }
-
-            if (!hide_log_no_data_found) { Debug.LogWarning("(CapableSystem - Load) Capable data not found for id: " + id); }
-            return null;
-        }
-        CapableData data = world_capables_data[id];
-        return load_capable(data);
-    }
-    private Capable load_capable(CapableData data)
-    {
-        // safe guards
-        if (data == null)
-        {
-            if (!hide_log_no_data_found) { Debug.LogWarning("(CapableSystem - Load) Capable data is null"); }
-            return null;
-        }
-        if (HasLoadedCapableData(data.id))
-        {
-            if (log_loading) { Debug.Log("(CapableSystem - Load) Capable " + data.id + " is already loaded"); }
-            return CapableBank.Instance.GetLoadedCapable(data.id);
-        }
-
-        // we load the capable from the data
-        Capable capable = CapableBank.Instance.Load(data);
-        if (capable == null)
-        {
-            Debug.LogWarning("(CapableEngine) Bank could not load " + data.id + " :/ probably another capable with same ID exists already");
-            return null;
-        }
-        loaded_capables_data.Add(data.id, data);
-        if (log_loading) { Debug.Log("(CapableEngine) Loaded " + data.id); }
-
-        hide_show_capable_on_load(capable, data);
-
-        return capable;
-    }
-    
-    /// <summary>
-    /// this helper low level method is called when we load a capable,
-    /// it checks if the capable's room is visible or not, and hide/show the capable accordingly.
-    /// if the capable is a door it makes it visible if at least one of the 2 rooms is visible
-    /// </summary>
-    /// <param name="capable"></param>
-    /// <param name="data"></param>
-    private void hide_show_capable_on_load(Capable capable, CapableData data)
-    {
-        // check game state, if we are in GameState.Building then we always show
-        if (GameManager.State == GameState.Building)
-        {
-            capable.AnimPlayer.Show();
-            if (log_loading_extended) { Debug.Log($"(CapableSystem - Load) Game state is {"Building".AddColor(Color.greenYellow)} --> " + " SHOWING CAPABLE ".AddColor(Color.cyan) + data.id); }
-            return;
-        }
-        if (capable.AnimPlayer == null)
-        {
-            if (log_loading_extended) { Debug.LogWarning($"(CapableSystem - Load) Capable {data.id} has no AnimPlayer --> " + " CANT SHOW / HIDE ".AddColor(Color.red)); }
-            return;
-        }
-
-        // ChunkData chunk;
-        if (data is DoorData ddata)
-        {
-            // we get the 2 rooms of the door
-            // chunk = ChunkEngine.Instance.GetChunkDataFromID(ddata.room1_id);
-            if (RoomEngine.DoorEngine.IsRoomVisible(ddata.room1_id))
+            if (!templates_capables_data.ContainsKey(id_or_template))
             {
-                capable.AnimPlayer.Show();
-                if (log_loading_extended) { Debug.Log($"(CapableSystem - Load) Door {data.id} ({ddata.room1_id} - {ddata.room2_id}) has {"room1 visible".AddColor(Color.greenYellow)} --> " + "SHOWING DOOR".AddColor(Color.cyan)); }
-                return;
+                Debug.LogError($"(CapableSystem - LoadCapableInstantly) '{id_or_template}' is not a valid capable template.");
+                return null;
             }
-            // chunk = ChunkEngine.Instance.GetChunkDataFromID(ddata.room2_id);
-            if (RoomEngine.DoorEngine.IsRoomVisible(ddata.room2_id))
+            CapableData data = DuplicateTemplate(id_or_template);
+            if (data == null)
             {
-                capable.AnimPlayer.Show();
-                if (log_loading_extended) { Debug.Log($"(CapableSystem - Load) Door {data.id} ({ddata.room1_id} - {ddata.room2_id}) has {"room2 visible".AddColor(Color.greenYellow)} --> " + "SHOWING DOOR".AddColor(Color.cyan)); }
-                return;
+                Debug.LogError($"(CapableSystem - LoadCapableInstantly) Failed to duplicate capable template '{id_or_template}'. Data is null.");
+                return null;
             }
-
-            // else both rooms are not visible, we hide the door
-            capable.AnimPlayer.Hide();
-            if (log_loading_extended) { Debug.Log($"(CapableSystem - Load) Door {data.id} ({ddata.room1_id} - {ddata.room2_id}) has {"BOTH rooms NOT visible".AddColor(Color.yellow)} --> " + "HIDING DOOR".AddColor(Color.magenta)); }
-            return;
+            id_or_template = data.id;
         }
-
-
-        // else the capable is not a door.
-        
-
-        // RoomData room = ;
-        string room_on_load = data.room;
-        if (string.IsNullOrEmpty(room_on_load) )
-        {
-            if (log_visibility) { Debug.LogWarning($"(CapableSystem - Load) Capable {data.id} has a {"null room on load".AddColor(Color.red)} --> " + "HIDING CAPABLE".AddColor(Color.magenta)); }
-            return;
-        }
-        if (room_on_load == "item_was_just_dropped")
-        {
-            if (log_visibility) { Debug.LogWarning($"(CapableSystem - Load) Item {data.id} {"was just dropped".AddColor(Color.yellow)} --> " + "HIDING CAPABLE".AddColor(Color.magenta) + " (for now, will be shown as soon as it gets a chunk)"); }
-            return;
-        }
-
-        if (!RoomEngine.DoorEngine.IsRoomVisible(room_on_load))
-        {
-            capable.AnimPlayer.Hide();
-            if (log_visibility) { Debug.Log($"(CapableSystem - Load) Capable {data.id} is in room {room_on_load} which {"IS NOT".AddColor(Color.yellow)} visible --> " + "HIDING CAPABLE".AddColor(Color.magenta)); }
-            return;
-        }
-
-        capable.AnimPlayer.Show();
-        if (log_visibility) { Debug.Log($"(CapableSystem - Load) Capable {data.id} is in room {room_on_load} which {"IS".AddColor(Color.greenYellow)} visible --> " + "SHOWING CAPABLE".AddColor(Color.cyan)); }
-    }
+        return LoadCapable(id_or_template);
+    } */
 
 
 
     // UNLOAD CAPABLES
-    public void UnloadCapableInstantly(string id)
-    {
-        // if the capable is in the loading queue, it means it is already unloaded,
-        // so we remove it from loading queue
-        if (loading_queue.Contains(id))
-        {
-            loading_queue.Remove(id);
-            return;
-        }
-
-        // we remove the capable from unloading queue
-        if (unloading_queue.Contains(id)) { unloading_queue.Remove(id); }
-
-        // and we finally unload it
-        unload_capable(id);
-        WorldLogger.Log("(CapableEngine) Unloaded instantly " + id);
-        return;
-    }
-
+    // public void UnloadCapable(string id) => loader.UnloadCapableImmediately(id);
     /// <summary>
-    /// same as LoadCapables(), this method is not unloading the capables directly, but it adds them to
-    /// the unloading queue. then, update will cycle through the unloading queue and unload
-    /// the capables :D
+    /// same as LoadCapablesAsync(),
+    /// this method is not unloading the capables directly,
+    /// the loader will unload these soon I hope
     /// </summary>
     /// <param name="capables_ids">the IDs of the capables to unload</param>
-    public void UnloadCapables(List<string> capables_ids)
-    {
-        for (int i = 0; i < capables_ids.Count; i++)
-        {
-            string id = capables_ids[i];
-
-            // verify that the capable is not controlled, if yes we skip it
-            /* if (Controller.Capable != null && Controller.Capable.ID == id)
-            {
-                if (log_loading) { Debug.Log($"(CapableSystem - UnloadCapables) Skipping unloading of {id} since it is currently controlled by the player"); }
-                continue;
-            } */
-            
-            // we remove them from the loading_queue if they are inside it (so no need for unloading them)
-            if (loading_queue.Contains(id)) { loading_queue.Remove(id); }
-
-            // else we add them to unloading queue
-            else if (!unloading_queue.Contains(id)) { unloading_queue.Add(id); }
-        }
-    }
-    private readonly List<string> unloaded_this_frame = new List<string>();
-    private int unload_in_queue(int count)
-    {
-        if (unloading_queue.Count <= 0) { return 0; }
-        List<Movable> movables_to_unregister = new List<Movable>();
-        // int capables_unloaded = 0;
-        unloaded_this_frame.Clear();
-        for (int i = 0; i < count; i++)
-        {
-            if (unloading_queue.Count <= 0) { break; }
-            string capable_id = unloading_queue[0];
-            Capable capable = unload_capable(capable_id);
-            unloading_queue.RemoveAt(0);
-            unloaded_this_frame.Add(capable_id);
-            // capables_unloaded++;
-
-            // add to the unregistering list if movable
-            if (capable != null && capable is Movable)
-            {
-                movables_to_unregister.Add(capable as Movable);
-            }
-        }
-
-        // we world log
-        if (unloaded_this_frame.Count > 0)
-        {
-            string details = $"(CapableEngine) Unloaded {unloaded_this_frame.Count} Capable this frame :\n";
-            foreach (string id in unloaded_this_frame) { details += "  " + id + "\n"; }
-            WorldLogger.Log(details);
-        }
-
-        // we call MovableEngine.UnregisterInBatch to remove all the capable we just disabled
-        if (log_loading_extended && movables_to_unregister.Count > 0) { Debug.Log($"(CapableSystem - unload_in_queue) Calling MovableEngine.UnregisterInBatch for {movables_to_unregister.Count} entities : \n  - {(string.Join("\n  - ", movables_to_unregister))}"); }
-        MovableEngine.Instance.UnregisterInBatch(movables_to_unregister);
-        
-        return unloaded_this_frame.Count;
-    }
-    private Capable unload_capable(string id)
-    {
-        if (!loaded_capables_data.ContainsKey(id))
-        {
-            if (!hide_log_no_data_found) { Debug.LogWarning($"(CapableSystem - Unload) Capable {id} is not loaded (or inexistant)"); }
-            return null;
-        }
-        CapableData data = loaded_capables_data[id];
-        Capable capable = CapableBank.Instance.Unload(data);
-        loaded_capables_data.Remove(id);
-        if (log_loading) { Debug.Log("(CapableEngine) Unloaded " + id); }
-        return capable;
-    }
-
+    public List<CapableUnloadTask> UnloadCapablesAsync(List<string> capables_ids) => loader.AskUnloadCapables(capables_ids);
 
 
 
     ///
     //
-    /// UPDATE & UPDATING DATA
+    /// 4.2. CALLBACKS
+    //
+    ///
+
+    // ROOM EVENTS
+    private void HandleCapableChangedRoom(string capid, RoomData rdata)
+    {
+        if (!world_capables_data.TryGetValue(capid, out CapableData cdata)) { return; }
+        cdata.OnChangedRoom(rdata);
+    }
+
+    // ITEMS EVENTS
+    public void OnItemDropped(Item item) { OnCapableAppear?.Invoke(item.data); }
+    public void OnItemGrabbed(Item item) { OnCapableDisappear?.Invoke(item.data); }
+
+
+
+    ///
+    //
+    /// 5. UPDATE & UPDATING DATA
     //
     ///
 
@@ -1147,11 +1031,10 @@ public class CapableEngine : BSOD_System<CapableEngine>
     private float update_positions_interval = 1f;
     private void Update()
     {
+        // run loader tasks
+        loader.Update();
+
         if (!world_data_loaded) { return; }
-        
-        // we load / unload in queue
-        int unloaded = unload_in_queue(load_x_capables_per_frame);
-        load_in_queue(load_x_capables_per_frame - unloaded);
 
         // we update the positions of the loaded capables
         _update_positions_timer += Time.deltaTime;
@@ -1161,7 +1044,8 @@ public class CapableEngine : BSOD_System<CapableEngine>
     }
     private void update_loaded_capables_positions()
     {
-        foreach (KeyValuePair<string, CapableData> pair in loaded_capables_data)
+
+        foreach (KeyValuePair<string, CapableData> pair in loader.loaded_capables_data)
         {
             string id = pair.Key;
             CapableData data = pair.Value;
@@ -1173,50 +1057,24 @@ public class CapableEngine : BSOD_System<CapableEngine>
             }
             catch (Exception e)
             {
-                if (!hide_log_no_data_found) { Debug.LogWarning($"(CapableSystem - update_loaded_capables_positions) Failed to update position for capable {id}. Exception: {e}"); }
+                Debug.LogWarning($"(CapableSystem - update_loaded_capables_positions) Failed to update position for capable {id}. capable is {capable}, data is {data}, capable transform is {(capable?.transform == null ? "null" : capable.transform.position)} \n Exception: {e}");
             }
         }
     }
 
 
-    // SAVE LOADED CAPABLE DYNAMIC DATA
-    public void SaveLoadedCapablesDynamicData()
-    {
-        List<Capable> capables = CapableBank.LazyInstance.GetAllLoadedCapables();
-        foreach (Capable capable in capables)
-        {
-            if (capable == null) { continue; }
-            capable.SaveInstanceData();
-        }
-        if (log_saving) { Debug.Log($"(CapableSystem) Saved dynamic data for {capables.Count} loaded capables"); }
-    }
-
-
 
 
 
     ///
     //
-    /// 3.5. CALLBACKS
-    //
-    ///
-
-    private void HandleCapableChangedRoom(string capid, RoomData rdata)
-    {
-        if (!world_capables_data.TryGetValue(capid, out CapableData cdata)) { return; }
-        cdata.OnChangedRoom(rdata);
-    }
-
-
-    ///
-    //
-    /// 4. GETTERS & OTHERS
+    /// 6. GETTERS & OTHERS
     //
     ///
 
 
     // GETTERS
-    public bool HasLoadedCapableData(string id) { return loaded_capables_data.ContainsKey(id); }
+    public bool HasLoadedCapableData(string id) { return loader.loaded_capables_data.ContainsKey(id); }
     public int GetCapableHashFromID(string id)
     {
         return capables_hashs_by_ids.TryGetValue(id, out int hash) ? hash : 0;
@@ -1262,6 +1120,7 @@ public class CapableEngine : BSOD_System<CapableEngine>
     }
     public bool IsMovable(string id)
     {
+        // todo : optimizable with GameManager.IsKind(id.GetPrefix(),"Movable") <-- needs GameManager/WorldManager to store a dict of type per ids
         if (!world_capables_data.TryGetValue(id, out CapableData data))
         {
             if (!hide_log_no_data_found) { Debug.LogWarning("(CapableSystem - IsMovable) Capable data not found for id: " + id); }
@@ -1315,11 +1174,14 @@ public class CapableEngine : BSOD_System<CapableEngine>
     }
     public Type GetCapableType(string id)
     {
+        if (HasTemplate(id.GetPrefix())) { return Type.GetType(templates_capables_data[id.GetPrefix()].kind); }
+
         CapableData data = GetCapableDataFromID(id);
         if (data == null) { return null; }
         Type type = Type.GetType(data.kind);
         return type;
     }
+    public bool HasTemplate(string template) => templates_capables_data.ContainsKey(template);
 
     // doors
     public List<DoorData> GetWorldDoorsData()
@@ -1337,7 +1199,7 @@ public class CapableEngine : BSOD_System<CapableEngine>
     // debug details
     public string GetWorldCapablesInfo()
     {
-        string details = $"CAPABLES (loaded / total) : {loaded_capables_data.Count} / {world_capables_data.Count}";
+        string details = $"CAPABLES (loaded / total) : {loader.loaded_capables_data.Count} / {world_capables_data.Count}";
         string capdetails = "";
         foreach (KeyValuePair<string,CapableData> kvp in world_capables_data)
         {
@@ -1345,7 +1207,7 @@ public class CapableEngine : BSOD_System<CapableEngine>
             capdetails += kvp.Value.room + " - ";
             capdetails += kvp.Value.Position;
 
-            if (loaded_capables_data.ContainsKey(kvp.Key)) { capdetails += " : LOADED"; }
+            if (loader.loaded_capables_data.ContainsKey(kvp.Key)) { capdetails += " : LOADED"; }
             details += "\n  " + capdetails;
         }
 
@@ -1353,7 +1215,12 @@ public class CapableEngine : BSOD_System<CapableEngine>
     }
 
 
-    // STATIC GETTERS
+
+    ///
+    //
+    /// 7. STATIC GETTERS & SAVE ENGINE HELPERS
+    //
+    ///
     public static List<CapableData> LoadWorldCapablesData(string world_id, List<string> capables_ids)
     {
         if (string.IsNullOrEmpty(world_id) || capables_ids == null || capables_ids.Count <= 0) { return new List<CapableData>(); }
@@ -1376,5 +1243,60 @@ public class CapableEngine : BSOD_System<CapableEngine>
         if (save == null) { return null; }
         return save.capables.Find(c => c.id == item_id);
     }
+
+    // SAVE LOADED CAPABLE DYNAMIC DATA
+    public void SaveLoadedCapablesDynamicData()
+    {
+        List<Capable> capables = CapableBank.LazyInstance.GetAllLoadedCapables();
+        foreach (Capable capable in capables)
+        {
+            if (capable == null) { continue; }
+            capable.SaveInstanceData();
+            if (capable.Inventory != null) { capable.Inventory.SaveDynamicInventoryData(); }
+        }
+        if (log_saving) { Debug.Log($"(CapableSystem) Saved dynamic data for {capables.Count} loaded capables"); }
+    }
+
+
+#if UNITY_EDITOR
+    [CustomEditor(typeof(CapableEngine))]
+    public class CapableEngineEditor : Editor
+    {
+        public override void OnInspectorGUI()
+        {
+            CapableEngine engine = (CapableEngine)target;
+
+            if (GUILayout.Button("Verify Loaded IDs integrity"))
+            {
+                engine.DebugLoadedIDsIntegrity();
+            }
+            DrawDefaultInspector();
+        }
+    }
+
+    private void DebugLoadedIDsIntegrity()
+    {
+        if (CapableBank.Instance == null || loader == null)
+        {
+            Debug.LogWarning("(CapableEngine) Could not verify integrity, bank or loader is not loaded. Retry at runtime");
+            return;
+        }
+        // we check that our Loader & Bank has the exact same loaded_capacities key ids
+        string debug = "";
+        List<string> bank_ids = new List<string>(CapableBank.Instance.GetAllLoadedCapableIDs());
+        List<string> loader_ids = new List<string>(loader.LoadedIDs);
+        for (int i = bank_ids.Count - 1; i >= 0; i--)
+        {
+            if (!loader_ids.Contains(bank_ids[i])) { continue; }
+            loader_ids.Remove(bank_ids[i]);
+            bank_ids.RemoveAt(i);
+        }
+        int total_diff = bank_ids.Count + loader_ids.Count;
+        debug += $"(CapableEngine) Verifying loaded IDs integrity : {total_diff} problems".AddColor(total_diff > 0 ? Color.red : Color.green);
+        foreach (string id in bank_ids) { debug += "\n - BANK HAS : " + id; }
+        foreach (string id in loader_ids) { debug += "\n - LOADER HAS : " + id; }
+        Debug.Log(debug);
+    }
+#endif
 
 }

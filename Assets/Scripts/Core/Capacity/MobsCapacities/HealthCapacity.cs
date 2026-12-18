@@ -39,11 +39,11 @@ public class HealthCapacity : Capacity
 
 
     [Header("Hurted")]
-    private string hurted_animation = "hurted";
+    [SerializeField] protected string hurted_animation = "hurted";
 
 
     [Header("Logs")]
-    [SerializeField] private bool log_taking_dmg = false;
+    [SerializeField] protected bool log_taking_dmg = false;
 
     // EVENTS
     public event Action<float, Force> OnTakeDamage; // damage, knockback
@@ -51,7 +51,7 @@ public class HealthCapacity : Capacity
     public event Action<CapableData> OnDie;
 
     // UPDATE
-    protected void Update()
+    protected override void UpdateCapacity()
     {
         // on vérifie si le perso est mort
         if (!Alive) { return; }
@@ -112,13 +112,13 @@ public class HealthCapacity : Capacity
         health -= damage;
         if (log_taking_dmg) { Debug.Log($"(HealthCapacity - TakeDamage) {name} took {damage} damage, life left: {health}"); }
 
-        // knockback
-        if (knockback != null && Capable is Movable movable) { movable.AddForce(knockback); }
-        Vector2 knockback_inverse_direction = knockback != null ? -1f * knockback.direction : Vector2.zero;
-
         // play hurt animation
+        Vector2 knockback_inverse_direction = knockback != null ? -1f * knockback.direction : Vector2.zero;
         if (!Capable.HasEffect(Effect.Unstoppable)) { Capable.AnimPlayer.PlayWithOrientation(hurted_animation, knockback_inverse_direction); }
         else if (knockback != null) { knockback.magnitude *= 0.125f; } // reduce knockback magnitude by 8
+
+        // knockback
+        if (knockback != null && Capable is Movable movable) { movable.AddForce(knockback); }
 
         // floating dmg
         FloatingDmgProvider.Instance.AddFloatingDmg(Capable, -1f * damage);
@@ -149,7 +149,7 @@ public class HealthCapacity : Capacity
             if (CapableBank.Instance.HasCapable(Capable))
             {
                 // CapableSystem.Instance.SwitchToCorpse(Capable);
-                CapableEngine.Instance.TurnToItem(Capable, "corpse", "die");
+                CapableEngine.Instance.TurnToItemAsync(Capable, "corpse", "die");
                 return true;
             }
 
@@ -250,8 +250,11 @@ public class HealthCapacity : Capacity
         // ? is there a reason we load the data at the end ????
         base.LoadData(data, capable_data);
 
+    }
+    protected override void FinalizeLoad()
+    {
         // we check the effects to revive automatically if we have revive 5 seconds or cant die
-        if (!Alive && (capable_data.effects.Contains(Effect.ReviveAfter5Seconds) || capable_data.effects.Contains(Effect.CantDie))) { health = max_health; }
+        if (!Alive && (Capable.HasEffect(Effect.ReviveAfter5Seconds) || Capable.HasEffect(Effect.CantDie))) { health = max_health; }
     }
     public override void UnloadData()
     {

@@ -5,6 +5,10 @@ using System.Linq;
 using System.Runtime.Serialization;
 using UnityEngine;
 
+#if UNITY_EDITOR
+using UnityEditor;
+#endif
+
 /// <summary>
 /// Stocks the path of prefabs of the capacities
 /// can instance them and give them to any capable
@@ -28,36 +32,6 @@ public class CapacityBank : MonoBehaviour
     }
 
 
-
-    // GETTERS
-    [Obsolete("Use Load + data instead")]
-    public GameObject InstantiateCapacity(string capacity_name)
-    {
-        // check if there is a prefab with this name in the prefab path
-        GameObject capacity = Resources.Load<GameObject>(capacities_prefabs_path + capacity_name);
-        if (capacity == null)
-        {
-            // if not, we return an empty capacity
-            capacity = Resources.Load<GameObject>(capacities_prefabs_path + "empty_capacity");
-            GameObject capacity_instance = Instantiate(capacity);
-            capacity_instance.name = capacity_name;
-
-            // we log the error
-            if (log) { Debug.LogWarning("(CapacityBank) No capacity prefab found so we returned empty capacity instead of " + capacities_prefabs_path + "/" + capacity_name); }
-            return capacity_instance;
-        }
-
-        if (log)
-        {
-            string s = "(CapacityBank) Instanciating " + capacity_name + " capacity prefab !!";
-            Debug.Log(s);
-        }
-
-        // instance the prefab
-        return Instantiate(capacity);
-    }
-
-
     [Header("Prefabs")]
     // todo for now we can only have 1 single folder for storing the capacities prefabs which is not the best
     // since we have a LOT of capacities (and will have more)
@@ -66,8 +40,8 @@ public class CapacityBank : MonoBehaviour
     private Dictionary<Type, GameObject> capacities_prefabs = new Dictionary<Type, GameObject>();
 
     [Header("Logs")]
-    public bool log = false;
     public bool log_prefabs_loading = false;
+    public bool log_finalizing = false;
 
     // PREFABS LOADING
     private void load_capacities_prefabs()
@@ -96,7 +70,7 @@ public class CapacityBank : MonoBehaviour
 
 
     [Header("Loaded capacities")]
-    [SerializeField] protected List<Capacity> loaded_capacities;
+    [SerializeField] protected Dictionary<string, Capacity> loaded_capacities = new Dictionary<string, Capacity>();
 
     [Header("Sleeping capacities")]
     [SerializeField] protected Transform sleeping_capacities_parent;
@@ -108,6 +82,7 @@ public class CapacityBank : MonoBehaviour
         // we look for the given kind of capacity within the pool of pooled capacities
         if (pooled_capacities.ContainsKey(kind) && pooled_capacities[kind] is Stack<Capacity> stack && stack.Count > 0)
         {
+            DebugManager.Instance?.GetDebuggable<PoolersDebug>()?.OnCapacityUnslept();
             return stack.Pop();
         }
         return null;
@@ -121,40 +96,37 @@ public class CapacityBank : MonoBehaviour
         if (pooled_capacities[kind] is Stack<Capacity> stack)
         {
             stack.Push(capa);
+            DebugManager.Instance?.GetDebuggable<PoolersDebug>()?.OnCapacitySlept();
         }
     }
 
 
     // LOAD CAPACITIES
-    public Capacity Load(CapacityData data, CapableData capable_data)
+    public Capacity Load(CapacityData data , CapableData capable_data)
     {
         // we first try to extract of the right kind from the pool
         Capacity capacity = extractFromPool(data.kind);
 
         // we successfully extracted from the pooled ones !
-        if (capacity != null)
+        if (capacity == null)
         {
-            // we load its data
-            capacity.LoadData(data, capable_data);
-            capacity.gameObject.SetActive(true);
-            loaded_capacities.Add(capacity);
-            return capacity;
-        }
+            // if we have no pooled capacity we need to instantiate one
 
-        // if we have no pooled capacity we need to instantiate one
-
-        // we check if we have a corresponding prefab
-        Type capa_type = Type.GetType(data.kind);
-        if (!capacities_prefabs.ContainsKey(capa_type))
-        {
-            Debug.LogError("(CapacityBank) No prefab found for capacity kind: " + data.kind); // ! don't hide this log behind something it is IMPORTANT
-            capacity = try_to_add_empty_capacity(capa_type);
+            // we check if we have a corresponding prefab
+            Type capa_type = Type.GetType(data.kind);
+            if (!capacities_prefabs.ContainsKey(capa_type))
+            {
+                Debug.LogError("(CapacityBank) No prefab found for capacity kind: " + data.kind); // ! don't hide this log behind something it is IMPORTANT
+                capacity = try_to_add_empty_capacity(capa_type);
+            }
+            else { capacity = Instantiate(capacities_prefabs[capa_type]).GetComponent<Capacity>(); }
+            DebugManager.Instance?.GetDebuggable<PoolersDebug>()?.OnCapacityInstantiated();
         }
-        else { capacity = Instantiate(capacities_prefabs[capa_type]).GetComponent<Capacity>(); }
 
         // then we can load the data
-        capacity.LoadData(data, capable_data);
-        loaded_capacities.Add(capacity);
+        capacity.LoadData(data , capable_data );
+        capacity.gameObject.SetActive(true);
+        loaded_capacities.Add(data.id, capacity);
         return capacity;
     }
     private Capacity try_to_add_empty_capacity(Type capacityType)
@@ -166,31 +138,46 @@ public class CapacityBank : MonoBehaviour
         Capacity capacity = (Capacity)empty_capacity_prefab.AddComponent(capacityType);
         return capacity;
     }
+    public void FinalizeCapacityLoad(string capa_id, Capable capable)
+    {
+        Capacity capacity = GetLoadedCapacity(capa_id);
+        if (capacity == null) { Debug.LogError($"(CapacityBank) Could not finalize capacity {capa_id} : Capacity not found in loaded dict"); return; }
+        FinalizeCapacityLoad(capacity,capable);
+    }
+    public void FinalizeCapacityLoad(Capacity capa, Capable capable)
+    {
+        capable.RegisterCapacity(capa);
+
+        // we set the parent & local pos
+        capa.transform.SetParent(capable.transform);
+        capa.transform.localPosition = capa.data.local_position;
+
+        // and finalize the capacity
+        capa.BeReady();
+        if (log_finalizing) { Debug.Log($"(CapacityBank) Finalized loading of {capa.ID} !! \n -- was registered in {capable.ID} capacities\n -- and parent set and position set\n -- and capacity.BeReady() was called !"); }
+    }
 
     // UNLOAD CAPACITIES
     public Capacity Unload(CapacityData data)
     {
         // get capacity
-        Capacity capacity = GetLoadedCapacity(data);
+        Capacity capacity = GetLoadedCapacity(data.id);
         if (capacity == null) { return null; }
-        Unload(capacity);
-        return capacity;
-    }
-    public void Unload(Capacity capacity)
-    {
+        
         // unload the capacity's data and put it back in the pool
         string kind = capacity.data.kind;
         capacity.UnloadData();
         insertInPool(capacity, kind);
 
         // remove the capacity from the loaded capacitys list
-        loaded_capacities.Remove(capacity);
+        loaded_capacities.Remove(data.id);
 
         // disable the gameObject
         capacity.gameObject.SetActive(false);
 
         // and set the capacity parent to the sleeping one
         capacity.transform.SetParent(sleeping_capacities_parent);
+        return capacity;
     }
 
 
@@ -203,16 +190,18 @@ public class CapacityBank : MonoBehaviour
     }
     private void destroy_all_loaded_capacities()
     {
-        loaded_capacities.RemoveAll(c => c == null);
-        for (int i = 0; i < loaded_capacities.Count; i++)
+        foreach (KeyValuePair<string,Capacity> kv in loaded_capacities)
         {
+            if (kv.Value == null) { continue; }
+
             try
             {
-                Destroy(loaded_capacities[i].gameObject);
+                Destroy(kv.Value.gameObject);
+                DebugManager.Instance?.GetDebuggable<PoolersDebug>()?.OnUnsleepyCapacityDestroyed();
             }
             catch (MissingReferenceException)
             {
-                Debug.LogWarning($"(CapacityBank) Tried to destroy a capacity that was already destroyed, skipping it");
+                Debug.LogWarning($"(CapacityBank) Tried to destroy a capacity that was already destroyed, skipping it : {kv.Key}");
             }
         }
         loaded_capacities.Clear();
@@ -227,6 +216,7 @@ public class CapacityBank : MonoBehaviour
             {
                 Capacity capacity = stack.Pop();
                 Destroy(capacity.gameObject);
+                DebugManager.Instance?.GetDebuggable<PoolersDebug>()?.OnSleepyCapacityDestroyed();
             }
         }
         pooled_capacities.Clear();
@@ -236,22 +226,105 @@ public class CapacityBank : MonoBehaviour
 
 
     // CAPA GETTING
+    public List<Capacity> GetLoadedCapacities(List<string> ids)
+    {
+        List<Capacity> capacities = new List<Capacity>();
+        foreach (KeyValuePair<string, Capacity> kv in loaded_capacities)
+        {
+            if (kv.Value == null) { continue; }
+            if (ids.Contains(kv.Key)) { capacities.Add(kv.Value); }
+        }
+        // int diff = ids.Count - capacities.Count
+        return capacities;
+    }
     public Capacity GetLoadedCapacity(string id)
     {
-        // we look for the capacity with the given id in the pool of loaded capacitys
-        for (int i = 0; i < loaded_capacities.Count; i++)
-        {
-            Capacity capacity = loaded_capacities[i];
-            if (capacity.data != null && capacity.data.id == id)
-            {
-                return capacity;
-            }
-        }
+        if (loaded_capacities.TryGetValue(id, out Capacity capacity)) { return capacity; }
         return null;
     }
-    public Capacity GetLoadedCapacity(CapacityData data)
+    public List<Capacity> GetAllLoadedCapacities() { return loaded_capacities.Values.ToList(); }
+    public List<string> GetAllLoadedCapacitiesIDs() { return loaded_capacities.Keys.ToList(); }
+
+
+#if UNITY_EDITOR
+    [CustomEditor(typeof(CapacityBank))]
+    public class CapacityBankEditor : Editor
     {
-        return GetLoadedCapacity(data.id);
+        public override void OnInspectorGUI()
+        {
+            CapacityBank bank = (CapacityBank)target;
+
+            if (GUILayout.Button("Debug Bank Details"))
+            {
+                bank.DebugBankDetails();
+            }
+            DrawDefaultInspector();
+        }
     }
-    public List<Capacity> GetAllLoadedCapacities() { return loaded_capacities; }
+#endif
+
+    public string DebugBankDetails()
+    {
+        if (pooled_capacities == null) { Debug.LogWarning("(CapacityBank) OMG try this at runtime you fool !"); return ""; }
+
+        string debug = "";
+        Dictionary<string, (int, int, int, int)> pools_stats = new Dictionary<string, (int, int, int, int)>();
+        int total_pooled = 0;
+        int total_problems = 0;
+        foreach (string key in pooled_capacities.Keys)
+        {
+            pools_stats[key] = GetPooledCapacityStatsOfStack(key);
+            total_pooled += pools_stats[key].Item1;
+        }
+        debug += "POOLED CAPACITIES : " + total_pooled;
+        foreach (var kvp in pools_stats)
+        {
+            debug += "\n - ";
+            if (kvp.Value.Item2 == 0 && kvp.Value.Item3 == 0 && kvp.Value.Item4 == 0)
+            { debug += "[--OK--]".Green(); }
+            else { debug += "[NOT-OK]".Red(); }
+
+            debug += " stack '" + kvp.Key + "' : ";
+            debug += $"   count : {kvp.Value.Item1}   |   " + $"nulls : {kvp.Value.Item4}".RedIf(kvp.Value.Item4 > 0);
+            debug += $"   |   loaded : {kvp.Value.Item2}   |   ready : {kvp.Value.Item3}";
+
+            total_problems += kvp.Value.Item2;
+            total_problems += kvp.Value.Item3;
+            total_problems += kvp.Value.Item4;
+        }
+
+        debug += "\n\nLOADED CAPACITIES : " + loaded_capacities.Count;
+        foreach (var kvp in loaded_capacities)
+        {
+            debug += "\n - ";
+            if (kvp.Value == null) { debug += "[NULL]".Red(); }
+            else
+            {
+                if (kvp.Value.Loaded) { debug += "loaded ".Green(); }
+                else { debug += "------ ".Red(); total_problems++; }
+                if (kvp.Value.Ready) { debug += "ready".Green(); }
+                else { debug += "-----".Yellow(); total_problems++; }
+            }
+            debug += " " + kvp.Key;
+        }
+        string final_debug = $"(CapacityBank) POOLER DETAILS : {total_problems} problems\n\n".AddColor(total_problems > 0 ? Color.red : Color.green) + debug + "\n\n";
+        Debug.Log(final_debug);
+        return final_debug;
+    }
+    private (int, int, int, int) GetPooledCapacityStatsOfStack(string stack)
+    {
+        // [SerializeField] protected Dictionary<string, Stack<Capacity>> pooled_capacities;
+        Stack<Capacity> capas;
+        if (!pooled_capacities.TryGetValue(stack, out capas)) { Debug.LogError($"(CapacityBank) Has no pooled stack of capacities with type {stack}"); return (0, 0, 0, 0); }
+        int count = 0, loaded = 0, ready = 0, nulls = 0;
+        foreach (Capacity cap in capas)
+        {
+            count++;
+            if (cap == null) { nulls++; continue; }
+            if (cap.Loaded) { loaded++; }
+            if (cap.Ready) { ready++; }
+        }
+        return (count, loaded, ready, nulls);
+    }
+
 }

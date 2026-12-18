@@ -1,5 +1,6 @@
 
 using System;
+using System.Threading.Tasks;
 using UnityEngine;
 
 /// <summary>
@@ -50,7 +51,7 @@ public class SpawnCapacity : Capacity
     {
         if (string.IsNullOrEmpty(id_or_template))
         {
-            if (log) { Debug.LogError("(SpawnCapacity - Spawn) id_or_template is null or empty, canot spawn entity."); }
+            if (log) { Debug.LogWarning("(SpawnCapacity - Spawn) id_or_template is null or empty, canot spawn entity."); }
             return;
         }
         
@@ -77,13 +78,21 @@ public class SpawnCapacity : Capacity
 
 
         // we spawn & load the entity
-        // ! IMPORTANT ! We call LoadCapableInstantly instead of SpawnCapable bcz this way
-        // ! we can have a real world id as parameter, which means we can spawn entities that
-        // ! were in the spawner (you need to figure the spawner as a burrow)
-        Capable entity = CapableEngine.Instance.LoadCapableInstantly(id_or_template);
+        // // ! IMPORTANT ! We call LoadCapableInstantly instead of SpawnCapable bcz this way
+        // // e can have a real world id as parameter, which means we can spawn entities that
+        // // ! were in the spawner (you need to figure the spawner as a burrow)
+        Capable entity = null;
+        if (CapableEngine.Instance.HasTemplate(id_or_template)) { entity = await CapableEngine.Instance.SpawnTemplateAsync(id_or_template); }
+        else
+        {
+            // entity = CapableEngine.Instance.LoadCapable(id_or_template);
+            CapableLoadTask task = CapableEngine.Instance.LoadCapableAsync(id_or_template, asap:true);
+            while (!task.IsDone) { await Task.Yield(); }
+            entity = CapableBank.Instance.GetLoadedCapable(task.ID);
+        }
         if (entity == null)
         {
-            if (log) { Debug.LogWarning("(SpawnCapacity) Could not spawn entity with id or template " + id_or_template); }
+            Debug.LogError("(SpawnCapacity) Could not spawn entity with id or template " + id_or_template);
             return;
         }
 
@@ -126,7 +135,7 @@ public class SpawnCapacity : Capacity
     public bool IsSpawning { get { return is_spawning; } }
 
     // UPDATE
-    protected void Update()
+    protected override void UpdateCapacity()
     {
         if (spawn_rate == 0f) { return; }
 
@@ -157,22 +166,6 @@ public class SpawnCapacity : Capacity
         if (data is not SpawnData spawn_data) { return; }
 
         entity_layer_connected = false;
-        if (entity_layer != null)
-        {
-            entity_layer.DisableRenderer();
-            Capable leader = capable_data.Capable;
-
-            if (leader == null || leader.AnimPlayer == null)
-            {
-                Debug.LogError($"(SpawnCapacity) could not connect entity_layer to animplayer leader cause {(leader == null ? "leader" : "leader's AnimPlayer")} is null");
-            }
-            else
-            {
-                entity_layer.AssignLeader(leader.AnimPlayer);
-                entity_layer_connected = true;
-                // Debug.Log($"(SpawnCapacity) successfully connected entity_layer of '{ID}' to the leader animplayer of '{leader.ID}'");
-            }
-        }
 
         // we set all the spawn parameters
         this.base_entity_id = spawn_data.base_entity_id;
@@ -184,7 +177,23 @@ public class SpawnCapacity : Capacity
         this.spawn_after_animation = spawn_data.spawn_after_animation;
 
     }
+    protected override void FinalizeLoad()
+    {
 
+        if (entity_layer == null) { return; }
+        entity_layer.DisableRenderer();
+        Capable leader = Capable;
+        if (leader == null || leader.AnimPlayer == null)
+        {
+            Debug.LogError($"(SpawnCapacity) could not connect entity_layer to animplayer leader cause {(leader == null ? "leader" : "leader's AnimPlayer")} is null");
+        }
+        else
+        {
+            entity_layer.AssignLeader(leader.AnimPlayer);
+            entity_layer_connected = true;
+            // Debug.Log($"(SpawnCapacity) successfully connected entity_layer of '{ID}' to the leader animplayer of '{leader.ID}'");
+        }
+    }
     // GET STATIC DATA
     public override CapacityData GetStaticData()
     {

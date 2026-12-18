@@ -43,7 +43,10 @@ public class CraftCapacity : Capacity
         craft_duration = craft_data.craft_duration;
         craft_anim = craft_data.craft_anim;
     }
+    protected override void FinalizeLoad()
+    {
 
+    }
     // GET STATIC DATA
     public override CapacityData GetStaticData()
     {

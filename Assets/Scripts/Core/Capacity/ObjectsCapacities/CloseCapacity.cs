@@ -113,6 +113,10 @@ public class CloseCapacity : Capacity
         this.hover_close_anim = close_data.hover_close_anim;
         this.idle_open_anim = close_data.idle_open_anim;
     }
+    protected override void FinalizeLoad()
+    {
+
+    }
     public override void UnloadData()
     {
         _open_capacity = null;

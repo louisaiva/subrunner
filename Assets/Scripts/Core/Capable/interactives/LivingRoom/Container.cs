@@ -27,14 +27,14 @@ public class Container : Capable
     }
 
 
-    public virtual void LoadCapablesAccordingly(Capable capable)
+    /* public virtual void LoadCapablesAccordingly(Capable capable)
     {
         // here the lower container classes can decide to do something when we load a capable that
         // is contained. for exaple, we want to call the capable Sit capacity if we are a sofa
-    }
+    } */
 
     // DATA MANAGEMENT
-    public override void LoadData(CapableData data)
+    /* public override void LoadData(CapableData data)
     {
         base.LoadData(data);
         if (data is not ContainerData contain_data) { return; }
@@ -47,17 +47,17 @@ public class Container : Capable
             if (string.IsNullOrEmpty(capable_id)) { continue; }
             
             // we want to load the capable bcz it has no chunk, so it won't ever be loaded
-            Capable capable = CapableEngine.Instance.LoadCapableInstantly(capable_id);
+            Capable capable = CapableEngine.Instance.LoadCapable(capable_id);
             
             // then we update manually the show/hide of the capable bcz it was not get 
             /* bool is_showing = capable.AnimPlayer.IsVisible();
             if (is_showing) { capable.AnimPlayer.Show(); }
-            else { capable.AnimPlayer.Hide(); } */
+            else { capable.AnimPlayer.Hide(); }
 
             LoadCapablesAccordingly(capable);
         }
-    }
-    public override void UnloadData()
+    } */
+    /* public override void UnloadData()
     {
         if (contain_data.contained_capable_ids == null) { return; }
         
@@ -66,10 +66,10 @@ public class Container : Capable
         {
             if (string.IsNullOrEmpty(capable_id)) { continue; }
 
-            CapableEngine.Instance.UnloadCapableInstantly(capable_id);
+            CapableEngine.Instance.UnloadCapable(capable_id);
         }
         base.UnloadData();
-    }
+    } */
     public override ICapableData GetStaticData()
     {
         ContainerData static_data = new ContainerData((CapableData)base.GetStaticData());

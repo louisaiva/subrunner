@@ -25,37 +25,72 @@ public class ChunkBank : MonoBehaviour
     [Header("Sleeping chunks")]
     [SerializeField] protected Stack<Chunk> pooled_chunks;
 
+    [Header("Logs")]
+    public bool log_asking_subtasks = false;
+
     // LOAD UNLOAD CHUNKS
-    public Chunk Load(ChunkData data)
+    public Chunk Load(ChunkData data, ref List<Loader.LoadTask> sub_tasks)
     {
-        // if we have no pooled room we need to instantiate one
+        Chunk chunk = null;
+
         if (pooled_chunks.Count == 0)
         {
-            Chunk new_chunk = Instantiate(chunk_prefab, chunk_parent);
-            new_chunk.LoadData(data);
-            loaded_chunks.Add(new_chunk);
-            return new_chunk;
+            // if we have no pooled room we need to instantiate one
+            chunk = Instantiate(chunk_prefab, chunk_parent);
+            DebugManager.Instance?.GetDebuggable<PoolersDebug>()?.OnChunkInstantiated();
+        }
+        else
+        {
+            // extract a room from the pooled ones
+            chunk = pooled_chunks.Pop();
+            DebugManager.Instance?.GetDebuggable<PoolersDebug>()?.OnChunkUnslept();
+        }
+        chunk.LoadData(data);
+
+        // here we call CapableEngine.LoadCapables() to get the subtasks
+        if (CapableEngine.Instance != null)
+        {
+            if (data.capables_ids != null && data.capables_ids.Count > 0)
+            {
+                if (log_asking_subtasks) { Debug.Log($"(ChunkBank) Loading {data.id} - Calling CapableEngine loading for capables : {string.Join(" ", data.capables_ids)}"); }
+                sub_tasks.AddRange(CapableEngine.Instance.LoadCapablesAsync(data.capables_ids));
+            }
+            if (data.movables_ids != null && data.movables_ids.Count > 0)
+            {
+                if (log_asking_subtasks) { Debug.Log($"(ChunkBank) Loading {data.id} - Calling CapableEngine loading for movables : {string.Join(" ", data.movables_ids)}"); }
+                sub_tasks.AddRange(CapableEngine.Instance.LoadCapablesAsync(data.movables_ids));
+            }
         }
 
-        // extract a room from the pooled ones and load its data
-        Chunk chunk = pooled_chunks.Pop();
-        chunk.LoadData(data);
         chunk.enabled = true;
         loaded_chunks.Add(chunk);
         return chunk;
     }
-    public void Unload(ChunkData data)
+    public void Unload(ChunkData data, ref List<Loader.LoadTask> sub_tasks)
     {
         // get room
         Chunk chunk = GetLoadedChunk(data);
         if (chunk == null) { return; }
-        Unload(chunk);
-    }
-    public void Unload(Chunk chunk)
-    {
+
+        // unload capacities and get the subtasks
+        if (CapableEngine.Instance != null)
+        {
+            if (data.capables_ids != null && data.capables_ids.Count > 0)
+            {
+                if (log_asking_subtasks) { Debug.Log($"(ChunkBank) Unloading {data.id} - Calling CapableEngine unloading for capables : {string.Join(" ", data.capables_ids)}"); }
+                sub_tasks.AddRange(CapableEngine.Instance.UnloadCapablesAsync(data.capables_ids));
+            }
+            if (data.movables_ids != null && data.movables_ids.Count > 0)
+            {
+                if (log_asking_subtasks) { Debug.Log($"(ChunkBank) Unloading {data.id} - Calling CapableEngine unloading for movables : {string.Join(" ", data.movables_ids)}"); }
+                sub_tasks.AddRange(CapableEngine.Instance.UnloadCapablesAsync(data.movables_ids));
+            }
+        }
+
         // unload the room's data and put it back in the pool
         chunk.UnloadData();
         pooled_chunks.Push(chunk);
+        DebugManager.Instance?.GetDebuggable<PoolersDebug>()?.OnChunkSlept();
 
         // remove the room from the loaded rooms list
         loaded_chunks.Remove(chunk);
@@ -78,6 +113,7 @@ public class ChunkBank : MonoBehaviour
             Chunk chunk = loaded_chunks[0];
             if (!Application.isPlaying) { DestroyImmediate(chunk.gameObject); }
             else { Destroy(chunk.gameObject); }
+            DebugManager.Instance?.GetDebuggable<PoolersDebug>()?.OnUnsleepyChunkDestroyed();
             loaded_chunks.RemoveAt(0);
         }
         loaded_chunks.Clear();
@@ -89,6 +125,7 @@ public class ChunkBank : MonoBehaviour
             Chunk chunk = pooled_chunks.Pop();
             if (!Application.isPlaying) { DestroyImmediate(chunk.gameObject); }
             else { Destroy(chunk.gameObject); }
+            DebugManager.Instance?.GetDebuggable<PoolersDebug>()?.OnSleepyChunkDestroyed();
         }
         pooled_chunks.Clear();
     }

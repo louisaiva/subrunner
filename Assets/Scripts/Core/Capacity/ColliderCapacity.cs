@@ -46,6 +46,10 @@ public class ColliderCapacity : Capacity
             }
         }
     }
+    protected override void FinalizeLoad()
+    {
+
+    }
     public override void UnloadData()
     {
         // we unload the alive colliders

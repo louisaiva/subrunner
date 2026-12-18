@@ -83,4 +83,8 @@ public class OnOffCapacity : Capacity
 
         if (log) { Debug.Log("(Computer) " + Capable.name + " powered off !!"); }
     }
+    protected override void FinalizeLoad()
+    {
+
+    }
 }

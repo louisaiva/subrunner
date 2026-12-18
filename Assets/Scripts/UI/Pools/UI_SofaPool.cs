@@ -20,11 +20,11 @@ public class UI_SofaPool : UI_SlottablePool
 
     protected override void after_added_to_stack()
     {
-        cmd.Enable();
+        // cmd.Enable();
     }
     protected override void after_removed_from_stack()
     {
-        cmd.Disable();
+        // cmd.Disable();
 
         // check if we still are on the sofa we exit it
         if (sit_capacity != null && sit_capacity.CurrentSofa != null) { sit_capacity.ExitSofa(); }

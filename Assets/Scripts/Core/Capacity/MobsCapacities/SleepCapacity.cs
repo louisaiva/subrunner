@@ -157,4 +157,10 @@ public class SleepCapacity : Capacity
             WakeUp();
         }
     }
+    
+    
+    protected override void FinalizeLoad()
+    {
+
+    }
 }

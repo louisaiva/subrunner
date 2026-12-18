@@ -37,14 +37,14 @@ public class Chunk : MonoBehaviour
         ChunkCollider.enabled = true;
 
         // here we need to load all the capables that we hold in data.capables_ids
-        if ((data.capables_ids != null && data.capables_ids.Count > 0) || (data.movables_ids != null && data.movables_ids.Count > 0))
+        /* if ((data.capables_ids != null && data.capables_ids.Count > 0) || (data.movables_ids != null && data.movables_ids.Count > 0))
         {
             if (CapableEngine.Instance != null)
             {
                 CapableEngine.Instance.LoadCapables(data.capables_ids);
                 CapableEngine.Instance.LoadCapables(data.movables_ids);
             }
-        }
+        } */
 
         // fire the event
         data.OnChunkLoaded?.Invoke(data);
@@ -58,11 +58,11 @@ public class Chunk : MonoBehaviour
 
         // here we need to unload all the capables that we hold
         // -> interacts with CapableSystem
-        if (CapableEngine.Instance != null)
+        /* if (CapableEngine.Instance != null)
         {
             CapableEngine.Instance.UnloadCapables(data.capables_ids);
             CapableEngine.Instance.UnloadCapables(data.movables_ids);
-        }
+        } */
 
         // fire the event
         data.OnChunkUnloaded?.Invoke(data);
@@ -165,7 +165,8 @@ public class Chunk : MonoBehaviour
         if (Controller.Capable != capable && !CapableBank.Instance.HasCapable(capable)) { return; }
         string id = capable.data.id;
 
-        if (ChunkEngine.Instance.log_colliders) { Debug.Log($"(Room - {this.name}) {id} - IN -"); }
+        if (ChunkEngine.Instance.log_colliders) { Debug.Log($"(Chunk - {this.name}) {id} {(capable.Unloading ? "(unloading)" : "")} - IN -"); }
+        if (capable.Unloading) { return; } // if the capable is being unloaded
         
         // check if we should ignore the trigger bcz the capable just attached to something in the room
         if (ChunkEngine.Instance.ShouldIgnoreRoomTrigger(id)) { return; }
@@ -189,7 +190,8 @@ public class Chunk : MonoBehaviour
 
         if (Controller.Capable != capable && !CapableBank.Instance.HasCapable(capable)) { return; }
         string id = capable.data.id;
-        if (ChunkEngine.Instance.log_colliders) { Debug.Log($"(Room - {this.name}) {id} - OUT -"); }
+        if (ChunkEngine.Instance.log_colliders) { Debug.Log($"(Chunk - {this.name}) {id} {(capable.Unloading ? "(unloading)" : "")} - OUT -"); }
+        if (capable.Unloading) { return; } // if the capable is being unloaded
 
         // ! is data.id null ? if we unload the capable, could be
 

@@ -80,7 +80,7 @@ public class MoveCapacity : Capacity
     ///
 
     // UPDATE
-    public void Update()
+    protected override void UpdateCapacity()
     {
         if (!has_destination) { return; }
         // here we always have a destination and a walker
@@ -132,6 +132,10 @@ public class MoveCapacity : Capacity
         if (data is not MoveData specific_data) { return; }
         // load custom data here
     } */
+    protected override void FinalizeLoad()
+    {
+        
+    }
     public override void UnloadData()
     {
         // unload custom data here

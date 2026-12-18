@@ -80,6 +80,11 @@ public class ProcessCapacity : Capacity
 
         if (cores_changed) { OnCoresNumberChanged?.Invoke(cores.Count); }
     }
+
+    protected override void FinalizeLoad()
+    {
+
+    }
 }
 
 [Serializable] public class Core

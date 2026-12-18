@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using UnityEngine;
 
 public class Distributor : Crafter
@@ -52,7 +53,13 @@ public class Distributor : Crafter
     private IEnumerator distribute_pasta()
     {
         AnimPlayer.Play("craft");
-        Pasta pastas = CapableEngine.Instance.LoadCapableInstantly("dry_pastas") as Pasta;
+        
+        Task<Capable> task = CapableEngine.Instance.SpawnTemplateAsync("dry_pastas", asap: true);
+        yield return new WaitUntil(() => task.IsCompleted);
+        Pasta pastas = (Pasta)task.Result;
+        if (pastas == null) { Debug.LogError($"(Distributor) Spawned dry pastas but the capable is null wtf ??"); yield break; }
+
+
         Inventory.Grab(pastas);
         while (AnimPlayer.IsPlaying("craft")) { yield return null; }
 
@@ -61,7 +68,7 @@ public class Distributor : Crafter
         
         // we destroy the ticket
         Inventory.Drop(pending_tickets[0], on_ground:false);
-        CapableEngine.Instance.DespawnCapable(pending_tickets[0].data);
+        CapableEngine.Instance.DespawnCapableAsync(pending_tickets[0].data);
         pending_tickets.RemoveAt(0);
         if (pending_tickets.Count > 0) { yield return distribute_pasta(); }
         pasta_coroutine = null;

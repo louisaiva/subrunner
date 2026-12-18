@@ -1,5 +1,7 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using UnityEngine;
 
 public class UI_TimelineCapableCaller : MonoBehaviour
@@ -17,22 +19,48 @@ public class UI_TimelineCapableCaller : MonoBehaviour
 
 
     // INIT & CAPABLE CONNECTION
-    public void OnEnable()
+    public async void OnEnable()
     {
-        if (!TryConnectCapable()) { return; } 
+        try
+        {
+            if (!await TryConnectCapable()) { return; }
+        }
+        catch (Exception e) { Debug.LogError($"(UI_TimelineCapableCaller) TryConnectCapable returned the error : {e.Message}"); return; }
+        
         gather_move_positions();
 
         // if we have more than 0 move positions, we add a MoveCapacity to the capable if it does not have one
         if (move_positions.Count > 0 && !capable.TryGetCapacity(out MoveCapacity _))
         {
-            CapacityData move_data = CapacityEngine.Instance.SpawnCapacity("move", capable.data);
-            CapacityEngine.Instance.LoadCapacities(new List<string>() { move_data.id }, capable);
+            CapacityData move_data = CapacityEngine.Instance.CreateCapacity("move", capable.data);
+            // CapacityEngine.Instance.LoadCapacities(new List<string>() { move_data.id }, capable);
+            TaskCallbacks callbacks = new TaskCallbacks
+            {
+                on_success_callback = register_move_capacity,
+                on_cancel_callback = cancel_move_capacity,
+            };
+            CapacityLoadTask task = CapacityEngine.Instance.LoadCapacityAsync(move_data.id, asap:true, callbacks:callbacks);
         }
 
         Debug.Log("(UI_TimelineCapableCaller) Connected capable with id '" + capable.ID + "', and found " + move_positions.Count + " move positions");
     }
-    public void ConnectCapable() { TryConnectCapable(); }
-    public virtual bool TryConnectCapable()
+    private void register_move_capacity(Loader.LoadTask task)
+    {
+        if (capable == null) { return; }
+        CapacityBank.Instance.FinalizeCapacityLoad(task.ID, capable);
+    }
+    private void cancel_move_capacity(Loader.LoadTask task)
+    {
+        if (capable == null) { return; }
+        Debug.LogError($"(UI_TimelineCapableCaller) Could not register move capacity {task.ID} in {capable.ID} because the task was canceled ://");
+    }
+
+    public async void ConnectCapable()
+    {
+        try { await TryConnectCapable(); }
+        catch (Exception e) { Debug.LogError($"(UI_TimelineCapableCaller) TryConnectCapable returned the error : {e.Message}"); }
+    }
+    public async virtual Task<bool> TryConnectCapable()
     {
         // check if we have a capable id
         if (string.IsNullOrEmpty(capable_id)) { return false; }
@@ -51,7 +79,7 @@ public class UI_TimelineCapableCaller : MonoBehaviour
             Debug.LogWarning("(UI_TimelineCapableCaller) No capable found with id " + capable_id);
 
             // we try to get the first one with the prefix
-            string prefix = World.Instance.GetPrefix(capable_id);
+            string prefix = capable_id.GetPrefix();
             if (!CapableBank.LazyInstance.TryGetFirstCapableWithPrefix(prefix, out found_capable))
             {
                 if (!spawn_if_not_found)
@@ -61,7 +89,7 @@ public class UI_TimelineCapableCaller : MonoBehaviour
                 }
 
                 // else we try to make it spawn !
-                found_capable = CapableEngine.LazyInstance.LoadCapableInstantly(prefix);
+                found_capable = await CapableEngine.LazyInstance.SpawnTemplateAsync(prefix);
                 if (found_capable == null)
                 {
                     Debug.LogError($"(UI_TimelineCapableCaller) Could not spawn capable of prefix '{prefix}' and did not find existing one, so we won't connect capable...");
@@ -89,7 +117,7 @@ public class UI_TimelineCapableCaller : MonoBehaviour
 
 
     // CAPABLE DECONNECTION
-    private void OnDisable()
+    private async void OnDisable()
     {
         if (capable == null) { return; }
 
@@ -98,7 +126,7 @@ public class UI_TimelineCapableCaller : MonoBehaviour
         // we remove the potential move capacity we added
         if (capable.TryGetCapacity(out MoveCapacity move_capacity))
         {
-            CapacityEngine.Instance.DespawnCapacityClean(move_capacity);
+            await CapacityEngine.Instance.DespawnCapacityCleanAsync(move_capacity);
         }
 
         Debug.Log("(UI_TimelineCapableCaller) Disconnected capable with id '" + capable.ID);
@@ -338,9 +366,9 @@ public class UI_TimelineCapableCaller : MonoBehaviour
 
 
     // DESPAWN
-    public void Despawn()
+    public async void Despawn()
     {
         if (capable == null) { Debug.LogError("(UI_TimelineCapableCaller) No capable connected"); return; }
-        CapableEngine.Instance.DespawnCapable(Capable.data);
+        await CapableEngine.Instance.DespawnCapableAsync(Capable.data);
     }
 }

@@ -145,7 +145,7 @@ public class Corpse : Food
         item_info.item_description = item_info.item_description.Replace("unknown", entity_type);
 
         base.InitFromCapable(capdata, item_info);
-        
+
         // reset item info reference for future uses
         item_info.reference = "corpse:unknown";
         item_info.item_description = item_info.item_description.Replace(entity_type, "unknown");

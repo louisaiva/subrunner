@@ -19,7 +19,7 @@ public class Nester : Capable
         nc.ndata.ReceiveEntity(manually:true);
 
         // then we despawn the entity which will destroy it !
-        CapableEngine.Instance.DespawnCapable(capable.data);
+        CapableEngine.Instance.DespawnCapableAsync(capable.data);
     }
 
 }

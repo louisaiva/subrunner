@@ -2068,6 +2068,15 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
                     ""initialStateCheck"": false
                 },
                 {
+                    ""name"": ""shift_press_n_release"",
+                    ""type"": ""Button"",
+                    ""id"": ""d1484144-f43f-4550-b84f-31d4b7e52645"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": ""Press(behavior=2)"",
+                    ""initialStateCheck"": false
+                },
+                {
                     ""name"": ""lock_shift"",
                     ""type"": ""Button"",
                     ""id"": ""d0f6c56b-2016-436e-859e-5a712bb8cba4"",
@@ -2419,6 +2428,17 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
                 },
                 {
                     ""name"": """",
+                    ""id"": ""dbaa21db-de86-4313-a295-3495f5f1066f"",
+                    ""path"": ""<Keyboard>/shift"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": "";keyboard"",
+                    ""action"": ""shift_press_n_release"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
                     ""id"": ""58ec14b2-65de-4244-9505-7fe725982e97"",
                     ""path"": ""<Keyboard>/capsLock"",
                     ""interactions"": """",
@@ -2480,6 +2500,15 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
                     ""processors"": """",
                     ""interactions"": """",
                     ""initialStateCheck"": false
+                },
+                {
+                    ""name"": ""F8"",
+                    ""type"": ""Button"",
+                    ""id"": ""ecbe4ebf-64c7-4572-8e6a-3ccf3744f2ec"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
                 }
             ],
             ""bindings"": [
@@ -2524,6 +2553,17 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
                     ""processors"": """",
                     ""groups"": "";keyboard"",
                     ""action"": ""F1"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""8912da21-585a-472b-96fe-149d92dde3e1"",
+                    ""path"": ""<Keyboard>/f8"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": "";keyboard"",
+                    ""action"": ""F8"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 }
@@ -2732,6 +2772,7 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         m_feedbacks_ctrl = m_feedbacks.FindAction("ctrl", throwIfNotFound: true);
         m_feedbacks_tab = m_feedbacks.FindAction("tab", throwIfNotFound: true);
         m_feedbacks_shift = m_feedbacks.FindAction("shift", throwIfNotFound: true);
+        m_feedbacks_shift_press_n_release = m_feedbacks.FindAction("shift_press_n_release", throwIfNotFound: true);
         m_feedbacks_lock_shift = m_feedbacks.FindAction("lock_shift", throwIfNotFound: true);
         m_feedbacks_alt = m_feedbacks.FindAction("alt", throwIfNotFound: true);
         // settings
@@ -2740,6 +2781,7 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         m_settings_F3 = m_settings.FindAction("F3", throwIfNotFound: true);
         m_settings_F5 = m_settings.FindAction("F5", throwIfNotFound: true);
         m_settings_F1 = m_settings.FindAction("F1", throwIfNotFound: true);
+        m_settings_F8 = m_settings.FindAction("F8", throwIfNotFound: true);
         // camera
         m_camera = asset.FindActionMap("camera", throwIfNotFound: true);
         m_camera_move = m_camera.FindAction("move", throwIfNotFound: true);
@@ -3747,6 +3789,7 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
     private readonly InputAction m_feedbacks_ctrl;
     private readonly InputAction m_feedbacks_tab;
     private readonly InputAction m_feedbacks_shift;
+    private readonly InputAction m_feedbacks_shift_press_n_release;
     private readonly InputAction m_feedbacks_lock_shift;
     private readonly InputAction m_feedbacks_alt;
     /// <summary>
@@ -3881,6 +3924,10 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         /// </summary>
         public InputAction @shift => m_Wrapper.m_feedbacks_shift;
         /// <summary>
+        /// Provides access to the underlying input action "feedbacks/shift_press_n_release".
+        /// </summary>
+        public InputAction @shift_press_n_release => m_Wrapper.m_feedbacks_shift_press_n_release;
+        /// <summary>
         /// Provides access to the underlying input action "feedbacks/lock_shift".
         /// </summary>
         public InputAction @lock_shift => m_Wrapper.m_feedbacks_lock_shift;
@@ -4004,6 +4051,9 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
             @shift.started += instance.OnShift;
             @shift.performed += instance.OnShift;
             @shift.canceled += instance.OnShift;
+            @shift_press_n_release.started += instance.OnShift_press_n_release;
+            @shift_press_n_release.performed += instance.OnShift_press_n_release;
+            @shift_press_n_release.canceled += instance.OnShift_press_n_release;
             @lock_shift.started += instance.OnLock_shift;
             @lock_shift.performed += instance.OnLock_shift;
             @lock_shift.canceled += instance.OnLock_shift;
@@ -4111,6 +4161,9 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
             @shift.started -= instance.OnShift;
             @shift.performed -= instance.OnShift;
             @shift.canceled -= instance.OnShift;
+            @shift_press_n_release.started -= instance.OnShift_press_n_release;
+            @shift_press_n_release.performed -= instance.OnShift_press_n_release;
+            @shift_press_n_release.canceled -= instance.OnShift_press_n_release;
             @lock_shift.started -= instance.OnLock_shift;
             @lock_shift.performed -= instance.OnLock_shift;
             @lock_shift.canceled -= instance.OnLock_shift;
@@ -4158,6 +4211,7 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
     private readonly InputAction m_settings_F3;
     private readonly InputAction m_settings_F5;
     private readonly InputAction m_settings_F1;
+    private readonly InputAction m_settings_F8;
     /// <summary>
     /// Provides access to input actions defined in input action map "settings".
     /// </summary>
@@ -4185,6 +4239,10 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         /// Provides access to the underlying input action "settings/F1".
         /// </summary>
         public InputAction @F1 => m_Wrapper.m_settings_F1;
+        /// <summary>
+        /// Provides access to the underlying input action "settings/F8".
+        /// </summary>
+        public InputAction @F8 => m_Wrapper.m_settings_F8;
         /// <summary>
         /// Provides access to the underlying input action map instance.
         /// </summary>
@@ -4223,6 +4281,9 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
             @F1.started += instance.OnF1;
             @F1.performed += instance.OnF1;
             @F1.canceled += instance.OnF1;
+            @F8.started += instance.OnF8;
+            @F8.performed += instance.OnF8;
+            @F8.canceled += instance.OnF8;
         }
 
         /// <summary>
@@ -4246,6 +4307,9 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
             @F1.started -= instance.OnF1;
             @F1.performed -= instance.OnF1;
             @F1.canceled -= instance.OnF1;
+            @F8.started -= instance.OnF8;
+            @F8.performed -= instance.OnF8;
+            @F8.canceled -= instance.OnF8;
         }
 
         /// <summary>
@@ -4953,6 +5017,13 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
         void OnShift(InputAction.CallbackContext context);
         /// <summary>
+        /// Method invoked when associated input action "shift_press_n_release" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// </summary>
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+        void OnShift_press_n_release(InputAction.CallbackContext context);
+        /// <summary>
         /// Method invoked when associated input action "lock_shift" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
         /// </summary>
         /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
@@ -5002,6 +5073,13 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
         void OnF1(InputAction.CallbackContext context);
+        /// <summary>
+        /// Method invoked when associated input action "F8" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// </summary>
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+        void OnF8(InputAction.CallbackContext context);
     }
     /// <summary>
     /// Interface to implement callback methods for all input action callbacks associated with input actions defined by "camera" which allows adding and removing callbacks.

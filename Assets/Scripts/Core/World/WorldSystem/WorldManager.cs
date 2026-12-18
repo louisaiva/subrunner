@@ -394,6 +394,11 @@ public class WorldManager : MonoBehaviour
             // we select the world from the world instance world_to_load
             SelectWorld(world.world_to_load);
         }
+        else
+        {
+            // we select the last played world
+            SelectWorld(GetLastPlayedWorld());
+        }
 
         OnWorldLoading?.Invoke();
         await world.LoadWorld(SelectedWorld);
@@ -435,6 +440,7 @@ public class WorldManager : MonoBehaviour
         if (string.IsNullOrEmpty(world_name))
         {
             if (log_create) { Debug.LogWarning("(WorldManager) Failed to create new world because the world name is null or empty."); }
+            UI_Manager.Instance.CloseInputPopup();
             return;
         }
         else if (world_name == "_____//-!!-_o_o__") { world_name = get_first_not_existing_world_name_with_prefix(world_template); }
@@ -619,6 +625,14 @@ public class WorldManager : MonoBehaviour
         }
         Debug.LogError($"(WorldManager) Failed to get icon sprite for icon path: {icon_path} and icon name: {icon_name} because it was not found in the world icons.");
         return null;
+    }
+    public string GetLastPlayedWorld()
+    {
+        if (ExistingWorldsCount == 0) { RefreshExistingWorldsData(); }
+
+        List<WorldDataHelper> existing_worlds_data_list = ExistingWorlds;
+        existing_worlds_data_list.Sort((a,b) => b.world.CompareLastSaveTime(a.world)); // we sort the worlds by last ~~played~~ date
+        return existing_worlds_data.FirstOrDefault(w => w.Value == existing_worlds_data_list[0]).Key;
     }
 }
 

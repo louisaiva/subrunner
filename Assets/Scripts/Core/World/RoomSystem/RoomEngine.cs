@@ -116,32 +116,44 @@ public class RoomEngine : BSOD_System<RoomEngine>
             ChunkEngine.Instance.LightsEngine.CreateLights(room_data.lights_data, room_data.id);
         }
     }
-    public void LoadRoom(string room_id)
+    public async Task LoadRoom(string room_id)
     {
         // no need for loading the room LMAO
         // i mean we only load the chunks inside
         RoomData room_data = GetRoomDataFromID(room_id);
         if (room_data == null) { log_loading?.Warning($"(RoomEngine) RoomData for room '{room_id}' not found when trying to load it"); return; }
-        ChunkEngine.Instance?.LoadChunks(room_data.chunks_ids.ToArray());
+        await ChunkEngine.Instance?.LoadChunks(room_data.chunks_ids.ToArray());
         log_loading?.Log($"(RoomEngine) Room '{room_id}' loaded.");
     }
-    public void UnloadRoom(string room_id)
+    public async Task UnloadRoom(string room_id)
     {
         // no need for unloading the room LMAO
         // i mean we only unload the chunks inside
         RoomData room_data = GetRoomDataFromID(room_id);
         if (room_data == null) { log_loading?.Warning($"(RoomEngine) RoomData for room '{room_id}' not found when trying to unload it"); return; }
 
-        ChunkEngine.Instance?.UnloadChunks(room_data.chunks_ids.ToArray());
+        await ChunkEngine.Instance?.UnloadChunks(room_data.chunks_ids.ToArray());
         log_loading?.Log($"(RoomEngine) Room '{room_id}' unloaded.");
     }
-    public void LoadRooms(string[] room_ids)
+    public async Task LoadRooms(string[] room_ids)
     {
-        foreach (string room_id in room_ids) { LoadRoom(room_id); }
+        List<Task> tasks = new List<Task>();
+        foreach (string room_id in room_ids) { tasks.Add(LoadRoom(room_id)); }
+        while (tasks.Count > 0)
+        {
+            await Task.Yield();
+            for (int i=tasks.Count-1;i>=0;i--) { if (tasks[i].IsCompleted) { tasks.RemoveAt(i); } }
+        }
     }
-    public void UnloadRooms(string[] room_ids)
+    public async Task UnloadRooms(string[] room_ids)
     {
-        foreach (string room_id in room_ids) { UnloadRoom(room_id); }
+        List<Task> tasks = new List<Task>();
+        foreach (string room_id in room_ids) { tasks.Add(UnloadRoom(room_id)); }
+        while (tasks.Count > 0)
+        {
+            await Task.Yield();
+            for (int i=tasks.Count-1;i>=0;i--) { if (tasks[i].IsCompleted) { tasks.RemoveAt(i); } }
+        }
     }
     public bool IsRoomLoaded(RoomData room_data)
     {

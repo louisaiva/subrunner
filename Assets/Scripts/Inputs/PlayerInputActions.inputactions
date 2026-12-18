@@ -1982,6 +1982,15 @@
                     "initialStateCheck": false
                 },
                 {
+                    "name": "shift_press_n_release",
+                    "type": "Button",
+                    "id": "d1484144-f43f-4550-b84f-31d4b7e52645",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "Press(behavior=2)",
+                    "initialStateCheck": false
+                },
+                {
                     "name": "lock_shift",
                     "type": "Button",
                     "id": "d0f6c56b-2016-436e-859e-5a712bb8cba4",
@@ -2333,6 +2342,17 @@
                 },
                 {
                     "name": "",
+                    "id": "dbaa21db-de86-4313-a295-3495f5f1066f",
+                    "path": "<Keyboard>/shift",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": ";keyboard",
+                    "action": "shift_press_n_release",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
                     "id": "58ec14b2-65de-4244-9505-7fe725982e97",
                     "path": "<Keyboard>/capsLock",
                     "interactions": "",
@@ -2394,6 +2414,15 @@
                     "processors": "",
                     "interactions": "",
                     "initialStateCheck": false
+                },
+                {
+                    "name": "F8",
+                    "type": "Button",
+                    "id": "ecbe4ebf-64c7-4572-8e6a-3ccf3744f2ec",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
                 }
             ],
             "bindings": [
@@ -2438,6 +2467,17 @@
                     "processors": "",
                     "groups": ";keyboard",
                     "action": "F1",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "8912da21-585a-472b-96fe-149d92dde3e1",
+                    "path": "<Keyboard>/f8",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": ";keyboard",
+                    "action": "F8",
                     "isComposite": false,
                     "isPartOfComposite": false
                 }

@@ -171,9 +171,13 @@ public class World : BSOD_System<World>
         float start_time = Time.realtimeSinceStartup;
         float phase_time = Time.realtimeSinceStartup;
 
+        // we disable menus inputs
+        InputManager.Instance.DisableMenuInputs();
+
         ///
         //  1. WE LOAD THE WORLD DATA
-        /* */ load_status = WorldLoadStatus.LoadingWorld;
+        /* */
+        load_status = WorldLoadStatus.LoadingWorld;
         ///
 
         SaveEngine.ClearWorldSave(); // we clear the world save before loading a new one, to avoid having the previous world save data in memory
@@ -215,7 +219,7 @@ public class World : BSOD_System<World>
         ///
         if (log_loading_extended) { Debug.Log($"(World) ----------------------------------- WE WAIT A FRAME : (previous phase duration: {Time.realtimeSinceStartup - phase_time}s)"); }
         phase_time = Time.realtimeSinceStartup;
-        await System.Threading.Tasks.Task.Yield();
+        await Task.Yield();
 
 
 
@@ -326,6 +330,7 @@ public class World : BSOD_System<World>
         {
             Debug.Log($"(World) ----------------------------------- WORLD LOADED : (in {Time.realtimeSinceStartup - start_time}s{(!log_loading_extended ? ")" : $", previous phase duration: {Time.realtimeSinceStartup - phase_time}s)")}");
         }
+        InputManager.Instance.EnableMenuInputs();
     }
     public async Task UnloadWorld()
     {
@@ -565,7 +570,7 @@ public class World : BSOD_System<World>
             this.icon_name = icon_name;
         }
     }
-    public int CompareTime(WorldData other)
+    public int CompareLastSaveTime(WorldData other)
     {
         return CompareTime(this.last_update_date, other.last_update_date);
     }

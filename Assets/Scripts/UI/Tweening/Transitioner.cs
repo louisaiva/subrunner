@@ -1,9 +1,7 @@
 #pragma warning disable 4014
 using UnityEngine;
 using PrimeTween;
-using UnityEngine.UI;
 using System;
-using System.Linq.Expressions;
 using System.Threading.Tasks;
 
 public class Transitioner : MonoBehaviour
@@ -185,6 +183,7 @@ public class Transitioner : MonoBehaviour
         await Task.Delay(100); // wait a small time (100 ms) to ensure transition has happened
         gameObject.SetActive(false);
     }
+    public void HideAndDisableSync() => HideAndDisable();
 
     private void OnDestroy()
     {

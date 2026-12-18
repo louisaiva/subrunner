@@ -62,3 +62,7 @@ public interface Sittable : Interactable
     public Vector2 WorldSittingPosition { get; }
     public Vector2 WorldStandingPosition { get; }
 }
+public interface Breakable
+{
+    public void Break();
+}

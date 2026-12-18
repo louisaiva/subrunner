@@ -36,7 +36,7 @@ public class InputImageFeedback : InputFeedback, Colorant
     [SerializeField] private TextMeshProUGUI label;
 
 
-    public override void InitializeWithAction(InputAction action)
+    public override void InitializeWithAction(InputAction action, bool apply_callbacks_instantly=true)
     {
         // we verify the image & the input
         if (log)
@@ -45,7 +45,7 @@ public class InputImageFeedback : InputFeedback, Colorant
             if (input == null) { Debug.LogWarning("(InputImageFeedback : " + name + " ) input is not set ! you should assign it in the inspector"); }
         }
 
-        base.InitializeWithAction(action);
+        base.InitializeWithAction(action, apply_callbacks_instantly);
     }
 
     public override void OnInput()

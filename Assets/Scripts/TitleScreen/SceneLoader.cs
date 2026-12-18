@@ -163,7 +163,8 @@ public class SceneLoader : MonoBehaviour
         
         // verify that the game has finish loading
         if (!loading_game.isDone) { yield return wait_for_loading_to_finish(loading_game); }
-
+        
+        yield return wait_for_world_to_be_fully_loaded();
 
         area_loading_coroutine = StartCoroutine(transition_world_loading(load_world: true, duration: area_loading_transition_duration)); // we start the timelapse effect to show the world loading
 
@@ -199,7 +200,44 @@ public class SceneLoader : MonoBehaviour
         if (log) { Debug.Log("GAME LOADED - LINUX STYLE"); }
         AppManager.Instance.LoadedSceneCount++;
     }
+    private IEnumerator wait_for_world_to_be_fully_loaded()
+    {
+        if (World.Status == WorldLoadStatus.Loaded) { yield break; }
+        TextMeshProUGUI text = Instantiate(text_prefab, text_parents.transform).GetComponent<TextMeshProUGUI>();
+        text.text = "loading a lot of things apparently...";
+        yield return new WaitForSecondsRealtime(text_delay_range.x);
 
+        if (World.Status == WorldLoadStatus.Loaded) { yield break; }
+        text = Instantiate(text_prefab, text_parents.transform).GetComponent<TextMeshProUGUI>();
+        text.text = "what could take so long to load ???";
+        yield return new WaitForSecondsRealtime(text_delay_range.y);
+
+        if (World.Status == WorldLoadStatus.Loaded) { yield break; }
+        text = Instantiate(text_prefab, text_parents.transform).GetComponent<TextMeshProUGUI>();
+        text.text = "omgg go faster please :///";
+        yield return new WaitForSecondsRealtime(text_delay_range.x);
+
+        if (World.Status == WorldLoadStatus.Loaded) { yield break; }
+        text = Instantiate(text_prefab, text_parents.transform).GetComponent<TextMeshProUGUI>();
+        text.text = "f it i'm gonna grab a coffee, will be back soon";
+
+        // then the world is loading, we wait for the world to be really loaded
+        string base_text = text.text;
+        while (World.Status != WorldLoadStatus.Loaded)
+        {
+            yield return new WaitForSecondsRealtime(text_delay_range.y);
+
+            // we update the last text to show ...
+            text.text += ".";
+            if (text.text.Length > base_text.Length + 3)
+            {
+                // we reset the text
+                text.text = base_text;
+            }
+        }
+        text = Instantiate(text_prefab, text_parents.transform).GetComponent<TextMeshProUGUI>();
+        text.text = "eh beh this took ages ! I should prob' give all my money to the dev so s/he speed this up";
+    }
     private IEnumerator transition_world_loading(bool load_world, float duration)
     {
         float timer = 0f;
@@ -221,7 +259,6 @@ public class SceneLoader : MonoBehaviour
         }
         area_loading_coroutine = null;
     }
-
     private IEnumerator wait_for_loading_to_finish(AsyncOperation loading_game)
     {
         TextMeshProUGUI last_text = text_parents.transform.GetChild(text_parents.transform.childCount - 1).GetComponent<TextMeshProUGUI>();

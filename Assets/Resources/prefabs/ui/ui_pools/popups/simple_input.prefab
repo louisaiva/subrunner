@@ -401,7 +401,7 @@ MonoBehaviour:
   keys_holder: {fileID: 8077373050474270570}
   digits_holder: {fileID: 5393946769831999696}
   symbols_holder: {fileID: 4928304784154433021}
-  shift_btn: {fileID: 3012808162874218305}
+  shift_btn: {fileID: 0}
   shift: 0
   shift_once: 0
 --- !u!1 &927559805737704764
@@ -2495,9 +2495,10 @@ GameObject:
   - component: {fileID: 6991319007619495418}
   - component: {fileID: 6242302554110237355}
   - component: {fileID: 6785752681782812486}
-  - component: {fileID: 5568157644324396705}
   - component: {fileID: 5426691186364213089}
-  - component: {fileID: 3012808162874218305}
+  - component: {fileID: 5698566267794262229}
+  - component: {fileID: 5178379400992129129}
+  - component: {fileID: 6764255015585343865}
   m_Layer: 10
   m_Name: shift
   m_TagString: Untagged
@@ -2570,23 +2571,6 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
---- !u!114 &5568157644324396705
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5733696601752513875}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9700594bf9719a84ab428608cacc971e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::EventFeedback
-  input: {fileID: -7192940928049472003, guid: 148f0202c79d21c49aeccd7e71c8a674, type: 3}
-  use_press_and_release: 0
-  log: 0
-  log_callbacks: 0
-  simulate_click: 1
 --- !u!114 &5426691186364213089
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2600,7 +2584,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UI_KeyboardCaller
   letter: enter
---- !u!114 &3012808162874218305
+--- !u!114 &5698566267794262229
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2609,72 +2593,28 @@ MonoBehaviour:
   m_GameObject: {fileID: 5733696601752513875}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ac50d5cfaee2b5e46b787abc23d5b091, type: 3}
+  m_Script: {fileID: 11500000, guid: 2df85afa2497e5945915e68578f6b659, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::UI_CycleButton
+  m_EditorClassIdentifier: Assembly-CSharp::UI_CycleButtonOnEnter
   _hovered: 0
   _disabled: 0
   log: 0
   image: {fileID: 1534364397461882026}
-  base_sprite: {fileID: -1479922351, guid: 0c2e8aec6434f89f2990c31d371eeb8f, type: 3}
+  base_sprite: {fileID: -637157629, guid: 0c2e8aec6434f89f2990c31d371eeb8f, type: 3}
   hover_sprite: {fileID: -1479922351, guid: 0c2e8aec6434f89f2990c31d371eeb8f, type: 3}
   down_sprite: {fileID: -1618646064, guid: 0c2e8aec6434f89f2990c31d371eeb8f, type: 3}
   disabled_sprite: {fileID: -968096919, guid: 0c2e8aec6434f89f2990c31d371eeb8f, type: 3}
   btn_icon: {fileID: 5189750386509500437}
-  auto_cycle_on_click: 1
   cycle_datas:
   - name: disabled
+    disabled: 0
     label: disabled
-    description: shift is disabled
+    description: disabled
     baseColor: {r: 0.5411765, g: 0.9490196, b: 1, a: 1}
-    hoverColor: {r: 0, g: 0, b: 0, a: 1}
+    hoverColor: {r: 1, g: 1, b: 1, a: 1}
     iconHoverColor: {r: 0.16470589, g: 0.16862746, b: 0.18039216, a: 1}
-    iconSprite: {fileID: -1891057551, guid: ca8602ca58aa4724399153a5ec29e03f, type: 3}
-    onClickedEvent:
-      m_PersistentCalls:
-        m_Calls:
-        - m_Target: {fileID: 5426691186364213089}
-          m_TargetAssemblyTypeName: UI_KeyboardCaller, Assembly-CSharp
-          m_MethodName: ActivateShiftOnce
-          m_Mode: 1
-          m_Arguments:
-            m_ObjectArgument: {fileID: 0}
-            m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
-            m_IntArgument: 0
-            m_FloatArgument: 0
-            m_StringArgument: 
-            m_BoolArgument: 0
-          m_CallState: 2
-  - name: once
-    label: once
-    description: shift is enabled once
-    baseColor: {r: 0.5411765, g: 0.9490196, b: 1, a: 1}
-    hoverColor: {r: 0.10980392, g: 0.19607843, b: 0.20784314, a: 1}
-    iconHoverColor: {r: 0.10980392, g: 0.19607843, b: 0.20784314, a: 1}
-    iconSprite: {fileID: -1891057551, guid: ca8602ca58aa4724399153a5ec29e03f, type: 3}
-    onClickedEvent:
-      m_PersistentCalls:
-        m_Calls:
-        - m_Target: {fileID: 5426691186364213089}
-          m_TargetAssemblyTypeName: UI_KeyboardCaller, Assembly-CSharp
-          m_MethodName: ActivateShift
-          m_Mode: 1
-          m_Arguments:
-            m_ObjectArgument: {fileID: 0}
-            m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
-            m_IntArgument: 0
-            m_FloatArgument: 0
-            m_StringArgument: 
-            m_BoolArgument: 0
-          m_CallState: 2
-  - name: activate
-    label: activate
-    description: shift is enabled
-    baseColor: {r: 0.5411765, g: 0.9490196, b: 1, a: 1}
-    hoverColor: {r: 0.10980392, g: 0.19607843, b: 0.20784314, a: 1}
-    iconHoverColor: {r: 0.10980392, g: 0.19607843, b: 0.20784314, a: 1}
-    iconSprite: {fileID: 1201832570, guid: ca8602ca58aa4724399153a5ec29e03f, type: 3}
-    onClickedEvent:
+    iconSprite: {fileID: -1046358181, guid: ca8602ca58aa4724399153a5ec29e03f, type: 3}
+    onEnterEvent:
       m_PersistentCalls:
         m_Calls:
         - m_Target: {fileID: 5426691186364213089}
@@ -2689,11 +2629,122 @@ MonoBehaviour:
             m_StringArgument: 
             m_BoolArgument: 0
           m_CallState: 2
+  - name: enabled_once_gm
+    disabled: 0
+    label: enabled_once_gm
+    description: enabled_once_gm
+    baseColor: {r: 0.5411765, g: 0.9490196, b: 1, a: 1}
+    hoverColor: {r: 1, g: 1, b: 1, a: 1}
+    iconHoverColor: {r: 0.16470589, g: 0.16862746, b: 0.18039216, a: 1}
+    iconSprite: {fileID: -51088553, guid: ca8602ca58aa4724399153a5ec29e03f, type: 3}
+    onEnterEvent:
+      m_PersistentCalls:
+        m_Calls:
+        - m_Target: {fileID: 5426691186364213089}
+          m_TargetAssemblyTypeName: UI_KeyboardCaller, Assembly-CSharp
+          m_MethodName: ActivateShiftOnce
+          m_Mode: 1
+          m_Arguments:
+            m_ObjectArgument: {fileID: 0}
+            m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+            m_IntArgument: 0
+            m_FloatArgument: 0
+            m_StringArgument: 
+            m_BoolArgument: 0
+          m_CallState: 2
+  - name: enabled_gm
+    disabled: 0
+    label: enabled_gm
+    description: enabled_gm
+    baseColor: {r: 0.5411765, g: 0.9490196, b: 1, a: 1}
+    hoverColor: {r: 1, g: 1, b: 1, a: 1}
+    iconHoverColor: {r: 0.16470589, g: 0.16862746, b: 0.18039216, a: 1}
+    iconSprite: {fileID: 1201832570, guid: ca8602ca58aa4724399153a5ec29e03f, type: 3}
+    onEnterEvent:
+      m_PersistentCalls:
+        m_Calls:
+        - m_Target: {fileID: 5426691186364213089}
+          m_TargetAssemblyTypeName: UI_KeyboardCaller, Assembly-CSharp
+          m_MethodName: ActivateShift
+          m_Mode: 1
+          m_Arguments:
+            m_ObjectArgument: {fileID: 0}
+            m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+            m_IntArgument: 0
+            m_FloatArgument: 0
+            m_StringArgument: 
+            m_BoolArgument: 0
+          m_CallState: 2
+  - name: enabled_kb
+    disabled: 1
+    label: enabled_kb
+    description: enabled_kb
+    baseColor: {r: 0.5411765, g: 0.9490196, b: 1, a: 1}
+    hoverColor: {r: 1, g: 1, b: 1, a: 1}
+    iconHoverColor: {r: 0.16470589, g: 0.16862746, b: 0.18039216, a: 1}
+    iconSprite: {fileID: -51088553, guid: ca8602ca58aa4724399153a5ec29e03f, type: 3}
+    onEnterEvent:
+      m_PersistentCalls:
+        m_Calls:
+        - m_Target: {fileID: 5426691186364213089}
+          m_TargetAssemblyTypeName: UI_KeyboardCaller, Assembly-CSharp
+          m_MethodName: ActivateShift
+          m_Mode: 1
+          m_Arguments:
+            m_ObjectArgument: {fileID: 0}
+            m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+            m_IntArgument: 0
+            m_FloatArgument: 0
+            m_StringArgument: 
+            m_BoolArgument: 0
+          m_CallState: 2
   colorers: []
   setting_name: 
   setting: {fileID: 0}
   start_cycle_index: 0
   fire_event_on_start: 0
+  reset_on_enable: 1
+  fire_event_on_enable: 1
+--- !u!114 &5178379400992129129
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5733696601752513875}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e879dfa5652ea6248a852b86227af5bf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UI_InputCycler
+  input: {fileID: -7192940928049472003, guid: 148f0202c79d21c49aeccd7e71c8a674, type: 3}
+  use_press_and_release: 0
+  log: 0
+  log_callbacks: 0
+  on_reset_cycle_index_to_switch: 0
+  on_reset_even_if_disabled: 0
+  on_input_cycle_index_to_switch: 3
+  on_input_even_if_disabled: 1
+--- !u!114 &6764255015585343865
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5733696601752513875}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e879dfa5652ea6248a852b86227af5bf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UI_InputCycler
+  input: {fileID: -5692306600130341813, guid: 148f0202c79d21c49aeccd7e71c8a674, type: 3}
+  use_press_and_release: 1
+  log: 0
+  log_callbacks: 0
+  on_reset_cycle_index_to_switch: 0
+  on_reset_even_if_disabled: 0
+  on_input_cycle_index_to_switch: 2
+  on_input_even_if_disabled: 0
 --- !u!1 &6222624983292553109
 GameObject:
   m_ObjectHideFlags: 0

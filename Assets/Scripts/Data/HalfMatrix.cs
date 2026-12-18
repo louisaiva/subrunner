@@ -130,7 +130,7 @@ public class HalfMatrix<T> where T : struct
         // we now need to decrease the population
         this.population--;
     }
-    public void RemoveAgentsInBatch(List<int> agent_indexes, ref string log, bool create_log = false)
+    /* public void RemoveAgentsInBatch(List<int> agent_indexes, ref string log, bool create_log = false)
     {
         if (agent_indexes == null || agent_indexes.Count == 0) { return; }
         if (agent_indexes.Count == 1) { RemoveAgent(agent_indexes[0], ref log); return; }
@@ -149,7 +149,68 @@ public class HalfMatrix<T> where T : struct
 
         // we now need to decrease the population
         this.population-= agent_indexes.Count;
+    } */
+    public void RemoveAgentsInBatch(List<int> agent_indexes, ref string log, bool create_log = false)
+    {
+        if (agent_indexes == null || agent_indexes.Count == 0) { return; }
+        if (agent_indexes.Count == 1) { RemoveAgent(agent_indexes[0], ref log); return; }
 
+        int old_population = population;
+        bool[] removed_agents = new bool[old_population];
+        int removed_agent_count = 0;
+
+        // Mark each valid agent once, so duplicate indices don't affect the count.
+        foreach (int agent_index in agent_indexes)
+        {
+            if (agent_index < 0 || agent_index >= old_population)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(agent_indexes),
+                    agent_index,
+                    $"(HalfMatrix) Cannot remove agent at index {agent_index} because the population is {old_population}");
+            }
+
+            if (removed_agents[agent_index]) { continue; }
+
+            removed_agents[agent_index] = true;
+            removed_agent_count++;
+        }
+
+        if (removed_agent_count == 0) { return; }
+
+        List<int> removed_data_indexes = create_log ? new List<int>() : null;
+        int read_index = 0;
+        int write_index = 0;
+
+        // Visit the matrix in its existing row-major triangular order.
+        for (int high_agent = 1; high_agent < old_population; high_agent++)
+        {
+            for (int low_agent = 0; low_agent < high_agent; low_agent++)
+            {
+                T value = data[read_index];
+
+                if (!removed_agents[low_agent] && !removed_agents[high_agent])
+                {
+                    data[write_index] = value;
+                    write_index++;
+                }
+                else if (create_log)
+                {
+                    removed_data_indexes.Add(read_index);
+                }
+
+                read_index++;
+            }
+        }
+
+        data.RemoveRange(write_index, data.Count - write_index);
+        population = old_population - removed_agent_count;
+
+        if (create_log)
+        {
+            log += $"(HalfMatrix) Removing {removed_agent_count} agents data at indexes: " +
+                   $"{string.Join(", ", removed_data_indexes)}\n";
+        }
     }
 
     // GETTERS

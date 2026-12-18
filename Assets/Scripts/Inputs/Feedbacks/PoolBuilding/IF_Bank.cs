@@ -61,9 +61,9 @@ public class IF_Bank : MonoBehaviour
 
 
     // INSTANCIATOR
-    public InputFeedback Instantiate(string binding, Transform parent, string custom_icon = null)
+    public InputFeedback Instantiate(string binding, Transform parent, string custom_icon = null, bool apply_callbacks_instantly = true)
     {
-        InputFeedback ef = Instantiate(binding,parent, gamepad:false);
+        InputFeedback ef = Instantiate(binding,parent, gamepad:false, apply_callbacks_instantly:apply_callbacks_instantly);
         if (string.IsNullOrEmpty(custom_icon)) { return ef; }
         Sprite sprite = get_icon(bind: custom_icon);
         if (sprite == null)
@@ -74,7 +74,7 @@ public class IF_Bank : MonoBehaviour
         ef.transform.Find("icon").GetComponent<Image>().sprite = sprite;
         return ef;
     }
-    public InputFeedback Instantiate(string binding, Transform parent, bool gamepad = true)
+    public InputFeedback Instantiate(string binding, Transform parent, bool gamepad = true, bool apply_callbacks_instantly = true)
     {
         InputFeedback prefab;
         InputFeedback ef;
@@ -90,7 +90,7 @@ public class IF_Bank : MonoBehaviour
                 return null;
             }
             ef = instantiate_and_anchor(key_prefab.gameObject, parent).GetComponent<InputFeedback>();
-            ef.InitializeWithAction(action);
+            ef.InitializeWithAction(action, apply_callbacks:apply_callbacks_instantly);
             ef.transform.Find("icon").GetComponent<Image>().sprite = get_icon(bind:binding);
             return ef;
         }

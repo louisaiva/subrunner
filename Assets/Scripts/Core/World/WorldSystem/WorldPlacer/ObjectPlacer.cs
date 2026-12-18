@@ -73,7 +73,7 @@ public class ObjectPlacer : MonoBehaviour
         }
     }
 
-    private void handle_left_click()
+    private async void handle_left_click()
     {
         // we get the capable data 
         CapableData data = CapableEngine.Instance.DuplicateTemplate(capable_visu.template);
@@ -84,9 +84,9 @@ public class ObjectPlacer : MonoBehaviour
 
         // also if this is an item we make sure it is not grabbed since we spawn it on the ground
         if (data is ItemData item_data) { item_data.is_grabbed = false; }
-
+        
         // we spawn the object !!
-        Capable spawned_object = CapableEngine.Instance.SpawnCapable(data);
+        Capable spawned_object = await CapableEngine.Instance.SpawnCapableAsync(data, asap:true);
         if (spawned_object == null) { log.Warning("(ObjectPlacer) failed to spawn capable with template " + capable_visu.template); return; }
     }
     private void handle_right_click() { UI_Manager.Instance.UnstackPool("capable_placer"); }

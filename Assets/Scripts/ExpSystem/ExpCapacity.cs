@@ -111,6 +111,10 @@ public class ExpCapacity : Capacity
             ps.gravity = gravity;
         }
     }
+    protected override void FinalizeLoad()
+    {
+
+    }
     public override void UnloadData()
     {
         base.UnloadData();

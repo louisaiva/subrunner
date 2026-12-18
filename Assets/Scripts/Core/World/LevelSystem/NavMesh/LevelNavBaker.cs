@@ -48,7 +48,7 @@ public class LevelNavBaker : MonoBehaviour
         ChunkEngine.Instance?.StopTicking();
 
         // we load the level in aio mode
-        level = SaveEngine.AIO_Loader.LoadAIO_Level(WorldManager.StaticSelectedWorld, level.ID, navmesh_only: true);
+        level = await SaveEngine.AIO_Loader.LoadAIO_Level(WorldManager.StaticSelectedWorld, level.ID, navmesh_only: true);
 
         // wait a frame
         await Task.Yield();

@@ -1,0 +1,36 @@
+﻿{
+    "<id>k__BackingField": "box_break",
+    "<owner_id>k__BackingField": "box",
+    "kind": "BreakCapacity",
+    "local_position": {
+        "x": 0.0,
+        "y": 0.0
+    },
+    "layer": 23,
+    "tag": "Rat",
+    "health": 9.0,
+    "max_health": 9,
+    "regen_health": 0.0,
+    "hurted_animation": "",
+    "box_colliders": [],
+    "circle_colliders": [
+        {
+            "local_position": {
+                "x": 0.0,
+                "y": 0.3709999918937683
+            },
+            "layerID": 23,
+            "pathfinding_area": -1,
+            "shadow_caster_data": {
+                "cast_and_self": false,
+                "used_layers": []
+            },
+            "is_trigger": true,
+            "offset": {
+                "x": 0.0,
+                "y": -0.11999999731779099
+            },
+            "radius": 0.1533297300338745
+        }
+    ]
+}

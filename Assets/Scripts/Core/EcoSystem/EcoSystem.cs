@@ -32,8 +32,8 @@ public class EcoEngine : MonoBehaviour
 
         // register callbacks
         CapableEngine.LazyInstance.OnCapableSpawned += handle_capable_spawned;
-        CapableEngine.LazyInstance.OnCapableDespawned += handle_capable_despawned;
-        CapacityEngine.LazyInstance.OnCapacitySpawned += handle_capacity_spawned;
+        CapableEngine.LazyInstance.OnCapableDespawning += handle_capable_despawned;
+        CapacityEngine.LazyInstance.OnCapacityCreated += handle_capacity_spawned;
         CapacityEngine.LazyInstance.OnCapacityDespawned += handle_capacity_despawned;
         if (log) { Debug.Log($"(EcoEngine) Registered to CapableEngine & CapacityEngine callbacks"); }
 
@@ -134,8 +134,8 @@ public class EcoEngine : MonoBehaviour
     {
         // unregister callbacks
         CapableEngine.LazyInstance.OnCapableSpawned -= handle_capable_spawned;
-        CapableEngine.LazyInstance.OnCapableDespawned -= handle_capable_despawned;
-        CapacityEngine.LazyInstance.OnCapacitySpawned -= handle_capacity_spawned;
+        CapableEngine.LazyInstance.OnCapableDespawning -= handle_capable_despawned;
+        CapacityEngine.LazyInstance.OnCapacityCreated -= handle_capacity_spawned;
         CapacityEngine.LazyInstance.OnCapacityDespawned -= handle_capacity_despawned;
         if (log) { Debug.Log($"(EcoEngine) Unregistered from CapableEngine & CapacityEngine callbacks"); }
 

@@ -45,6 +45,10 @@ public class CycleAttackCapacity : Capacity
 
 
 
+	protected override void FinalizeLoad()
+	{
+
+	}
 
 
 	///

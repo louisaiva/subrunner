@@ -42,7 +42,7 @@ public class UI_Keyboard : MonoBehaviour
     }
     private void instanciate_key(string letter, Transform parent, string binding = null, string real_letter = null)
     {
-        InputFeedback fb = InputManager.Instance.IF_Bank.Instantiate(binding ?? letter, parent, letter);
+        InputFeedback fb = InputManager.Instance.IF_Bank.Instantiate(binding ?? letter, parent, letter, apply_callbacks_instantly:false);
         fb.name = "key_" + letter;
         fb.gameObject.layer = LayerMask.NameToLayer("UI_Slot");
         ((EventFeedback)fb).simulate_click = true;
